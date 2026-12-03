@@ -1,0 +1,313 @@
+//! IPC contracts between the Rust engine (source of truth) and the UI.
+//! TypeScript bindings are generated from these types (`cargo test -p fl-domain`).
+
+use crate::attributes::Attributes;
+use crate::career::*;
+use crate::ids::{ClubId, PlayerId};
+use crate::matchday::*;
+use crate::player::*;
+use crate::world::*;
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+use ts_rs::TS;
+
+pub const CONTRACT_VERSION: u32 = 1;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(tag = "type", rename_all = "snake_case")]
+#[ts(export)]
+pub enum Command {
+    GetView,
+    NewCareer {
+        input: NewCareerInput,
+    },
+    SetWeekPlan {
+        plan: WeekPlan,
+    },
+    ResolveEvent {
+        choice: String,
+    },
+    AdvanceWeek,
+    StartMatch,
+    MatchChoose {
+        action: ActionKind,
+    },
+    MatchSubmitQte {
+        input: QteInput,
+    },
+    /// Simulate until the next intervention or full time (no pending input).
+    MatchContinue,
+    /// Let the character's attributes play the rest of the match.
+    MatchSimulateRest,
+    FinishMatch,
+    StartNextSeason,
+    UpdateSettings {
+        settings: Settings,
+    },
+    ListSaves,
+    Save {
+        slot: String,
+        label: String,
+    },
+    Load {
+        slot: String,
+    },
+    DeleteSave {
+        slot: String,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ApiError {
+    pub code: String,
+    pub message: String,
+}
+
+impl ApiError {
+    pub fn new(code: &str, message: impl Into<String>) -> Self {
+        Self {
+            code: code.into(),
+            message: message.into(),
+        }
+    }
+}
+
+impl std::fmt::Display for ApiError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}: {}", self.code, self.message)
+    }
+}
+impl std::error::Error for ApiError {}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct SaveSlotInfo {
+    pub slot: String,
+    pub label: String,
+    pub player_name: String,
+    pub season: u16,
+    pub week: u8,
+    pub age: u8,
+    pub engine_version: String,
+    pub data_version: String,
+    pub saved_at: String,
+    pub compatible: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Response {
+    pub contract_version: u32,
+    pub view: Option<GameView>,
+    pub saves: Option<Vec<SaveSlotInfo>>,
+    pub notice: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum Phase {
+    /// No career loaded.
+    Title,
+    /// Weekly hub.
+    Week,
+    /// The character's team plays this week; line-up known.
+    PreMatch,
+    /// Match in progress (possibly awaiting an intervention).
+    Match,
+    /// Match finished, report available.
+    PostMatch,
+    /// Season over, summary available.
+    SeasonEnd,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct PotentialEstimate {
+    /// Scout estimation in stars (0.5..5), deliberately fuzzy.
+    pub low: f32,
+    pub high: f32,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ProtagonistView {
+    pub id: PlayerId,
+    pub first_name: String,
+    pub last_name: String,
+    pub age: u8,
+    pub nationality: String,
+    pub hometown: String,
+    pub position: Position,
+    pub secondary_position: Option<Position>,
+    pub foot: Foot,
+    pub shirt_number: u8,
+    pub archetype: Archetype,
+    pub attributes: Attributes,
+    pub overall: f32,
+    pub potential: PotentialEstimate,
+    pub state: DynamicState,
+    pub personality: Personality,
+    pub season: SeasonStats,
+    pub career: SeasonStats,
+    pub school: f32,
+    pub family: f32,
+    pub momentum_hint: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct PlayerCard {
+    pub id: PlayerId,
+    pub name: String,
+    pub age: u8,
+    pub position: Position,
+    pub shirt_number: u8,
+    pub overall: f32,
+    pub form: f32,
+    pub is_protagonist: bool,
+    pub affinity: Option<f32>,
+    pub available: bool,
+    pub season: SeasonStats,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ClubView {
+    pub id: ClubId,
+    pub name: String,
+    pub short_name: String,
+    pub city: String,
+    pub primary_color: String,
+    pub secondary_color: String,
+    pub reputation: f32,
+    pub coach: Coach,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct LeagueView {
+    pub name_key: String,
+    pub table: Vec<TableRow>,
+    pub fixtures: Vec<Fixture>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct EventChoiceView {
+    pub id: String,
+    pub text_key: String,
+    pub available: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct EventView {
+    pub id: String,
+    pub category: String,
+    pub title_key: String,
+    pub text_key: String,
+    pub params: BTreeMap<String, String>,
+    pub choices: Vec<EventChoiceView>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct EventOutcomeView {
+    pub event_id: String,
+    pub choice_id: String,
+    pub outcome_key: String,
+    pub params: BTreeMap<String, String>,
+    pub effects: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct LineupView {
+    pub home: Vec<PlayerId>,
+    pub away: Vec<PlayerId>,
+    pub home_bench: Vec<PlayerId>,
+    pub away_bench: Vec<PlayerId>,
+    pub protagonist_starts: bool,
+    pub coach_reason_key: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct MatchView {
+    pub fixture: Fixture,
+    pub minute: u8,
+    pub total_minutes: u8,
+    pub home_goals: u8,
+    pub away_goals: u8,
+    pub protagonist_side: Side,
+    pub protagonist_on_pitch: bool,
+    pub feed: Vec<MatchEvent>,
+    pub home_stats: TeamStats,
+    pub away_stats: TeamStats,
+    pub intervention: Option<Intervention>,
+    pub last_result: Option<InterventionResult>,
+    pub finished: bool,
+    pub lineup: LineupView,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Objective {
+    pub key: String,
+    pub target: f32,
+    pub progress: f32,
+    pub done: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Award {
+    pub key: String,
+    pub player: PlayerId,
+    pub player_name: String,
+    pub club_name: String,
+    pub value: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct SeasonSummary {
+    pub season: u16,
+    pub champion: ClubId,
+    pub table: Vec<TableRow>,
+    pub protagonist: SeasonStats,
+    pub league_position: u8,
+    pub awards: Vec<Award>,
+    pub coach_review_key: String,
+    pub scout_interest: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct GameView {
+    pub phase: Phase,
+    pub date: GameDate,
+    pub weeks_in_season: u8,
+    pub engine_version: String,
+    pub data_version: String,
+    pub protagonist: ProtagonistView,
+    pub club: ClubView,
+    pub clubs: Vec<ClubView>,
+    pub squad: Vec<PlayerCard>,
+    pub players: BTreeMap<PlayerId, String>,
+    pub league: LeagueView,
+    pub plan: WeekPlan,
+    pub last_training: Option<TrainingReport>,
+    pub pending_event: Option<EventView>,
+    pub last_event_outcome: Option<EventOutcomeView>,
+    pub next_fixture: Option<Fixture>,
+    pub lineup: Option<LineupView>,
+    pub live_match: Option<MatchView>,
+    pub last_report: Option<MatchReport>,
+    pub journal: Vec<JournalEntry>,
+    pub objectives: Vec<Objective>,
+    pub season_summary: Option<SeasonSummary>,
+    pub settings: Settings,
+}

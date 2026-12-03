@@ -1,0 +1,21 @@
+//! Football Legacy — deterministic simulation engine.
+//!
+//! Same initial configuration + same seed + same command sequence
+//! ⇒ same result, for a given engine and data version.
+//! No wall clock, no global RNG, no I/O.
+
+pub mod autoplay;
+pub mod calendar;
+pub mod career;
+pub mod data;
+pub mod game;
+pub mod intervention;
+pub mod match_engine;
+pub mod narrative;
+pub mod rng;
+pub mod state;
+pub mod training;
+pub mod worldgen;
+
+pub use game::{replay, Engine};
+pub use state::{GameState, ENGINE_VERSION, STATE_FORMAT};

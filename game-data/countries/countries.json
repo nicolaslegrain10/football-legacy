@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "countries": [
+    { "code": "FRA", "name_key": "country.FRA" },
+    { "code": "BEL", "name_key": "country.BEL" },
+    { "code": "SUI", "name_key": "country.SUI" },
+    { "code": "CAN", "name_key": "country.CAN" },
+    { "code": "SEN", "name_key": "country.SEN" },
+    { "code": "MAR", "name_key": "country.MAR" },
+    { "code": "POR", "name_key": "country.POR" },
+    { "code": "CIV", "name_key": "country.CIV" },
+    { "code": "ALG", "name_key": "country.ALG" },
+    { "code": "CMR", "name_key": "country.CMR" }
+  ]
+}

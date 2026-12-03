@@ -1,0 +1,44 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/domain",
+    "crates/simulation",
+    "crates/persistence",
+    "crates/game-api",
+    "crates/simulation-cli",
+
+]
+# The Tauri shell needs WebKitGTK/WebView2 system libraries. It is excluded from
+# the default members so `cargo test` works on any machine with only Rust installed.
+default-members = [
+    "crates/domain",
+    "crates/simulation",
+    "crates/persistence",
+    "crates/game-api",
+    "crates/simulation-cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+rust-version = "1.80"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+ts-rs = { version = "12", features = ["serde-compat"] }
+rusqlite = { version = "0.43", features = ["bundled"] }
+sha2 = "0.11"
+tiny_http = "0.12"
+proptest = "1"
+fl-domain = { path = "crates/domain" }
+fl-simulation = { path = "crates/simulation" }
+fl-persistence = { path = "crates/persistence" }
+fl-game-api = { path = "crates/game-api" }
+
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.release]
+lto = "thin"

@@ -1,0 +1,14 @@
+[package]
+name = "fl-simulation"
+description = "Football Legacy — deterministic simulation engine (career, training, match, QTE resolution, narrative, world)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+fl-domain.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true

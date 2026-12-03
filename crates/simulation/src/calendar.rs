@@ -1,0 +1,172 @@
+//! Fixture generation and league tables.
+
+use crate::data::CompetitionDef;
+use fl_domain::world::{Competition, Fixture, TableRow};
+use fl_domain::{ClubId, FixtureId};
+
+/// Double (or n-fold) round robin using the circle method. Deterministic.
+pub fn generate(
+    def: &CompetitionDef,
+    clubs: &[ClubId],
+    first_fixture_id: FixtureId,
+) -> Competition {
+    let mut teams: Vec<Option<ClubId>> = clubs.iter().copied().map(Some).collect();
+    if teams.len() % 2 == 1 {
+        teams.push(None); // bye
+    }
+    let n = teams.len();
+    let mut rounds_pairs: Vec<Vec<(ClubId, ClubId)>> = Vec::new();
+    let mut rot = teams.clone();
+    for r in 0..n - 1 {
+        let mut pairs = Vec::new();
+        for i in 0..n / 2 {
+            let (a, b) = (rot[i], rot[n - 1 - i]);
+            if let (Some(a), Some(b)) = (a, b) {
+                // Alternate home advantage for fairness.
+                if (r + i) % 2 == 0 {
+                    pairs.push((a, b));
+                } else {
+                    pairs.push((b, a));
+                }
+            }
+        }
+        rounds_pairs.push(pairs);
+        let last = rot.pop().unwrap();
+        rot.insert(1, last);
+    }
+
+    let mut fixtures = Vec::new();
+    let mut week = def.first_match_week;
+    let mut id = first_fixture_id;
+    for round in 0..def.rounds {
+        for pairs in &rounds_pairs {
+            for (h, a) in pairs {
+                let (home, away) = if round % 2 == 0 { (*h, *a) } else { (*a, *h) };
+                fixtures.push(Fixture {
+                    id,
+                    week,
+                    home,
+                    away,
+                    result: None,
+                });
+                id += 1;
+            }
+            week += 1;
+        }
+        if round + 1 < def.rounds {
+            week += def.rest_weeks_after_round;
+        }
+    }
+    Competition {
+        id: def.id.clone(),
+        name_key: def.name_key.clone(),
+        clubs: clubs.to_vec(),
+        fixtures,
+        half_length_minutes: def.half_length_minutes,
+        // One closing week for the season review.
+        weeks_in_season: week,
+    }
+}
+
+pub fn table(c: &Competition, points_win: u16, points_draw: u16) -> Vec<TableRow> {
+    let mut rows: Vec<TableRow> = c
+        .clubs
+        .iter()
+        .map(|id| TableRow {
+            club: *id,
+            ..Default::default()
+        })
+        .collect();
+    for f in &c.fixtures {
+        let Some(r) = &f.result else { continue };
+        for (club, gf, ga) in [
+            (f.home, r.home_goals, r.away_goals),
+            (f.away, r.away_goals, r.home_goals),
+        ] {
+            if let Some(row) = rows.iter_mut().find(|x| x.club == club) {
+                row.played += 1;
+                row.goals_for += gf as u16;
+                row.goals_against += ga as u16;
+                if gf > ga {
+                    row.won += 1;
+                    row.points += points_win;
+                } else if gf == ga {
+                    row.drawn += 1;
+                    row.points += points_draw;
+                } else {
+                    row.lost += 1;
+                }
+            }
+        }
+    }
+    rows.sort_by(|a, b| {
+        b.points
+            .cmp(&a.points)
+            .then(b.goal_difference().cmp(&a.goal_difference()))
+            .then(b.goals_for.cmp(&a.goals_for))
+            .then(a.club.cmp(&b.club))
+    });
+    rows
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::data::GameData;
+
+    #[test]
+    fn every_pair_meets_home_and_away() {
+        let def = &GameData::embedded().competition;
+        let c = generate(def, &[1, 2, 3, 4], 1);
+        assert_eq!(c.fixtures.len(), 12);
+        for a in 1..=4u16 {
+            for b in 1..=4u16 {
+                if a != b {
+                    let n = c
+                        .fixtures
+                        .iter()
+                        .filter(|f| f.home == a && f.away == b)
+                        .count();
+                    assert_eq!(n, 1, "{a} vs {b}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn no_club_plays_twice_in_a_week() {
+        let def = &GameData::embedded().competition;
+        let c = generate(def, &[1, 2, 3, 4, 5], 1);
+        for w in 0..=c.weeks_in_season {
+            let mut seen = std::collections::BTreeSet::new();
+            for f in c.fixtures.iter().filter(|f| f.week == w) {
+                assert!(seen.insert(f.home));
+                assert!(seen.insert(f.away));
+            }
+        }
+    }
+
+    #[test]
+    fn table_points_match_results() {
+        let def = &GameData::embedded().competition;
+        let mut c = generate(def, &[1, 2, 3, 4], 1);
+        for (i, f) in c.fixtures.iter_mut().enumerate() {
+            f.result = Some(fl_domain::world::FixtureResult {
+                home_goals: (i % 3) as u8,
+                away_goals: 1,
+            });
+        }
+        let t = table(&c, 3, 1);
+        let total_points: u16 = t.iter().map(|r| r.points).sum();
+        let draws = c
+            .fixtures
+            .iter()
+            .filter(|f| f.result.as_ref().unwrap().home_goals == 1)
+            .count() as u16;
+        let decisive = c.fixtures.len() as u16 - draws;
+        assert_eq!(total_points, decisive * 3 + draws * 2);
+        let gf: u16 = t.iter().map(|r| r.goals_for).sum();
+        let ga: u16 = t.iter().map(|r| r.goals_against).sum();
+        assert_eq!(gf, ga);
+    }
+}

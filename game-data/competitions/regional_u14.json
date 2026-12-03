@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "id": "regional_u14",
+  "name_key": "competition.regional_u14",
+  "age_category": "U14",
+  "rounds": 2,
+  "first_match_week": 3,
+  "rest_weeks_after_round": 2,
+  "half_length_minutes": 35,
+  "points_win": 3,
+  "points_draw": 1,
+  "clubs": [
+    "bellerive",
+    "rochebrune",
+    "val_aure",
+    "saint_clair"
+  ]
+}

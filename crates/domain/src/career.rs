@@ -1,0 +1,249 @@
+use crate::attributes::Attr;
+use crate::ids::PlayerId;
+use crate::player::{Archetype, Foot, Position};
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+use ts_rs::TS;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum Difficulty {
+    Narrative,
+    Accessible,
+    Standard,
+    Simulation,
+    Expert,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum Involvement {
+    Low,
+    Normal,
+    High,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Settings {
+    pub difficulty: Difficulty,
+    pub involvement: Involvement,
+    /// Widens QTE windows.
+    pub qte_assist: bool,
+    /// Removes time pressure from QTE.
+    pub untimed_qte: bool,
+    /// Resolve every QTE from attributes (no input required).
+    pub auto_qte: bool,
+    pub language: String,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            difficulty: Difficulty::Standard,
+            involvement: Involvement::Normal,
+            qte_assist: false,
+            untimed_qte: false,
+            auto_qte: false,
+            language: "fr".into(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum TrainingFocus {
+    Finishing,
+    Technique,
+    Playmaking,
+    Physical,
+    Mental,
+    Recovery,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum Intensity {
+    Light,
+    Normal,
+    Intense,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum ExtraActivity {
+    /// Extra individual session: growth, fatigue, coach notices.
+    ExtraSession,
+    /// Homework and revision: school, family.
+    Study,
+    /// Time with friends: morale, cohesion.
+    Friends,
+    /// Rest: recovery.
+    Rest,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct WeekPlan {
+    pub focus: TrainingFocus,
+    pub intensity: Intensity,
+    pub extra: ExtraActivity,
+}
+
+impl Default for WeekPlan {
+    fn default() -> Self {
+        Self {
+            focus: TrainingFocus::Technique,
+            intensity: Intensity::Normal,
+            extra: ExtraActivity::Study,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct AttrDelta {
+    pub attr: Attr,
+    pub delta: f32,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct TrainingReport {
+    pub season: u16,
+    pub week: u8,
+    pub plan: WeekPlan,
+    pub deltas: Vec<AttrDelta>,
+    pub fatigue_delta: f32,
+    pub morale_delta: f32,
+    pub school_delta: f32,
+    pub coach_confidence_delta: f32,
+    pub notes: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS, Default)]
+#[ts(export)]
+pub struct Relationship {
+    /// -100..100
+    pub affinity: f32,
+    /// 0..100
+    pub trust: f32,
+    /// Memorable shared moments (localisation keys).
+    pub memories: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct JournalEntry {
+    pub season: u16,
+    pub week: u8,
+    pub age: u8,
+    pub key: String,
+    pub params: BTreeMap<String, String>,
+    /// 1 = minor, 3 = defining moment.
+    pub importance: u8,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct NewCareerInput {
+    pub first_name: String,
+    pub last_name: String,
+    pub nationality: String,
+    pub hometown: String,
+    pub position: Position,
+    pub secondary_position: Option<Position>,
+    pub foot: Foot,
+    pub shirt_number: u8,
+    pub archetype: Archetype,
+    pub family_background: FamilyBackground,
+    pub favourite_club: String,
+    pub ambition: Ambition,
+    pub seed: u32,
+    pub settings: Settings,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum FamilyBackground {
+    /// Supportive, modest means — strong family relationship.
+    Supportive,
+    /// Football family — pressure but knowledge.
+    FootballFamily,
+    /// Academic family — school matters a lot.
+    Academic,
+    /// Busy single parent — independence, resilience.
+    Independent,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum Ambition {
+    BecomeLegend,
+    PlayForBoyhoodClub,
+    PlayAbroad,
+    EnjoyTheGame,
+}
+
+/// State that only exists for the main character.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Career {
+    pub player: PlayerId,
+    pub archetype: Archetype,
+    pub hometown: String,
+    pub family_background: FamilyBackground,
+    pub favourite_club: String,
+    pub ambition: Ambition,
+    /// School results 0..100 (youth phase).
+    pub school: f32,
+    /// Family relationship 0..100.
+    pub family: f32,
+    pub relationships: BTreeMap<PlayerId, Relationship>,
+    pub flags: Vec<String>,
+    pub journal: Vec<JournalEntry>,
+    pub plan: WeekPlan,
+    pub settings: Settings,
+    /// Development phase multiplier (growth spurts / plateaus), hidden.
+    pub momentum: f32,
+    pub momentum_weeks_left: u8,
+    /// One-shot training multiplier granted by events.
+    pub training_bonus: f32,
+    pub benched_streak: u8,
+    pub career_totals: crate::player::SeasonStats,
+    pub season_history: Vec<SeasonRecord>,
+    pub scout_interest: f32,
+}
+
+impl Career {
+    pub fn has_flag(&self, f: &str) -> bool {
+        self.flags.iter().any(|x| x == f)
+    }
+    pub fn set_flag(&mut self, f: &str) {
+        if !self.has_flag(f) {
+            self.flags.push(f.to_string());
+        }
+    }
+    pub fn clear_flag(&mut self, f: &str) {
+        self.flags.retain(|x| x != f);
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct SeasonRecord {
+    pub season: u16,
+    pub age: u8,
+    pub club_name: String,
+    pub competition_key: String,
+    pub league_position: u8,
+    pub stats: crate::player::SeasonStats,
+    pub overall_end: f32,
+}

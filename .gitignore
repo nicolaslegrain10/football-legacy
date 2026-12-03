@@ -1,0 +1,13 @@
+/target
+node_modules/
+dist/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+.env
+.env.*
+coverage/
+playwright-report/
+test-results/
+apps/desktop/src-tauri/gen/
+.DS_Store

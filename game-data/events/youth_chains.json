@@ -1,0 +1,360 @@
+{
+  "version": 1,
+  "events": [
+    {
+      "id": "struggling_teammate",
+      "version": 1,
+      "category": "dressing_room",
+      "priority": 15,
+      "weight": 1.5,
+      "cooldown_weeks": 20,
+      "max_occurrences": 1,
+      "conditions": [
+        {
+          "type": "week_between",
+          "min": 2,
+          "max": 9
+        }
+      ],
+      "characters": {
+        "mate": "struggling_teammate"
+      },
+      "title_key": "events.struggling_teammate.title",
+      "text_key": "events.struggling_teammate.text",
+      "choices": [
+        {
+          "id": "help",
+          "text_key": "events.struggling_teammate.choices.help",
+          "outcome_key": "events.struggling_teammate.outcomes.help",
+          "effects": [
+            {
+              "type": "relationship",
+              "character": "mate",
+              "affinity": 12,
+              "trust": 10,
+              "memory": "memory.helped"
+            },
+            {
+              "type": "stat",
+              "stat": "fatigue",
+              "delta": 4
+            },
+            {
+              "type": "set_flag",
+              "flag": "helped_{mate}"
+            }
+          ],
+          "follow_ups": [
+            {
+              "event": "struggling_teammate_thanks",
+              "in_weeks": 3
+            }
+          ]
+        },
+        {
+          "id": "focus_self",
+          "text_key": "events.struggling_teammate.choices.focus_self",
+          "outcome_key": "events.struggling_teammate.outcomes.focus_self",
+          "effects": [
+            {
+              "type": "training_bonus",
+              "multiplier": 1.15
+            },
+            {
+              "type": "relationship",
+              "character": "mate",
+              "affinity": -3,
+              "trust": 0
+            }
+          ],
+          "follow_ups": [
+            {
+              "event": "struggling_teammate_later",
+              "in_weeks": 5
+            }
+          ]
+        },
+        {
+          "id": "tell_coach",
+          "text_key": "events.struggling_teammate.choices.tell_coach",
+          "outcome_key": "events.struggling_teammate.outcomes.tell_coach",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "coach_confidence",
+              "delta": 2
+            },
+            {
+              "type": "relationship",
+              "character": "mate",
+              "affinity": -6,
+              "trust": -5
+            }
+          ]
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "struggling_teammate_thanks",
+      "version": 1,
+      "category": "dressing_room",
+      "priority": 10,
+      "weight": 1.0,
+      "cooldown_weeks": 6,
+      "follow_up_only": true,
+      "conditions": [
+        {
+          "type": "flag",
+          "flag": "helped_{mate}"
+        }
+      ],
+      "characters": {
+        "mate": "struggling_teammate"
+      },
+      "title_key": "events.struggling_teammate_thanks.title",
+      "text_key": "events.struggling_teammate_thanks.text",
+      "choices": [
+        {
+          "id": "accept_thanks",
+          "text_key": "events.struggling_teammate_thanks.choices.accept_thanks",
+          "outcome_key": "events.struggling_teammate_thanks.outcomes.accept_thanks",
+          "effects": [
+            {
+              "type": "relationship",
+              "character": "mate",
+              "affinity": 8,
+              "trust": 8
+            },
+            {
+              "type": "stat",
+              "stat": "cohesion",
+              "delta": 5
+            },
+            {
+              "type": "journal",
+              "key": "journal.friendship_born",
+              "importance": 2
+            }
+          ]
+        },
+        {
+          "id": "stay_modest",
+          "text_key": "events.struggling_teammate_thanks.choices.stay_modest",
+          "outcome_key": "events.struggling_teammate_thanks.outcomes.stay_modest",
+          "effects": [
+            {
+              "type": "relationship",
+              "character": "mate",
+              "affinity": 5,
+              "trust": 5
+            },
+            {
+              "type": "stat",
+              "stat": "morale",
+              "delta": 2
+            }
+          ]
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "struggling_teammate_later",
+      "version": 1,
+      "category": "dressing_room",
+      "priority": 10,
+      "weight": 1.0,
+      "cooldown_weeks": 6,
+      "follow_up_only": true,
+      "conditions": [],
+      "characters": {
+        "mate": "struggling_teammate"
+      },
+      "title_key": "events.struggling_teammate_later.title",
+      "text_key": "events.struggling_teammate_later.text",
+      "choices": [
+        {
+          "id": "congratulate",
+          "text_key": "events.struggling_teammate_later.choices.congratulate",
+          "outcome_key": "events.struggling_teammate_later.outcomes.congratulate",
+          "effects": [
+            {
+              "type": "relationship",
+              "character": "mate",
+              "affinity": 6,
+              "trust": 4
+            },
+            {
+              "type": "stat",
+              "stat": "cohesion",
+              "delta": 2
+            }
+          ]
+        },
+        {
+          "id": "indifferent",
+          "text_key": "events.struggling_teammate_later.choices.indifferent",
+          "outcome_key": "events.struggling_teammate_later.outcomes.indifferent",
+          "effects": [
+            {
+              "type": "relationship",
+              "character": "mate",
+              "affinity": -4,
+              "trust": 0
+            },
+            {
+              "type": "stat",
+              "stat": "motivation",
+              "delta": 3
+            }
+          ]
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "rival_banter",
+      "version": 1,
+      "category": "rivalry",
+      "priority": 15,
+      "weight": 1.0,
+      "cooldown_weeks": 20,
+      "max_occurrences": 1,
+      "conditions": [
+        {
+          "type": "week_between",
+          "min": 2,
+          "max": 9
+        }
+      ],
+      "characters": {
+        "rival": "position_rival"
+      },
+      "title_key": "events.rival_banter.title",
+      "text_key": "events.rival_banter.text",
+      "choices": [
+        {
+          "id": "answer_on_pitch",
+          "text_key": "events.rival_banter.choices.answer_on_pitch",
+          "outcome_key": "events.rival_banter.outcomes.answer_on_pitch",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "motivation",
+              "delta": 6
+            },
+            {
+              "type": "relationship",
+              "character": "rival",
+              "affinity": -5,
+              "trust": 0
+            }
+          ],
+          "follow_ups": [
+            {
+              "event": "rival_rematch",
+              "in_weeks": 3
+            }
+          ]
+        },
+        {
+          "id": "laugh_it_off",
+          "text_key": "events.rival_banter.choices.laugh_it_off",
+          "outcome_key": "events.rival_banter.outcomes.laugh_it_off",
+          "effects": [
+            {
+              "type": "relationship",
+              "character": "rival",
+              "affinity": 6,
+              "trust": 3
+            },
+            {
+              "type": "stat",
+              "stat": "cohesion",
+              "delta": 3
+            }
+          ]
+        },
+        {
+          "id": "report_coach",
+          "text_key": "events.rival_banter.choices.report_coach",
+          "outcome_key": "events.rival_banter.outcomes.report_coach",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "coach_confidence",
+              "delta": -2
+            },
+            {
+              "type": "relationship",
+              "character": "rival",
+              "affinity": -12,
+              "trust": -10
+            }
+          ]
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "rival_rematch",
+      "version": 1,
+      "category": "rivalry",
+      "priority": 10,
+      "weight": 1.0,
+      "cooldown_weeks": 6,
+      "follow_up_only": true,
+      "conditions": [],
+      "characters": {
+        "rival": "position_rival"
+      },
+      "title_key": "events.rival_rematch.title",
+      "text_key": "events.rival_rematch.text",
+      "choices": [
+        {
+          "id": "shake_hands",
+          "text_key": "events.rival_rematch.choices.shake_hands",
+          "outcome_key": "events.rival_rematch.outcomes.shake_hands",
+          "effects": [
+            {
+              "type": "relationship",
+              "character": "rival",
+              "affinity": 10,
+              "trust": 6,
+              "memory": "memory.rival_respect"
+            },
+            {
+              "type": "set_flag",
+              "flag": "rival_respect"
+            },
+            {
+              "type": "journal",
+              "key": "journal.rival_respect",
+              "importance": 2
+            }
+          ]
+        },
+        {
+          "id": "keep_distance",
+          "text_key": "events.rival_rematch.choices.keep_distance",
+          "outcome_key": "events.rival_rematch.outcomes.keep_distance",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "motivation",
+              "delta": 4
+            },
+            {
+              "type": "relationship",
+              "character": "rival",
+              "affinity": -3,
+              "trust": 0
+            }
+          ]
+        }
+      ],
+      "tags": []
+    }
+  ]
+}

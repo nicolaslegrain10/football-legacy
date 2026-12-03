@@ -1,0 +1,498 @@
+//! Integration tests: determinism, consistency invariants and gameplay rules.
+
+use fl_domain::career::*;
+use fl_domain::contracts::{Command, Phase};
+use fl_domain::matchday::*;
+use fl_domain::player::Position;
+use fl_domain::Attr;
+use fl_simulation::autoplay::{default_input, play_season};
+use fl_simulation::data::GameData;
+use fl_simulation::intervention::{self, quality};
+use fl_simulation::match_engine::MatchSession;
+use fl_simulation::{replay, Engine};
+use proptest::prelude::*;
+
+fn engine(seed: u32) -> Engine {
+    let mut e = Engine::new();
+    e.apply(&Command::NewCareer {
+        input: default_input(seed, Position::St),
+    })
+    .unwrap();
+    e
+}
+
+fn manual_engine(seed: u32) -> Engine {
+    let mut input = default_input(seed, Position::St);
+    input.settings.auto_qte = false;
+    let mut e = Engine::new();
+    e.apply(&Command::NewCareer { input }).unwrap();
+    e
+}
+
+#[test]
+fn same_seed_same_commands_same_world() {
+    let mut a = engine(99);
+    let mut b = engine(99);
+    play_season(&mut a, 5, 5000);
+    play_season(&mut b, 5, 5000);
+    assert_eq!(a.state, b.state);
+    let c = engine(100);
+    assert_ne!(
+        a.state.as_ref().unwrap().players,
+        c.state.as_ref().unwrap().players
+    );
+}
+
+#[test]
+fn replay_from_command_log_is_identical() {
+    let mut e = engine(1234);
+    play_season(&mut e, 3, 5000);
+    let s = e.state.clone().unwrap();
+    let r = replay(&s.origin, &s.command_log).unwrap();
+    assert_eq!(s, r);
+}
+
+#[test]
+fn season_invariants_hold() {
+    let mut e = engine(8);
+    play_season(&mut e, 8, 5000);
+    let s = e.state.as_ref().unwrap();
+    assert_eq!(s.phase, Phase::SeasonEnd);
+    // Every fixture played exactly once, no club twice in a week.
+    assert!(s.competition.fixtures.iter().all(|f| f.result.is_some()));
+    for w in 0..=s.competition.weeks_in_season {
+        let mut seen = std::collections::BTreeSet::new();
+        for f in s.competition.fixtures.iter().filter(|f| f.week == w) {
+            assert!(seen.insert(f.home) && seen.insert(f.away));
+        }
+    }
+    // League goals == sum of players' season goals.
+    let league_goals: u32 = s
+        .competition
+        .fixtures
+        .iter()
+        .map(|f| {
+            f.result
+                .as_ref()
+                .map(|r| (r.home_goals + r.away_goals) as u32)
+                .unwrap_or(0)
+        })
+        .sum();
+    let player_goals: u32 = s.players.values().map(|p| p.season.goals).sum();
+    assert_eq!(league_goals, player_goals);
+    // Attributes stay in their domain; states too.
+    for p in s.players.values() {
+        assert!(p.attributes.all_in_range(), "player {} out of range", p.id);
+        for v in [
+            p.state.fatigue,
+            p.state.form,
+            p.state.morale,
+            p.state.coach_confidence,
+        ] {
+            assert!((0.0..=100.0).contains(&v));
+        }
+        // A squad player belongs to exactly one club.
+        let n = s.clubs.iter().filter(|c| c.squad.contains(&p.id)).count();
+        assert_eq!(n, 1);
+    }
+    // Table consistent with results.
+    let v = e.view().unwrap();
+    let played: u32 = v.league.table.iter().map(|r| r.played as u32).sum();
+    assert_eq!(played as usize, s.competition.fixtures.len() * 2);
+}
+
+#[test]
+fn three_seasons_progress_and_age() {
+    let mut e = engine(21);
+    let age0 = e.view().unwrap().protagonist.age;
+    for i in 0..3 {
+        play_season(&mut e, i, 5000);
+        assert_eq!(e.view().unwrap().phase, Phase::SeasonEnd);
+        if i < 2 {
+            e.apply(&Command::StartNextSeason).unwrap();
+        }
+    }
+    let v = e.view().unwrap();
+    assert_eq!(v.protagonist.age, age0 + 2);
+    assert_eq!(e.state.as_ref().unwrap().career.season_history.len(), 3);
+}
+
+#[test]
+fn training_focus_has_observable_effect() {
+    let run = |focus: TrainingFocus| {
+        let mut e = engine(5);
+        if e.view().unwrap().pending_event.is_some() {
+            let c = e.view().unwrap().pending_event.unwrap().choices[0]
+                .id
+                .clone();
+            e.apply(&Command::ResolveEvent { choice: c }).unwrap();
+        }
+        let before = e.view().unwrap().protagonist.attributes.clone();
+        e.apply(&Command::SetWeekPlan {
+            plan: WeekPlan {
+                focus,
+                intensity: Intensity::Normal,
+                extra: ExtraActivity::Study,
+            },
+        })
+        .unwrap();
+        e.apply(&Command::AdvanceWeek).unwrap();
+        let after = e.view().unwrap().protagonist.attributes.clone();
+        (
+            after.get(Attr::Finishing) - before.get(Attr::Finishing),
+            after.get(Attr::Speed) - before.get(Attr::Speed),
+            e,
+        )
+    };
+    let (fin_f, spd_f, e) = run(TrainingFocus::Finishing);
+    let (fin_p, spd_p, _) = run(TrainingFocus::Physical);
+    assert!(
+        fin_f > fin_p * 2.0,
+        "finishing focus {fin_f} vs physical {fin_p}"
+    );
+    assert!(
+        spd_p > spd_f * 2.0,
+        "speed: physical {spd_p} vs finishing {spd_f}"
+    );
+    let report = e.view().unwrap().last_training.unwrap();
+    assert!(!report.deltas.is_empty());
+}
+
+#[test]
+fn narrative_choice_has_consequences() {
+    let mut e = engine(77);
+    let v = e.view().unwrap();
+    let ev = v.pending_event.expect("first day event");
+    assert_eq!(ev.id, "first_day");
+    let cc_before = v.protagonist.state.coach_confidence;
+    e.apply(&Command::ResolveEvent {
+        choice: "ask_coach".into(),
+    })
+    .unwrap();
+    let v = e.view().unwrap();
+    assert!(v.protagonist.state.coach_confidence > cc_before);
+    assert!(e
+        .state
+        .as_ref()
+        .unwrap()
+        .career
+        .has_flag("knows_expectations"));
+    assert!(v.last_event_outcome.is_some());
+    // Cannot advance while an event is pending; can after.
+    assert!(e
+        .apply(&Command::ResolveEvent {
+            choice: "ask_coach".into()
+        })
+        .is_err());
+    e.apply(&Command::AdvanceWeek).unwrap();
+}
+
+#[test]
+fn follow_up_events_chain_with_same_character() {
+    // Find a seed where the struggling teammate event shows, help, and see the thanks.
+    for seed in 0..200u32 {
+        let mut e = engine(seed);
+        let mut helped = None;
+        for _ in 0..400 {
+            let v = e.view().unwrap();
+            let cmd = match v.phase {
+                Phase::Week => match &v.pending_event {
+                    Some(ev) if ev.id == "struggling_teammate" => {
+                        helped = Some(ev.params["mate"].clone());
+                        Command::ResolveEvent {
+                            choice: "help".into(),
+                        }
+                    }
+                    Some(ev) if ev.id == "struggling_teammate_thanks" => {
+                        assert_eq!(Some(ev.params["mate"].clone()), helped);
+                        return;
+                    }
+                    Some(ev) => Command::ResolveEvent {
+                        choice: ev.choices.iter().find(|c| c.available).unwrap().id.clone(),
+                    },
+                    None => Command::AdvanceWeek,
+                },
+                Phase::PreMatch => Command::StartMatch,
+                Phase::Match => Command::MatchSimulateRest,
+                Phase::PostMatch => Command::FinishMatch,
+                _ => break,
+            };
+            e.apply(&cmd).unwrap();
+        }
+    }
+    panic!("no struggling_teammate chain observed in 200 seeds");
+}
+
+fn play_to_first_intervention(e: &mut Engine) -> bool {
+    for _ in 0..200 {
+        let v = e.view().unwrap();
+        let cmd = match v.phase {
+            Phase::Week => match &v.pending_event {
+                Some(ev) => Command::ResolveEvent {
+                    choice: ev.choices[0].id.clone(),
+                },
+                None => Command::AdvanceWeek,
+            },
+            Phase::PreMatch => Command::StartMatch,
+            Phase::Match => {
+                if v.live_match.as_ref().unwrap().intervention.is_some() {
+                    return true;
+                }
+                return false;
+            }
+            Phase::PostMatch => Command::FinishMatch,
+            _ => return false,
+        };
+        e.apply(&cmd).unwrap();
+    }
+    false
+}
+
+#[test]
+fn intervention_flow_choose_qte_resolve() {
+    let mut found = false;
+    for seed in 0..30 {
+        let mut e = manual_engine(seed);
+        if !play_to_first_intervention(&mut e) {
+            continue;
+        }
+        found = true;
+        let inter = e.view().unwrap().live_match.unwrap().intervention.unwrap();
+        let choice = inter.choices.iter().find(|c| c.qte.is_some()).unwrap();
+        // Wrong QTE input kind is rejected.
+        e.apply(&Command::MatchChoose {
+            action: choice.action,
+        })
+        .unwrap();
+        let spec = e
+            .view()
+            .unwrap()
+            .live_match
+            .unwrap()
+            .intervention
+            .unwrap()
+            .qte
+            .unwrap();
+        let wrong = if spec.kind == QteKind::Power {
+            QteInput::Timing { error_ms: 0 }
+        } else {
+            QteInput::Power { power: 0.5 }
+        };
+        assert!(e.apply(&Command::MatchSubmitQte { input: wrong }).is_err());
+        let input = match spec.kind {
+            QteKind::Timing => QteInput::Timing { error_ms: 10 },
+            QteKind::Direction => QteInput::Direction {
+                zone: 0,
+                offset: 0.1,
+            },
+            QteKind::Sequence => QteInput::Sequence {
+                correct: spec.sequence.len() as u8,
+                total: spec.sequence.len() as u8,
+                elapsed_ms: 500,
+            },
+            QteKind::Power => QteInput::Power {
+                power: spec.target_power,
+            },
+        };
+        e.apply(&Command::MatchSubmitQte { input }).unwrap();
+        let m = e.view().unwrap().live_match.unwrap();
+        let r = m.last_result.expect("result recorded");
+        assert_eq!(r.action, choice.action);
+        assert!(matches!(
+            r.execution,
+            ExecutionGrade::Perfect | ExecutionGrade::Good
+        ));
+        break;
+    }
+    assert!(found, "no intervention reached in 30 seeds");
+}
+
+#[test]
+fn qte_quality_is_monotonic_and_bounded() {
+    let spec = QteSpec {
+        kind: QteKind::Timing,
+        difficulty: 0.5,
+        window_ms: 80,
+        duration_ms: 1200,
+        sequence: vec![],
+        target_power: 0.6,
+        drift: 0.2,
+        untimed: false,
+    };
+    let mut last = 2.0;
+    for err in [0, 40, 80, 120, 200, 400, 2000] {
+        let q = quality(&spec, &QteInput::Timing { error_ms: err }).unwrap();
+        assert!((0.0..=1.0).contains(&q));
+        assert!(q <= last);
+        last = q;
+    }
+    assert!(quality(&spec, &QteInput::Power { power: 0.5 }).is_err());
+}
+
+/// A perfect execution never guarantees a goal and a failed one is not
+/// always a disaster (statistical check over many resolutions).
+#[test]
+fn qte_outcomes_are_nuanced() {
+    let data = GameData::embedded();
+    let e = manual_engine(3);
+    let s = e.state.unwrap();
+    let f = s
+        .competition
+        .fixtures
+        .iter()
+        .find(|f| f.home == s.club || f.away == s.club)
+        .unwrap()
+        .clone();
+    let home = s.club_by_id(f.home).clone();
+    let away = s.club_by_id(f.away).clone();
+    let mut perfect_goals = 0;
+    let mut perfect_total = 0;
+    let mut missed_goals = 0;
+    let mut missed_total = 0;
+    for i in 0..600u64 {
+        let mut m = MatchSession::new(
+            i,
+            &f,
+            &home,
+            &away,
+            &s.players,
+            Some(s.career.player),
+            &s.career.settings,
+            35,
+        );
+        let side = m.protagonist_side.unwrap();
+        // Force the character on the pitch.
+        if !m.protagonist_on_pitch() {
+            continue;
+        }
+        m.open_intervention(
+            SituationKind::InBoxChance,
+            side,
+            &s.players,
+            None,
+            &data.balancing,
+        );
+        intervention::choose(&mut m, ActionKind::FirstTimeShot, &s.players).unwrap();
+        let err = if i % 2 == 0 { 0 } else { 5000 };
+        intervention::submit(&mut m, &QteInput::Timing { error_ms: err }, &s.players).unwrap();
+        let r = m.last_result.clone().unwrap();
+        if err == 0 {
+            perfect_total += 1;
+            perfect_goals += (r.outcome == OutcomeKind::Goal) as u32;
+        } else {
+            missed_total += 1;
+            missed_goals += (r.outcome == OutcomeKind::Goal) as u32;
+        }
+    }
+    let pr = perfect_goals as f32 / perfect_total as f32;
+    let mr = missed_goals as f32 / missed_total.max(1) as f32;
+    assert!(pr < 0.9, "perfect QTE converts {pr}");
+    assert!(
+        pr > mr * 1.5,
+        "execution must matter: perfect {pr} vs missed {mr}"
+    );
+}
+
+#[test]
+fn simulate_rest_completes_match_without_penalising_heavily() {
+    let mut e = manual_engine(12);
+    if play_to_first_intervention(&mut e) {
+        e.apply(&Command::MatchSimulateRest).unwrap();
+        assert_eq!(e.view().unwrap().phase, Phase::PostMatch);
+        let r = e.view().unwrap().last_report.unwrap();
+        assert!(!r.interventions.is_empty());
+    }
+}
+
+#[test]
+fn commands_rejected_in_wrong_phase() {
+    let mut e = engine(1);
+    assert!(e.apply(&Command::StartMatch).is_err());
+    assert!(e.apply(&Command::FinishMatch).is_err());
+    assert!(e
+        .apply(&Command::MatchChoose {
+            action: ActionKind::Shoot
+        })
+        .is_err());
+    assert!(e.apply(&Command::StartNextSeason).is_err());
+    let mut fresh = Engine::new();
+    assert!(fresh.apply(&Command::AdvanceWeek).is_err());
+}
+
+#[test]
+fn invalid_career_input_rejected() {
+    let mut input = default_input(1, Position::St);
+    input.first_name = "   ".into();
+    assert!(Engine::new().apply(&Command::NewCareer { input }).is_err());
+    let mut input = default_input(1, Position::St);
+    input.secondary_position = Some(Position::St);
+    assert!(Engine::new().apply(&Command::NewCareer { input }).is_err());
+}
+
+#[test]
+fn ratings_are_clamped() {
+    // Regression: extreme stat lines produced ratings above 10 before clamping.
+    let l = PlayerLine {
+        goals: 6,
+        assists: 3,
+        shots: 8,
+        shots_on_target: 8,
+        minutes: 70,
+        ..Default::default()
+    };
+    let r = fl_simulation::match_engine::rating(&l, 9, 0, Some(Position::St));
+    assert!(r <= 10.0);
+}
+
+#[test]
+fn a_substitute_can_finish_without_intervening() {
+    // Over many seeds, the character sometimes plays few or no minutes: the
+    // engine never forces involvement.
+    let mut zero_intervention_matches = 0;
+    for seed in 0..40 {
+        let mut e = engine(seed);
+        play_season(&mut e, seed as u64, 5000);
+        if let Some(r) = &e.state.as_ref().unwrap().last_report {
+            if r.interventions.is_empty() {
+                zero_intervention_matches += 1;
+            }
+        }
+    }
+    assert!(zero_intervention_matches > 0);
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig { cases: 48, failure_persistence: None, ..ProptestConfig::default() })]
+    #[test]
+    fn match_statistics_are_coherent(seed in 0u64..100_000) {
+        let e = engine((seed % 1000) as u32);
+        let s = e.state.unwrap();
+        let f = s.competition.fixtures[(seed % 12) as usize].clone();
+        let home = s.club_by_id(f.home).clone();
+        let away = s.club_by_id(f.away).clone();
+        let mut m = MatchSession::new(seed, &f, &home, &away, &s.players, None, &Default::default(), 35);
+        m.run(&s.players);
+        let r = m.report();
+        for (side, st, goals) in [(Side::Home, &r.home_stats, r.home_goals), (Side::Away, &r.away_stats, r.away_goals)] {
+            prop_assert!(st.shots_on_target <= st.shots);
+            prop_assert!(goals as u32 <= st.shots_on_target);
+            prop_assert!(st.passes_completed <= st.passes);
+            prop_assert!(st.duels_won <= st.duels);
+            let lines_goals: u32 = r.lines.iter().filter(|l| l.side == Some(side)).map(|l| l.goals as u32).sum();
+            prop_assert_eq!(lines_goals, goals as u32);
+            let ev_goals = r.events.iter().filter(|e| e.side == side && matches!(e.kind, MatchEventKind::Goal | MatchEventKind::PenaltyGoal)).count() as u32;
+            prop_assert_eq!(ev_goals, goals as u32);
+            let saves_opp = if side == Side::Home { r.away_stats.saves } else { r.home_stats.saves };
+            prop_assert!(st.shots_on_target >= goals as u32 + saves_opp.saturating_sub(st.shots_on_target));
+        }
+        for l in &r.lines {
+            prop_assert!(l.minutes <= 70);
+            prop_assert!((3.0..=10.0).contains(&l.rating));
+            prop_assert!(l.shots_on_target <= l.shots);
+            prop_assert!(l.goals <= l.shots_on_target);
+        }
+        // No player appears for both teams.
+        let h: Vec<_> = r.lines.iter().filter(|l| l.side == Some(Side::Home)).map(|l| l.player).collect();
+        prop_assert!(r.lines.iter().filter(|l| l.side == Some(Side::Away)).all(|l| !h.contains(&l.player)));
+    }
+}

@@ -1,0 +1,495 @@
+//! `football-legacy-sim` — headless simulation, balancing and the local dev bridge.
+
+use fl_domain::contracts::{Command, Phase};
+use fl_domain::player::Position;
+use fl_simulation::autoplay::{default_input, play_season};
+use fl_simulation::data::GameData;
+use fl_simulation::match_engine::MatchSession;
+use fl_simulation::Engine;
+use std::collections::BTreeMap;
+use std::time::Instant;
+
+mod bridge;
+
+fn arg<T: std::str::FromStr>(args: &[String], name: &str, default: T) -> T {
+    args.windows(2)
+        .find(|w| w[0] == name)
+        .and_then(|w| w[1].parse().ok())
+        .unwrap_or(default)
+}
+
+fn usage() {
+    eprintln!(
+        "football-legacy-sim <command> [options]\n\n\
+         Commands:\n  \
+         match          --seed N               simulate one league match (character on autopilot)\n  \
+         season         --seed N               simulate a full season on autopilot\n  \
+         career         --seed N --seasons K   simulate K seasons\n  \
+         benchmark      --careers N            time N one-season careers\n  \
+         validate-data                         validate embedded game data\n  \
+         balance-report --matches N --careers K  statistical report vs. targets\n  \
+         replay-check   --seed N               verify determinism (replay == original)\n  \
+         serve          --port P --db FILE     local HTTP bridge for the web UI (dev/E2E)"
+    );
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    let Some(cmd) = args.get(1).map(String::as_str) else {
+        usage();
+        std::process::exit(2);
+    };
+    let seed: u32 = arg(&args, "--seed", 42);
+    let code = match cmd {
+        "match" => cmd_match(seed),
+        "season" => cmd_career(seed, 1),
+        "career" => cmd_career(seed, arg(&args, "--seasons", 3)),
+        "benchmark" => cmd_benchmark(arg(&args, "--careers", 100)),
+        "validate-data" => cmd_validate(),
+        "balance-report" => cmd_balance(
+            arg(&args, "--matches", 2000),
+            arg(&args, "--careers", 200),
+            seed,
+        ),
+        "replay-check" => cmd_replay(seed),
+        "serve" => bridge::serve(
+            arg(&args, "--port", 7878),
+            &arg(&args, "--db", "football-legacy-dev.sqlite".to_string()),
+        ),
+        _ => {
+            usage();
+            2
+        }
+    };
+    std::process::exit(code);
+}
+
+fn new_engine(seed: u32, pos: Position) -> Engine {
+    let mut e = Engine::new();
+    e.apply(&Command::NewCareer {
+        input: default_input(seed, pos),
+    })
+    .expect("career");
+    e
+}
+
+fn cmd_match(seed: u32) -> i32 {
+    let mut e = new_engine(seed, Position::St);
+    for _ in 0..200 {
+        let v = e.view().expect("view");
+        let c = match v.phase {
+            Phase::Week if v.pending_event.is_some() => Command::ResolveEvent {
+                choice: v.pending_event.unwrap().choices[0].id.clone(),
+            },
+            Phase::Week => Command::AdvanceWeek,
+            Phase::PreMatch => Command::StartMatch,
+            Phase::Match => Command::MatchSimulateRest,
+            _ => break,
+        };
+        e.apply(&c).expect("command");
+    }
+    let v = e.view().expect("view");
+    let Some(r) = v.last_report else {
+        eprintln!("no match played");
+        return 1;
+    };
+    let name = |id: u16| {
+        v.clubs
+            .iter()
+            .find(|c| c.id == id)
+            .map(|c| c.name.clone())
+            .unwrap_or_default()
+    };
+    println!(
+        "{} {} - {} {}",
+        name(r.home),
+        r.home_goals,
+        r.away_goals,
+        name(r.away)
+    );
+    for ev in &r.events {
+        let who = ev
+            .player
+            .and_then(|p| v.players.get(&p))
+            .cloned()
+            .unwrap_or_default();
+        println!(
+            "{:>3}' {:?} {:?} {}{}",
+            ev.minute,
+            ev.side,
+            ev.kind,
+            who,
+            if ev.by_protagonist { " ★" } else { "" }
+        );
+    }
+    for (label, st) in [("home", &r.home_stats), ("away", &r.away_stats)] {
+        println!(
+            "{label}: shots {} ({} on target) xG {:.2} passes {}/{} corners {} fouls {} saves {}",
+            st.shots,
+            st.shots_on_target,
+            st.xg,
+            st.passes_completed,
+            st.passes,
+            st.corners,
+            st.fouls,
+            st.saves
+        );
+    }
+    if let Some(l) = r.lines.iter().find(|l| l.player == v.protagonist.id) {
+        println!(
+            "character: {} min, {} goals, {} assists, rating {:.1}, interventions {}",
+            l.minutes,
+            l.goals,
+            l.assists,
+            l.rating,
+            r.interventions.len()
+        );
+    } else {
+        println!("character did not play");
+    }
+    0
+}
+
+fn cmd_career(seed: u32, seasons: u32) -> i32 {
+    let mut e = new_engine(seed, Position::St);
+    for s in 0..seasons {
+        play_season(&mut e, seed as u64 + s as u64, 5000);
+        let v = e.view().expect("view");
+        let Some(sum) = &v.season_summary else {
+            eprintln!("season did not complete");
+            return 1;
+        };
+        println!(
+            "Season {} (age {}): {} — pos {} | apps {} starts {} goals {} assists {} avg {:.2} | overall {:.1} | potential {:.1}-{:.1}★ | scout {}",
+            sum.season,
+            v.protagonist.age,
+            v.club.name,
+            sum.league_position,
+            sum.protagonist.appearances,
+            sum.protagonist.starts,
+            sum.protagonist.goals,
+            sum.protagonist.assists,
+            sum.protagonist.avg_rating(),
+            v.protagonist.overall,
+            v.protagonist.potential.low,
+            v.protagonist.potential.high,
+            sum.scout_interest
+        );
+        for row in &sum.table {
+            let n = v
+                .clubs
+                .iter()
+                .find(|c| c.id == row.club)
+                .map(|c| c.short_name.clone())
+                .unwrap_or_default();
+            println!(
+                "   {n:<4} P{} W{} D{} L{} {}-{} {}pts",
+                row.played,
+                row.won,
+                row.drawn,
+                row.lost,
+                row.goals_for,
+                row.goals_against,
+                row.points
+            );
+        }
+        if s + 1 < seasons {
+            e.apply(&Command::StartNextSeason).expect("next season");
+        }
+    }
+    let v = e.view().expect("view");
+    println!("Journal ({} entries):", v.journal.len());
+    for j in v.journal.iter().rev() {
+        println!("  S{} W{} — {} {:?}", j.season, j.week, j.key, j.params);
+    }
+    0
+}
+
+fn cmd_benchmark(careers: u32) -> i32 {
+    let t0 = Instant::now();
+    let mut weeks = 0u64;
+    for i in 0..careers {
+        let mut e = new_engine(1000 + i, Position::St);
+        play_season(&mut e, i as u64, 5000);
+        weeks += e.view().map(|v| v.date.week as u64).unwrap_or(0);
+    }
+    let dt = t0.elapsed();
+    println!(
+        "{careers} seasons in {:.2}s — {:.1} ms/season, {:.2} ms/week",
+        dt.as_secs_f64(),
+        dt.as_secs_f64() * 1000.0 / careers as f64,
+        dt.as_secs_f64() * 1000.0 / weeks.max(1) as f64
+    );
+    0
+}
+
+fn cmd_validate() -> i32 {
+    let d = GameData::embedded();
+    let p = d.validate();
+    if p.is_empty() {
+        println!(
+            "OK — {} clubs, {} events, {} name pools, data version {}",
+            d.clubs.len(),
+            d.events.len(),
+            d.names.len(),
+            d.version
+        );
+        0
+    } else {
+        for x in p {
+            eprintln!("ERROR: {x}");
+        }
+        1
+    }
+}
+
+fn cmd_replay(seed: u32) -> i32 {
+    let mut e = new_engine(seed, Position::St);
+    play_season(&mut e, seed as u64, 5000);
+    let s = e.state.clone().expect("state");
+    let r = fl_simulation::replay(&s.origin, &s.command_log).expect("replay");
+    let a = serde_json::to_string(&s).expect("json");
+    let b = serde_json::to_string(&r).expect("json");
+    if a == b {
+        println!(
+            "OK — replay of {} commands is identical ({} bytes)",
+            s.command_log.len(),
+            a.len()
+        );
+        0
+    } else {
+        eprintln!("MISMATCH — determinism broken");
+        1
+    }
+}
+
+#[derive(Default)]
+struct Acc {
+    n: f64,
+    sum: f64,
+    sq: f64,
+}
+impl Acc {
+    fn add(&mut self, x: f64) {
+        self.n += 1.0;
+        self.sum += x;
+        self.sq += x * x;
+    }
+    fn mean(&self) -> f64 {
+        if self.n == 0.0 {
+            0.0
+        } else {
+            self.sum / self.n
+        }
+    }
+    fn sd(&self) -> f64 {
+        if self.n < 2.0 {
+            0.0
+        } else {
+            ((self.sq - self.sum * self.sum / self.n) / (self.n - 1.0))
+                .max(0.0)
+                .sqrt()
+        }
+    }
+}
+
+fn check(label: &str, v: f64, lo: f64, hi: f64) -> bool {
+    let ok = v >= lo && v <= hi;
+    println!(
+        "  {:<38} {:>8.3}   target [{lo}, {hi}] {}",
+        label,
+        v,
+        if ok { "OK" } else { "OUT" }
+    );
+    ok
+}
+
+fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
+    println!("# Balance report (seed {seed}, {matches} matches, {careers} careers)");
+    println!("Targets are game-design hypotheses for 11-a-side U14 football (2x35 min), not verified data.\n");
+    let base = new_engine(seed, Position::St);
+    let st = base.state.clone().expect("state");
+    let clubs = st.clubs.clone();
+    let mut goals = Acc::default();
+    let mut shots = Acc::default();
+    let mut sot = Acc::default();
+    let mut xg = Acc::default();
+    let mut pass_acc = Acc::default();
+    let mut poss_home = Acc::default();
+    let mut cards = Acc::default();
+    let mut corners = Acc::default();
+    let mut ratings = Acc::default();
+    let mut home_win = 0u32;
+    let mut draws = 0u32;
+    let mut score_dist: BTreeMap<String, u32> = BTreeMap::new();
+    let mut goals_by_pos: BTreeMap<String, u32> = BTreeMap::new();
+    let mut xg_vs_goals = (0.0f64, 0.0f64);
+    let mut stat_mismatch = 0u32;
+    let fixtures = st.competition.fixtures.clone();
+    for i in 0..matches {
+        let mut f = fixtures[(i as usize) % fixtures.len()].clone();
+        f.id = 10_000 + i;
+        let home = clubs.iter().find(|c| c.id == f.home).expect("club");
+        let away = clubs.iter().find(|c| c.id == f.away).expect("club");
+        let mut m = MatchSession::new(
+            seed as u64 + i as u64,
+            &f,
+            home,
+            away,
+            &st.players,
+            None,
+            &Default::default(),
+            st.competition.half_length_minutes,
+        );
+        m.run(&st.players);
+        let r = m.report();
+        let total = (r.home_goals + r.away_goals) as f64;
+        goals.add(total);
+        for s in [&r.home_stats, &r.away_stats] {
+            shots.add(s.shots as f64);
+            sot.add(s.shots_on_target as f64);
+            xg.add(s.xg as f64);
+            pass_acc.add(s.pass_accuracy() as f64);
+            cards.add(s.yellow_cards as f64);
+            corners.add(s.corners as f64);
+        }
+        xg_vs_goals.0 += (r.home_stats.xg + r.away_stats.xg) as f64;
+        xg_vs_goals.1 += total;
+        let ph = r.home_stats.possessions as f64
+            / (r.home_stats.possessions + r.away_stats.possessions).max(1) as f64;
+        poss_home.add(ph);
+        if r.home_goals > r.away_goals {
+            home_win += 1;
+        } else if r.home_goals == r.away_goals {
+            draws += 1;
+        }
+        let key = format!(
+            "{}-{}",
+            r.home_goals.max(r.away_goals).min(5),
+            r.home_goals.min(r.away_goals).min(5)
+        );
+        *score_dist.entry(key).or_default() += 1;
+        // Consistency: individual goals == team goals.
+        let lg: u32 = r.lines.iter().map(|l| l.goals as u32).sum();
+        if lg != total as u32 {
+            stat_mismatch += 1;
+        }
+        let eg = r
+            .events
+            .iter()
+            .filter(|e| {
+                matches!(
+                    e.kind,
+                    fl_domain::matchday::MatchEventKind::Goal
+                        | fl_domain::matchday::MatchEventKind::PenaltyGoal
+                )
+            })
+            .count() as u32;
+        if eg != total as u32 {
+            stat_mismatch += 1;
+        }
+        for l in &r.lines {
+            ratings.add(l.rating as f64);
+            if l.goals > 0 {
+                let pos = format!("{:?}", l.position.unwrap_or(Position::Cm));
+                *goals_by_pos.entry(pos).or_default() += l.goals as u32;
+            }
+        }
+    }
+    let mut ok = true;
+    println!("## Matches");
+    ok &= check("goals per match", goals.mean(), 2.3, 3.6);
+    ok &= check("goals per match (sd)", goals.sd(), 1.2, 2.2);
+    ok &= check("shots per team", shots.mean(), 8.0, 15.0);
+    ok &= check("shots on target per team", sot.mean(), 2.5, 6.0);
+    ok &= check("xG per team", xg.mean(), 1.0, 1.8);
+    ok &= check(
+        "total goals / total xG",
+        xg_vs_goals.1 / xg_vs_goals.0.max(1e-9),
+        0.8,
+        1.2,
+    );
+    ok &= check("pass accuracy", pass_acc.mean(), 0.7, 0.86);
+    ok &= check("home possession share", poss_home.mean(), 0.47, 0.56);
+    ok &= check("yellow cards per team", cards.mean(), 0.5, 2.2);
+    ok &= check("corners per team", corners.mean(), 2.5, 7.0);
+    ok &= check("average player rating", ratings.mean(), 6.2, 6.8);
+    ok &= check("player rating sd", ratings.sd(), 0.35, 1.1);
+    ok &= check(
+        "home win rate",
+        home_win as f64 / matches as f64,
+        0.35,
+        0.55,
+    );
+    ok &= check("draw rate", draws as f64 / matches as f64, 0.15, 0.32);
+    ok &= check(
+        "goal/event consistency errors",
+        stat_mismatch as f64,
+        0.0,
+        0.0,
+    );
+    println!("  score distribution (winner-loser): {:?}", score_dist);
+    println!("  goals by position: {:?}", goals_by_pos);
+
+    println!("\n## Careers (character on autopilot, 1 season each)");
+    let mut apps = Acc::default();
+    let mut c_goals = Acc::default();
+    let mut c_rating = Acc::default();
+    let mut c_inter = Acc::default();
+    let mut ovr_gain = Acc::default();
+    let mut events_seen = Acc::default();
+    let mut distinct_events: BTreeMap<String, u32> = BTreeMap::new();
+    let t0 = Instant::now();
+    for i in 0..careers {
+        let mut e = new_engine(seed.wrapping_mul(31).wrapping_add(i), Position::St);
+        let ovr0 = e.view().expect("view").protagonist.overall as f64;
+        play_season(&mut e, i as u64, 5000);
+        let s = e.state.as_ref().expect("state");
+        let v = e.view().expect("view");
+        apps.add(v.protagonist.season.appearances as f64);
+        c_goals.add(v.protagonist.season.goals as f64);
+        if v.protagonist.season.appearances > 0 {
+            c_rating.add(v.protagonist.season.avg_rating() as f64);
+        }
+        ovr_gain.add(v.protagonist.overall as f64 - ovr0);
+        let n_ev: u16 = s.narrative.counts.values().sum();
+        events_seen.add(n_ev as f64);
+        for (k, c) in &s.narrative.counts {
+            *distinct_events.entry(k.clone()).or_default() += *c as u32;
+        }
+        let inter = s
+            .command_log
+            .iter()
+            .filter(|c| matches!(c, Command::StartMatch))
+            .count();
+        let _ = inter;
+        if let Some(r) = &s.last_report {
+            c_inter.add(r.interventions.len() as f64);
+        }
+    }
+    let dt = t0.elapsed();
+    ok &= check("character appearances / 6", apps.mean(), 3.0, 6.0);
+    ok &= check("character goals per season", c_goals.mean(), 1.0, 6.0);
+    ok &= check("character average rating", c_rating.mean(), 6.1, 7.2);
+    ok &= check("interventions in last match", c_inter.mean(), 1.0, 6.0);
+    ok &= check("overall gain over a season", ovr_gain.mean(), 1.5, 6.0);
+    ok &= check("narrative events per season", events_seen.mean(), 3.0, 9.0);
+    println!("  event frequency: {:?}", distinct_events);
+    println!(
+        "  timing: {:.1} ms per simulated season",
+        dt.as_secs_f64() * 1000.0 / careers.max(1) as f64
+    );
+    println!(
+        "\nRESULT: {}",
+        if ok {
+            "ALL WITHIN TARGETS"
+        } else {
+            "SOME METRICS OUT OF TARGET"
+        }
+    );
+    if ok {
+        0
+    } else {
+        1
+    }
+}

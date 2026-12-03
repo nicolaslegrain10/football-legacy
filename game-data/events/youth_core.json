@@ -1,0 +1,941 @@
+{
+  "version": 1,
+  "events": [
+    {
+      "id": "first_day",
+      "version": 1,
+      "category": "formation",
+      "priority": 10,
+      "weight": 1.0,
+      "cooldown_weeks": 6,
+      "max_occurrences": 1,
+      "follow_up_only": true,
+      "conditions": [],
+      "characters": {
+        "captain": "best_teammate"
+      },
+      "title_key": "events.first_day.title",
+      "text_key": "events.first_day.text",
+      "choices": [
+        {
+          "id": "introduce",
+          "text_key": "events.first_day.choices.introduce",
+          "outcome_key": "events.first_day.outcomes.introduce",
+          "effects": [
+            {
+              "type": "relationship",
+              "character": "captain",
+              "affinity": 10,
+              "trust": 5,
+              "memory": "memory.first_day"
+            },
+            {
+              "type": "stat",
+              "stat": "cohesion",
+              "delta": 5
+            }
+          ]
+        },
+        {
+          "id": "stay_focused",
+          "text_key": "events.first_day.choices.stay_focused",
+          "outcome_key": "events.first_day.outcomes.stay_focused",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "coach_confidence",
+              "delta": 3
+            },
+            {
+              "type": "stat",
+              "stat": "cohesion",
+              "delta": -2
+            }
+          ]
+        },
+        {
+          "id": "ask_coach",
+          "text_key": "events.first_day.choices.ask_coach",
+          "outcome_key": "events.first_day.outcomes.ask_coach",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "coach_confidence",
+              "delta": 4
+            },
+            {
+              "type": "stat",
+              "stat": "motivation",
+              "delta": 5
+            },
+            {
+              "type": "set_flag",
+              "flag": "knows_expectations"
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "intro"
+      ]
+    },
+    {
+      "id": "school_test",
+      "version": 1,
+      "category": "school",
+      "priority": 10,
+      "weight": 1.2,
+      "cooldown_weeks": 4,
+      "max_occurrences": 3,
+      "conditions": [
+        {
+          "type": "age_between",
+          "min": 13,
+          "max": 15
+        }
+      ],
+      "characters": {},
+      "title_key": "events.school_test.title",
+      "text_key": "events.school_test.text",
+      "choices": [
+        {
+          "id": "revise",
+          "text_key": "events.school_test.choices.revise",
+          "outcome_key": "events.school_test.outcomes.revise",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "school",
+              "delta": 8
+            },
+            {
+              "type": "stat",
+              "stat": "coach_confidence",
+              "delta": -1
+            },
+            {
+              "type": "stat",
+              "stat": "family",
+              "delta": 3
+            }
+          ]
+        },
+        {
+          "id": "train",
+          "text_key": "events.school_test.choices.train",
+          "outcome_key": "events.school_test.outcomes.train",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "school",
+              "delta": -6
+            },
+            {
+              "type": "stat",
+              "stat": "family",
+              "delta": -4
+            },
+            {
+              "type": "stat",
+              "stat": "coach_confidence",
+              "delta": 2
+            },
+            {
+              "type": "attr",
+              "attr": "determination",
+              "delta": 0.5
+            }
+          ]
+        },
+        {
+          "id": "balance",
+          "text_key": "events.school_test.choices.balance",
+          "outcome_key": "events.school_test.outcomes.balance",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "school",
+              "delta": 3
+            },
+            {
+              "type": "stat",
+              "stat": "fatigue",
+              "delta": 5
+            }
+          ]
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "coach_extra_drills",
+      "version": 1,
+      "category": "staff",
+      "priority": 10,
+      "weight": 1.0,
+      "cooldown_weeks": 5,
+      "max_occurrences": 3,
+      "conditions": [
+        {
+          "type": "stat",
+          "stat": "coach_confidence",
+          "op": "ge",
+          "value": 50
+        }
+      ],
+      "characters": {
+        "mate": "teammate"
+      },
+      "title_key": "events.coach_extra_drills.title",
+      "text_key": "events.coach_extra_drills.text",
+      "choices": [
+        {
+          "id": "accept",
+          "text_key": "events.coach_extra_drills.choices.accept",
+          "outcome_key": "events.coach_extra_drills.outcomes.accept",
+          "effects": [
+            {
+              "type": "training_bonus",
+              "multiplier": 1.4
+            },
+            {
+              "type": "stat",
+              "stat": "fatigue",
+              "delta": 6
+            },
+            {
+              "type": "stat",
+              "stat": "coach_confidence",
+              "delta": 3
+            }
+          ]
+        },
+        {
+          "id": "decline",
+          "text_key": "events.coach_extra_drills.choices.decline",
+          "outcome_key": "events.coach_extra_drills.outcomes.decline",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "coach_confidence",
+              "delta": -1
+            },
+            {
+              "type": "stat",
+              "stat": "fatigue",
+              "delta": -3
+            }
+          ]
+        },
+        {
+          "id": "bring_mate",
+          "text_key": "events.coach_extra_drills.choices.bring_mate",
+          "outcome_key": "events.coach_extra_drills.outcomes.bring_mate",
+          "effects": [
+            {
+              "type": "training_bonus",
+              "multiplier": 1.2
+            },
+            {
+              "type": "stat",
+              "stat": "coach_confidence",
+              "delta": 2
+            },
+            {
+              "type": "relationship",
+              "character": "mate",
+              "affinity": 8,
+              "trust": 5,
+              "memory": "memory.extra_drills"
+            }
+          ]
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "bench_frustration",
+      "version": 1,
+      "category": "staff",
+      "priority": 30,
+      "weight": 1.0,
+      "cooldown_weeks": 3,
+      "max_occurrences": 4,
+      "conditions": [
+        {
+          "type": "benched_streak",
+          "min": 1
+        }
+      ],
+      "characters": {},
+      "title_key": "events.bench_frustration.title",
+      "text_key": "events.bench_frustration.text",
+      "choices": [
+        {
+          "id": "talk_to_coach",
+          "text_key": "events.bench_frustration.choices.talk_to_coach",
+          "outcome_key": "events.bench_frustration.outcomes.talk_to_coach",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "coach_confidence",
+              "delta": 4
+            },
+            {
+              "type": "stat",
+              "stat": "morale",
+              "delta": 3
+            },
+            {
+              "type": "set_flag",
+              "flag": "asked_for_chance"
+            }
+          ]
+        },
+        {
+          "id": "sulk",
+          "text_key": "events.bench_frustration.choices.sulk",
+          "outcome_key": "events.bench_frustration.outcomes.sulk",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "morale",
+              "delta": -5
+            },
+            {
+              "type": "stat",
+              "stat": "coach_confidence",
+              "delta": -6
+            },
+            {
+              "type": "stat",
+              "stat": "motivation",
+              "delta": -4
+            }
+          ]
+        },
+        {
+          "id": "work_harder",
+          "text_key": "events.bench_frustration.choices.work_harder",
+          "outcome_key": "events.bench_frustration.outcomes.work_harder",
+          "effects": [
+            {
+              "type": "training_bonus",
+              "multiplier": 1.3
+            },
+            {
+              "type": "attr",
+              "attr": "determination",
+              "delta": 0.6
+            },
+            {
+              "type": "stat",
+              "stat": "motivation",
+              "delta": 6
+            }
+          ]
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "local_newspaper",
+      "version": 1,
+      "category": "media",
+      "priority": 25,
+      "weight": 1.0,
+      "cooldown_weeks": 4,
+      "max_occurrences": 3,
+      "conditions": [
+        {
+          "type": "last_match",
+          "metric": "goals",
+          "op": "ge",
+          "value": 1
+        }
+      ],
+      "characters": {
+        "mate": "best_teammate"
+      },
+      "title_key": "events.local_newspaper.title",
+      "text_key": "events.local_newspaper.text",
+      "choices": [
+        {
+          "id": "humble",
+          "text_key": "events.local_newspaper.choices.humble",
+          "outcome_key": "events.local_newspaper.outcomes.humble",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "reputation_local",
+              "delta": 2
+            },
+            {
+              "type": "stat",
+              "stat": "cohesion",
+              "delta": 4
+            },
+            {
+              "type": "relationship",
+              "character": "mate",
+              "affinity": 5,
+              "trust": 0
+            }
+          ]
+        },
+        {
+          "id": "confident",
+          "text_key": "events.local_newspaper.choices.confident",
+          "outcome_key": "events.local_newspaper.outcomes.confident",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "reputation_local",
+              "delta": 4
+            },
+            {
+              "type": "stat",
+              "stat": "confidence",
+              "delta": 5
+            },
+            {
+              "type": "stat",
+              "stat": "cohesion",
+              "delta": -3
+            }
+          ]
+        },
+        {
+          "id": "thank_family",
+          "text_key": "events.local_newspaper.choices.thank_family",
+          "outcome_key": "events.local_newspaper.outcomes.thank_family",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "family",
+              "delta": 6
+            },
+            {
+              "type": "stat",
+              "stat": "reputation_local",
+              "delta": 2
+            }
+          ]
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "friend_birthday",
+      "version": 1,
+      "category": "friends",
+      "priority": 10,
+      "weight": 1.0,
+      "cooldown_weeks": 10,
+      "max_occurrences": 2,
+      "conditions": [
+        {
+          "type": "age_between",
+          "min": 13,
+          "max": 15
+        }
+      ],
+      "characters": {
+        "friend": "closest_teammate"
+      },
+      "title_key": "events.friend_birthday.title",
+      "text_key": "events.friend_birthday.text",
+      "choices": [
+        {
+          "id": "go",
+          "text_key": "events.friend_birthday.choices.go",
+          "outcome_key": "events.friend_birthday.outcomes.go",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "morale",
+              "delta": 6
+            },
+            {
+              "type": "stat",
+              "stat": "fatigue",
+              "delta": 4
+            },
+            {
+              "type": "relationship",
+              "character": "friend",
+              "affinity": 10,
+              "trust": 5,
+              "memory": "memory.birthday"
+            }
+          ]
+        },
+        {
+          "id": "rest",
+          "text_key": "events.friend_birthday.choices.rest",
+          "outcome_key": "events.friend_birthday.outcomes.rest",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "fatigue",
+              "delta": -6
+            },
+            {
+              "type": "relationship",
+              "character": "friend",
+              "affinity": -5,
+              "trust": 0
+            }
+          ]
+        },
+        {
+          "id": "short_visit",
+          "text_key": "events.friend_birthday.choices.short_visit",
+          "outcome_key": "events.friend_birthday.outcomes.short_visit",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "morale",
+              "delta": 3
+            },
+            {
+              "type": "relationship",
+              "character": "friend",
+              "affinity": 4,
+              "trust": 0
+            }
+          ]
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "parent_pressure",
+      "version": 1,
+      "category": "family",
+      "priority": 10,
+      "weight": 1.0,
+      "cooldown_weeks": 8,
+      "max_occurrences": 2,
+      "conditions": [
+        {
+          "type": "age_between",
+          "min": 13,
+          "max": 15
+        },
+        {
+          "type": "stat",
+          "stat": "form",
+          "op": "lt",
+          "value": 48
+        }
+      ],
+      "characters": {},
+      "title_key": "events.parent_pressure.title",
+      "text_key": "events.parent_pressure.text",
+      "choices": [
+        {
+          "id": "listen",
+          "text_key": "events.parent_pressure.choices.listen",
+          "outcome_key": "events.parent_pressure.outcomes.listen",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "family",
+              "delta": 5
+            },
+            {
+              "type": "stat",
+              "stat": "morale",
+              "delta": -2
+            },
+            {
+              "type": "stat",
+              "stat": "motivation",
+              "delta": 4
+            }
+          ]
+        },
+        {
+          "id": "push_back",
+          "text_key": "events.parent_pressure.choices.push_back",
+          "outcome_key": "events.parent_pressure.outcomes.push_back",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "family",
+              "delta": -6
+            },
+            {
+              "type": "stat",
+              "stat": "confidence",
+              "delta": 3
+            }
+          ]
+        },
+        {
+          "id": "ask_space",
+          "text_key": "events.parent_pressure.choices.ask_space",
+          "outcome_key": "events.parent_pressure.outcomes.ask_space",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "family",
+              "delta": -2
+            },
+            {
+              "type": "stat",
+              "stat": "morale",
+              "delta": 3
+            }
+          ]
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "fatigue_warning",
+      "version": 1,
+      "category": "recovery",
+      "priority": 40,
+      "weight": 1.0,
+      "cooldown_weeks": 3,
+      "conditions": [
+        {
+          "type": "stat",
+          "stat": "fatigue",
+          "op": "ge",
+          "value": 62
+        }
+      ],
+      "characters": {},
+      "title_key": "events.fatigue_warning.title",
+      "text_key": "events.fatigue_warning.text",
+      "choices": [
+        {
+          "id": "rest",
+          "text_key": "events.fatigue_warning.choices.rest",
+          "outcome_key": "events.fatigue_warning.outcomes.rest",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "fatigue",
+              "delta": -15
+            },
+            {
+              "type": "stat",
+              "stat": "coach_confidence",
+              "delta": -2
+            }
+          ]
+        },
+        {
+          "id": "push_through",
+          "text_key": "events.fatigue_warning.choices.push_through",
+          "outcome_key": "events.fatigue_warning.outcomes.push_through",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "coach_confidence",
+              "delta": 2
+            },
+            {
+              "type": "stat",
+              "stat": "fatigue",
+              "delta": 5
+            }
+          ]
+        },
+        {
+          "id": "see_physio",
+          "text_key": "events.fatigue_warning.choices.see_physio",
+          "outcome_key": "events.fatigue_warning.outcomes.see_physio",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "fatigue",
+              "delta": -8
+            },
+            {
+              "type": "set_flag",
+              "flag": "knows_recovery"
+            }
+          ]
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "tactical_suggestion",
+      "version": 1,
+      "category": "staff",
+      "priority": 10,
+      "weight": 1.0,
+      "cooldown_weeks": 12,
+      "max_occurrences": 1,
+      "conditions": [
+        {
+          "type": "week_between",
+          "min": 2,
+          "max": 12
+        }
+      ],
+      "characters": {},
+      "title_key": "events.tactical_suggestion.title",
+      "text_key": "events.tactical_suggestion.text",
+      "choices": [
+        {
+          "id": "accept",
+          "text_key": "events.tactical_suggestion.choices.accept",
+          "outcome_key": "events.tactical_suggestion.outcomes.accept",
+          "effects": [
+            {
+              "type": "attr",
+              "attr": "teamwork",
+              "delta": 1.0
+            },
+            {
+              "type": "attr",
+              "attr": "vision",
+              "delta": 0.5
+            },
+            {
+              "type": "stat",
+              "stat": "coach_confidence",
+              "delta": 4
+            }
+          ]
+        },
+        {
+          "id": "prefer_usual",
+          "text_key": "events.tactical_suggestion.choices.prefer_usual",
+          "outcome_key": "events.tactical_suggestion.outcomes.prefer_usual",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "coach_confidence",
+              "delta": -2
+            },
+            {
+              "type": "stat",
+              "stat": "confidence",
+              "delta": 2
+            }
+          ]
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "scout_in_stands",
+      "version": 1,
+      "category": "detection",
+      "priority": 35,
+      "weight": 1.0,
+      "cooldown_weeks": 6,
+      "max_occurrences": 2,
+      "conditions": [
+        {
+          "type": "last_match",
+          "metric": "rating",
+          "op": "ge",
+          "value": 6.9
+        }
+      ],
+      "characters": {},
+      "title_key": "events.scout_in_stands.title",
+      "text_key": "events.scout_in_stands.text",
+      "choices": [
+        {
+          "id": "play_naturally",
+          "text_key": "events.scout_in_stands.choices.play_naturally",
+          "outcome_key": "events.scout_in_stands.outcomes.play_naturally",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "scout_interest",
+              "delta": 6
+            },
+            {
+              "type": "attr",
+              "attr": "composure",
+              "delta": 0.4
+            }
+          ]
+        },
+        {
+          "id": "try_to_impress",
+          "text_key": "events.scout_in_stands.choices.try_to_impress",
+          "outcome_key": "events.scout_in_stands.outcomes.try_to_impress",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "scout_interest",
+              "delta": 3
+            },
+            {
+              "type": "stat",
+              "stat": "confidence",
+              "delta": 3
+            },
+            {
+              "type": "set_flag",
+              "flag": "showboat"
+            }
+          ]
+        },
+        {
+          "id": "ask_coach",
+          "text_key": "events.scout_in_stands.choices.ask_coach",
+          "outcome_key": "events.scout_in_stands.outcomes.ask_coach",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "coach_confidence",
+              "delta": 1
+            },
+            {
+              "type": "stat",
+              "stat": "motivation",
+              "delta": 5
+            },
+            {
+              "type": "stat",
+              "stat": "scout_interest",
+              "delta": 2
+            }
+          ]
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "captain_for_a_day",
+      "version": 1,
+      "category": "dressing_room",
+      "priority": 20,
+      "weight": 1.0,
+      "cooldown_weeks": 20,
+      "max_occurrences": 1,
+      "conditions": [
+        {
+          "type": "stat",
+          "stat": "coach_confidence",
+          "op": "ge",
+          "value": 62
+        }
+      ],
+      "characters": {},
+      "title_key": "events.captain_for_a_day.title",
+      "text_key": "events.captain_for_a_day.text",
+      "choices": [
+        {
+          "id": "accept",
+          "text_key": "events.captain_for_a_day.choices.accept",
+          "outcome_key": "events.captain_for_a_day.outcomes.accept",
+          "effects": [
+            {
+              "type": "attr",
+              "attr": "leadership",
+              "delta": 1.5
+            },
+            {
+              "type": "stat",
+              "stat": "cohesion",
+              "delta": 5
+            },
+            {
+              "type": "journal",
+              "key": "journal.youth_captain",
+              "importance": 2
+            }
+          ]
+        },
+        {
+          "id": "decline",
+          "text_key": "events.captain_for_a_day.choices.decline",
+          "outcome_key": "events.captain_for_a_day.outcomes.decline",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "cohesion",
+              "delta": 1
+            }
+          ]
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "academy_trial_invite",
+      "version": 1,
+      "category": "detection",
+      "priority": 60,
+      "weight": 5,
+      "cooldown_weeks": 1,
+      "max_occurrences": 1,
+      "conditions": [
+        {
+          "type": "flag",
+          "flag": "academy_interest"
+        },
+        {
+          "type": "not_flag",
+          "flag": "academy_trial_accepted"
+        },
+        {
+          "type": "not_flag",
+          "flag": "academy_trial_declined"
+        }
+      ],
+      "characters": {},
+      "title_key": "events.academy_trial_invite.title",
+      "text_key": "events.academy_trial_invite.text",
+      "choices": [
+        {
+          "id": "accept",
+          "text_key": "events.academy_trial_invite.choices.accept",
+          "outcome_key": "events.academy_trial_invite.outcomes.accept",
+          "effects": [
+            {
+              "type": "set_flag",
+              "flag": "academy_trial_accepted"
+            },
+            {
+              "type": "stat",
+              "stat": "motivation",
+              "delta": 8
+            },
+            {
+              "type": "journal",
+              "key": "journal.academy_trial",
+              "importance": 3
+            }
+          ]
+        },
+        {
+          "id": "not_yet",
+          "text_key": "events.academy_trial_invite.choices.not_yet",
+          "outcome_key": "events.academy_trial_invite.outcomes.not_yet",
+          "effects": [
+            {
+              "type": "set_flag",
+              "flag": "academy_trial_declined"
+            },
+            {
+              "type": "stat",
+              "stat": "family",
+              "delta": 4
+            },
+            {
+              "type": "stat",
+              "stat": "cohesion",
+              "delta": 4
+            }
+          ]
+        }
+      ],
+      "tags": []
+    }
+  ]
+}

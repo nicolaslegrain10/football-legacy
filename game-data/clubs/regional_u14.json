@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "clubs": [
+    {
+      "key": "bellerive", "name": "US Bellerive", "short_name": "USB", "city": "Bellerive",
+      "primary_color": "#2563eb", "secondary_color": "#f8fafc",
+      "reputation": 34, "facilities": 38, "squad_level": 36,
+      "coach": { "name": "Marc Delaunay", "philosophy": "youth_development", "formation": "f433", "quality": 56, "youth_trust": 78 }
+    },
+    {
+      "key": "rochebrune", "name": "FC Rochebrune", "short_name": "FCR", "city": "Rochebrune",
+      "primary_color": "#b91c1c", "secondary_color": "#111827",
+      "reputation": 52, "facilities": 58, "squad_level": 41,
+      "coach": { "name": "Sandrine Vasseur", "philosophy": "possession", "formation": "f4231", "quality": 64, "youth_trust": 52 }
+    },
+    {
+      "key": "val_aure", "name": "Olympique Val-d'Aure", "short_name": "OVA", "city": "Val-d'Aure",
+      "primary_color": "#7c3aed", "secondary_color": "#fde047",
+      "reputation": 66, "facilities": 70, "squad_level": 44,
+      "coach": { "name": "Patrick Ménard", "philosophy": "results_first", "formation": "f442", "quality": 61, "youth_trust": 34 }
+    },
+    {
+      "key": "saint_clair", "name": "Stade Saint-Clair", "short_name": "SSC", "city": "Saint-Clair",
+      "primary_color": "#059669", "secondary_color": "#f8fafc",
+      "reputation": 44, "facilities": 46, "squad_level": 39,
+      "coach": { "name": "Karim Benali", "philosophy": "pressing", "formation": "f433", "quality": 59, "youth_trust": 62 }
+    }
+  ]
+}

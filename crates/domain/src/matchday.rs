@@ -1,0 +1,347 @@
+//! Match data: events, statistics, interventions and QTE contracts.
+
+use crate::ids::{ClubId, FixtureId, PlayerId};
+use crate::player::Position;
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum Side {
+    Home,
+    Away,
+}
+
+impl Side {
+    pub fn other(self) -> Side {
+        match self {
+            Side::Home => Side::Away,
+            Side::Away => Side::Home,
+        }
+    }
+    pub fn idx(self) -> usize {
+        match self {
+            Side::Home => 0,
+            Side::Away => 1,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum MatchEventKind {
+    KickOff,
+    HalfTime,
+    FullTime,
+    Goal,
+    PenaltyGoal,
+    ShotSaved,
+    ShotBlocked,
+    ShotWide,
+    Corner,
+    Foul,
+    FreeKick,
+    PenaltyAwarded,
+    PenaltyMissed,
+    YellowCard,
+    RedCard,
+    Offside,
+    Substitution,
+    BigChance,
+    Interception,
+    Dribble,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct MatchEvent {
+    pub minute: u8,
+    pub side: Side,
+    pub kind: MatchEventKind,
+    pub player: Option<PlayerId>,
+    /// Assist provider, substituted player, fouled player… depending on kind.
+    pub secondary: Option<PlayerId>,
+    pub xg: Option<f32>,
+    /// True when the event results from an intervention of the main character.
+    pub by_protagonist: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS, Default)]
+#[ts(export)]
+pub struct TeamStats {
+    pub possessions: u32,
+    pub passes: u32,
+    pub passes_completed: u32,
+    pub shots: u32,
+    pub shots_on_target: u32,
+    pub xg: f32,
+    pub corners: u32,
+    pub fouls: u32,
+    pub yellow_cards: u32,
+    pub red_cards: u32,
+    pub offsides: u32,
+    pub saves: u32,
+    pub duels: u32,
+    pub duels_won: u32,
+    pub interceptions: u32,
+    pub chances_created: u32,
+}
+
+impl TeamStats {
+    pub fn pass_accuracy(&self) -> f32 {
+        if self.passes == 0 {
+            0.0
+        } else {
+            self.passes_completed as f32 / self.passes as f32
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS, Default)]
+#[ts(export)]
+pub struct PlayerLine {
+    pub player: PlayerId,
+    pub side: Option<Side>,
+    pub position: Option<Position>,
+    pub started: bool,
+    pub minutes: u8,
+    pub goals: u8,
+    pub assists: u8,
+    pub shots: u8,
+    pub shots_on_target: u8,
+    pub xg: f32,
+    pub xa: f32,
+    pub key_passes: u8,
+    pub passes: u16,
+    pub passes_completed: u16,
+    pub duels: u8,
+    pub duels_won: u8,
+    pub dribbles: u8,
+    pub dribbles_won: u8,
+    pub tackles: u8,
+    pub interceptions: u8,
+    pub saves: u8,
+    pub fouls: u8,
+    pub yellow_cards: u8,
+    pub red_cards: u8,
+    pub rating: f32,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct MatchReport {
+    pub fixture: FixtureId,
+    pub week: u8,
+    pub home: ClubId,
+    pub away: ClubId,
+    pub home_goals: u8,
+    pub away_goals: u8,
+    pub events: Vec<MatchEvent>,
+    pub home_stats: TeamStats,
+    pub away_stats: TeamStats,
+    pub lines: Vec<PlayerLine>,
+    pub man_of_the_match: Option<PlayerId>,
+    pub interventions: Vec<InterventionResult>,
+}
+
+// ---------------------------------------------------------------------------
+// Interventions & QTE
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum SituationKind {
+    /// Ball received ~25 m from goal, defence set.
+    EdgeOfBox,
+    /// Inside the box, chance on, defender closing.
+    InBoxChance,
+    /// Transition with space ahead.
+    Counterattack,
+    /// A cross is coming in.
+    CrossIncoming,
+    /// Penalty kick, character designated taker.
+    Penalty,
+    /// Opponent building from the back near the character.
+    PressingTrigger,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum ActionKind {
+    Shoot,
+    FirstTimeShot,
+    ControlAndShoot,
+    ThroughBall,
+    Dribble,
+    KeepBall,
+    SquarePass,
+    Header,
+    HoldPosition,
+    Press,
+    HoldShape,
+    PenaltyKick,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum QteKind {
+    /// Release on a moving marker inside a target window.
+    Timing,
+    /// Aim at a zone with a drifting reticle.
+    Direction,
+    /// Reproduce a short key sequence.
+    Sequence,
+    /// Hold and release to dose power.
+    Power,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum QteKey {
+    Up,
+    Down,
+    Left,
+    Right,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum ContextTag {
+    DefenderClosing,
+    TeammateRunning,
+    KeeperOffLine,
+    TightAngle,
+    OpenSpace,
+    HighDefensiveLine,
+    Tired,
+    LateInGame,
+    TeamLosing,
+    TeamWinning,
+    WeakFoot,
+    CrowdPressure,
+}
+
+/// What the frontend needs to stage a QTE. Difficulty and window are
+/// computed by the engine from attributes, settings and context.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct QteSpec {
+    pub kind: QteKind,
+    /// 0 (easy) .. 1 (hard).
+    pub difficulty: f32,
+    /// Timing: half-width of the perfect window in ms. Power: tolerance in %.
+    pub window_ms: u32,
+    /// Marker period / overall time limit in ms (ignored when untimed).
+    pub duration_ms: u32,
+    /// Sequence QTE keys.
+    pub sequence: Vec<QteKey>,
+    /// Power QTE ideal power 0..1.
+    pub target_power: f32,
+    /// Direction QTE: reticle drift amplitude 0..1.
+    pub drift: f32,
+    pub untimed: bool,
+}
+
+/// Raw measurement produced by the frontend. The engine — not the UI —
+/// converts it into an execution quality, so rules are never duplicated.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+#[ts(export)]
+pub enum QteInput {
+    Timing {
+        /// Signed distance (ms) between release and perfect instant.
+        error_ms: i32,
+    },
+    Direction {
+        /// Goal zone aimed 0..5 (top row L,C,R then bottom row L,C,R).
+        zone: u8,
+        /// Distance of the reticle from the zone centre at release, 0..1.
+        offset: f32,
+    },
+    Sequence {
+        correct: u8,
+        total: u8,
+        elapsed_ms: u32,
+    },
+    Power {
+        power: f32,
+    },
+    /// Accessibility: let the character's attributes decide.
+    Auto,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ChoiceView {
+    pub action: ActionKind,
+    pub qte: Option<QteKind>,
+    /// Estimated tactical relevance 0..1 — only shown on easier difficulties.
+    pub hint: Option<f32>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Intervention {
+    pub id: u32,
+    pub minute: u8,
+    pub situation: SituationKind,
+    pub tags: Vec<ContextTag>,
+    pub teammate: Option<PlayerId>,
+    pub opponent: Option<PlayerId>,
+    pub choices: Vec<ChoiceView>,
+    /// Set once an action requiring a QTE has been chosen.
+    pub chosen: Option<ActionKind>,
+    pub qte: Option<QteSpec>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum OutcomeKind {
+    Goal,
+    Saved,
+    Blocked,
+    Wide,
+    AssistChance,
+    KeptPossession,
+    LostBall,
+    CornerWon,
+    FoulWon,
+    PenaltyWon,
+    BallWon,
+    NoEffect,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum ExecutionGrade {
+    Perfect,
+    Good,
+    Average,
+    Poor,
+    Missed,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct InterventionResult {
+    pub intervention: u32,
+    pub minute: u8,
+    pub situation: SituationKind,
+    pub action: ActionKind,
+    pub execution: ExecutionGrade,
+    pub quality: f32,
+    pub fitness: f32,
+    pub outcome: OutcomeKind,
+    pub xg: f32,
+    /// Teammate who scored from the character's pass, if any.
+    pub assisted: Option<PlayerId>,
+}

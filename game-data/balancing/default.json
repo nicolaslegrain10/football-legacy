@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "_comment": "Game-design hypotheses, NOT verified real-world statistics. Tune with `football-legacy-sim balance-report`.",
+  "match": {
+    "possessions_per_minute": 2.0,
+    "home_advantage": 0.035,
+    "build_up_base": 1.0,
+    "final_third_base": 0.7,
+    "shot_given_final_third": 0.44,
+    "corner_given_final_third": 0.12,
+    "offside_given_final_third": 0.05,
+    "foul_given_final_third": 0.07,
+    "penalty_given_final_third": 0.009,
+    "foul_per_possession": 0.055,
+    "yellow_per_foul": 0.16,
+    "red_per_foul": 0.003,
+    "corner_to_shot": 0.3,
+    "assist_share": 0.72,
+    "big_chance_share": 0.13,
+    "good_chance_share": 0.32,
+    "block_share": 0.22,
+    "save_share_of_on_target": 0.5,
+    "goal_finishing_weight": 0.55,
+    "goal_keeper_weight": 0.5,
+    "strength_exponent": 3.0,
+    "substitution_minute_ratio": 0.6
+  },
+  "intervention": {
+    "rate_low": 0.55,
+    "rate_normal": 1.0,
+    "rate_high": 1.45,
+    "attack_share_striker": 0.36,
+    "max_per_match": 7,
+    "defensive_trigger_rate": 0.012
+  },
+  "training": {
+    "base_gain": 0.55,
+    "focus_multiplier": 2.4,
+    "unfocused_multiplier": 0.25,
+    "intensity_light": 0.6,
+    "intensity_normal": 1.0,
+    "intensity_intense": 1.45,
+    "fatigue_light": 4.0,
+    "fatigue_normal": 9.0,
+    "fatigue_intense": 17.0,
+    "weekly_recovery": 14.0,
+    "injury_fatigue_threshold": 72.0,
+    "injury_chance_per_point": 0.006,
+    "headroom_exponent": 1.6,
+    "match_experience_gain": 0.25,
+    "npc_weekly_gain": 0.12
+  },
+  "narrative": {
+    "weekly_event_chance": 0.6,
+    "category_cooldown_weeks": 2
+  }
+}

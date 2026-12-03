@@ -1,0 +1,316 @@
+//! Command handling and view projection. The only entry point used by the UI
+//! layers (Tauri, dev bridge, CLI).
+
+use crate::career;
+use crate::data::GameData;
+use crate::intervention;
+use crate::state::GameState;
+use crate::worldgen;
+use fl_domain::career::NewCareerInput;
+use fl_domain::contracts::*;
+use fl_domain::player::Player;
+use fl_domain::world::GameDate;
+use std::collections::BTreeMap;
+
+#[derive(Debug, Default, Clone)]
+pub struct Engine {
+    pub state: Option<GameState>,
+}
+
+fn err(code: &str, msg: impl Into<String>) -> ApiError {
+    ApiError::new(code, msg)
+}
+
+impl Engine {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn from_state(state: GameState) -> Self {
+        Self { state: Some(state) }
+    }
+
+    /// Apply a gameplay command. Persistence commands are handled by the API layer.
+    pub fn apply(&mut self, cmd: &Command) -> Result<(), ApiError> {
+        match cmd {
+            Command::GetView => return Ok(()),
+            Command::NewCareer { input } => {
+                let s = worldgen::new_career(input).map_err(|e| err("invalid_input", e))?;
+                self.state = Some(s);
+                return Ok(());
+            }
+            Command::ListSaves
+            | Command::Save { .. }
+            | Command::Load { .. }
+            | Command::DeleteSave { .. } => {
+                return Err(err(
+                    "unsupported",
+                    "persistence commands are handled by the API layer",
+                ));
+            }
+            _ => {}
+        }
+        let s = self
+            .state
+            .as_mut()
+            .ok_or_else(|| err("no_career", "no career loaded"))?;
+        let r: Result<(), String> = match cmd {
+            Command::SetWeekPlan { plan } => {
+                if s.phase != Phase::Week {
+                    Err("the plan can only change in the weekly hub".into())
+                } else {
+                    s.career.plan = plan.clone();
+                    Ok(())
+                }
+            }
+            Command::ResolveEvent { choice } => crate::narrative::resolve(s, choice),
+            Command::AdvanceWeek => career::advance_week(s),
+            Command::StartMatch => career::start_match(s),
+            Command::MatchChoose { action } => {
+                match_cmd(s, |m, p| intervention::choose(m, *action, p).map(|_| ()))
+            }
+            Command::MatchSubmitQte { input } => {
+                match_cmd(s, |m, p| intervention::submit(m, input, p))
+            }
+            Command::MatchContinue => match_cmd(s, |m, _| {
+                if m.pending.is_some() {
+                    Err("an intervention is pending".into())
+                } else {
+                    Ok(())
+                }
+            }),
+            Command::MatchSimulateRest => match_cmd(s, |m, p| {
+                m.settings.auto_qte = true;
+                if m.pending.is_some() {
+                    intervention::auto_resolve(m, p);
+                }
+                Ok(())
+            }),
+            Command::FinishMatch => career::finish_match_day(s),
+            Command::StartNextSeason => career::start_next_season(s),
+            Command::UpdateSettings { settings } => {
+                s.career.settings = settings.clone();
+                if let Some(m) = s.session.as_mut() {
+                    let auto = m.settings.auto_qte;
+                    m.settings = settings.clone();
+                    m.settings.auto_qte = auto || settings.auto_qte;
+                }
+                Ok(())
+            }
+            _ => unreachable!("handled above"),
+        };
+        r.map_err(|e| err("rejected", e))?;
+        s.command_log.push(cmd.clone());
+        Ok(())
+    }
+
+    pub fn view(&self) -> Option<GameView> {
+        self.state.as_ref().map(view)
+    }
+}
+
+/// Run a match command, then simulate forward until the next intervention.
+fn match_cmd(
+    s: &mut GameState,
+    f: impl FnOnce(
+        &mut crate::match_engine::MatchSession,
+        &crate::match_engine::Players,
+    ) -> Result<(), String>,
+) -> Result<(), String> {
+    if s.phase != Phase::Match {
+        return Err("no match in progress".into());
+    }
+    let players = s.players.clone();
+    let m = s.session.as_mut().ok_or("missing session")?;
+    f(m, &players)?;
+    if m.pending.is_none() {
+        m.run(&players);
+    }
+    career::after_match_step(s);
+    Ok(())
+}
+
+/// Re-create a career from its creation input and command log.
+pub fn replay(origin: &NewCareerInput, commands: &[Command]) -> Result<GameState, ApiError> {
+    let mut e = Engine::new();
+    e.apply(&Command::NewCareer {
+        input: origin.clone(),
+    })?;
+    for c in commands {
+        e.apply(c)?;
+    }
+    Ok(e.state.expect("career created"))
+}
+
+fn card(s: &GameState, p: &Player) -> PlayerCard {
+    PlayerCard {
+        id: p.id,
+        name: p.full_name(),
+        age: p.age,
+        position: p.position,
+        shirt_number: p.shirt_number,
+        overall: p.overall().round(),
+        form: p.state.form.round(),
+        is_protagonist: p.id == s.career.player,
+        affinity: s
+            .career
+            .relationships
+            .get(&p.id)
+            .map(|r| r.affinity.round()),
+        available: p.is_available(),
+        season: p.season.clone(),
+    }
+}
+
+fn potential_estimate(s: &GameState) -> PotentialEstimate {
+    // Scouts' estimate: fuzzy, wider when the player is young and unknown.
+    let p = s.protagonist();
+    let stars = |v: f32| ((v - 40.0) / 10.0).clamp(0.5, 5.0);
+    let spread = 7.0 - (p.state.experience / 40.0).min(4.0);
+    // Deterministic bias per career so the estimate does not leak exact potential.
+    let bias = ((s.seed % 7) as f32 - 3.0) * 0.8;
+    let center = p.potential + bias;
+    PotentialEstimate {
+        low: (stars(center - spread) * 2.0).round() / 2.0,
+        high: (stars(center + spread) * 2.0).round() / 2.0,
+    }
+}
+
+pub fn view(s: &GameState) -> GameView {
+    let data = GameData::embedded();
+    let p = s.protagonist();
+    let club_view = |c: &fl_domain::world::Club| ClubView {
+        id: c.id,
+        name: c.name.clone(),
+        short_name: c.short_name.clone(),
+        city: c.city.clone(),
+        primary_color: c.primary_color.clone(),
+        secondary_color: c.secondary_color.clone(),
+        reputation: c.reputation,
+        coach: c.coach.clone(),
+    };
+    let mut squad: Vec<PlayerCard> = s
+        .club_ref()
+        .squad
+        .iter()
+        .filter_map(|id| s.players.get(id))
+        .map(|x| card(s, x))
+        .collect();
+    squad.sort_by(|a, b| {
+        position_order(a.position)
+            .cmp(&position_order(b.position))
+            .then(b.overall.total_cmp(&a.overall))
+    });
+    let mut names: BTreeMap<_, _> = BTreeMap::new();
+    for c in &s.clubs {
+        for id in &c.squad {
+            if let Some(pl) = s.players.get(id) {
+                names.insert(*id, pl.full_name());
+            }
+        }
+    }
+    let momentum_hint = if s.career.momentum > 1.3 {
+        "momentum.spurt"
+    } else if s.career.momentum < 0.7 {
+        "momentum.plateau"
+    } else {
+        "momentum.steady"
+    };
+    let live_match = s
+        .session
+        .as_ref()
+        .filter(|_| matches!(s.phase, Phase::Match | Phase::PostMatch))
+        .map(|m| {
+            let feed_from = m.events.len().saturating_sub(40);
+            MatchView {
+                fixture: m.fixture.clone(),
+                minute: m.minute().min(m.total_minutes),
+                total_minutes: m.total_minutes,
+                home_goals: m.goals[0],
+                away_goals: m.goals[1],
+                protagonist_side: m
+                    .protagonist_side
+                    .unwrap_or(fl_domain::matchday::Side::Home),
+                protagonist_on_pitch: m.protagonist_on_pitch(),
+                feed: m.events[feed_from..].to_vec(),
+                home_stats: m.sides[0].stats.clone(),
+                away_stats: m.sides[1].stats.clone(),
+                intervention: m.pending.as_ref().map(|x| x.view.clone()),
+                last_result: m.last_result.clone(),
+                finished: m.finished,
+                lineup: m.lineup.clone(),
+            }
+        });
+    GameView {
+        phase: s.phase,
+        date: GameDate {
+            season: s.date.season,
+            week: s.date.week,
+        },
+        weeks_in_season: s.competition.weeks_in_season,
+        engine_version: s.engine_version.clone(),
+        data_version: s.data_version.clone(),
+        protagonist: ProtagonistView {
+            id: p.id,
+            first_name: p.first_name.clone(),
+            last_name: p.last_name.clone(),
+            age: p.age,
+            nationality: p.nationality.clone(),
+            hometown: s.career.hometown.clone(),
+            position: p.position,
+            secondary_position: p.secondary_position,
+            foot: p.foot,
+            shirt_number: p.shirt_number,
+            archetype: s.career.archetype,
+            attributes: p.attributes.clone(),
+            overall: p.overall(),
+            potential: potential_estimate(s),
+            state: p.state.clone(),
+            personality: p.personality.clone(),
+            season: p.season.clone(),
+            career: s.career.career_totals.clone(),
+            school: s.career.school,
+            family: s.career.family,
+            momentum_hint: momentum_hint.into(),
+        },
+        club: club_view(s.club_ref()),
+        clubs: s.clubs.iter().map(club_view).collect(),
+        squad,
+        players: names,
+        league: LeagueView {
+            name_key: s.competition.name_key.clone(),
+            table: crate::calendar::table(
+                &s.competition,
+                data.competition.points_win,
+                data.competition.points_draw,
+            ),
+            fixtures: s.competition.fixtures.clone(),
+        },
+        plan: s.career.plan.clone(),
+        last_training: s.last_training.clone(),
+        pending_event: crate::narrative::view(s),
+        last_event_outcome: s.narrative.last_outcome.clone(),
+        next_fixture: career::next_fixture(s),
+        lineup: s.lineup.clone(),
+        live_match,
+        last_report: s.last_report.clone(),
+        journal: s.career.journal.iter().rev().take(60).cloned().collect(),
+        objectives: career::objectives(s),
+        season_summary: s.season_summary.clone(),
+        settings: s.career.settings.clone(),
+    }
+}
+
+fn position_order(p: fl_domain::player::Position) -> u8 {
+    use fl_domain::player::Position::*;
+    match p {
+        Gk => 0,
+        Cb => 1,
+        Fb => 2,
+        Dm => 3,
+        Cm => 4,
+        Am => 5,
+        W => 6,
+        St => 7,
+    }
+}

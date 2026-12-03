@@ -1,0 +1,257 @@
+//! Game data loading. The default data set (`game-data/`) is embedded at
+//! compile time so the game runs fully offline; `GameData::from_json_files`
+//! is the entry point for community data packs.
+
+use crate::narrative::EventDef;
+use crate::rng::fnv1a;
+use fl_domain::world::{Formation, Philosophy};
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct CoachDef {
+    pub name: String,
+    pub philosophy: Philosophy,
+    pub formation: Formation,
+    pub quality: f32,
+    pub youth_trust: f32,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct ClubDef {
+    pub key: String,
+    pub name: String,
+    pub short_name: String,
+    pub city: String,
+    pub primary_color: String,
+    pub secondary_color: String,
+    pub reputation: f32,
+    pub facilities: f32,
+    pub squad_level: f32,
+    pub coach: CoachDef,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct ClubsFile {
+    pub version: u32,
+    pub clubs: Vec<ClubDef>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct CompetitionDef {
+    pub version: u32,
+    pub id: String,
+    pub name_key: String,
+    pub age_category: String,
+    pub rounds: u8,
+    pub first_match_week: u8,
+    pub rest_weeks_after_round: u8,
+    pub half_length_minutes: u8,
+    pub points_win: u16,
+    pub points_draw: u16,
+    pub clubs: Vec<String>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct NamesFile {
+    pub version: u32,
+    pub nationality: String,
+    pub first_names: Vec<String>,
+    pub last_names: Vec<String>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct MatchBalance {
+    pub possessions_per_minute: f32,
+    pub home_advantage: f32,
+    pub build_up_base: f32,
+    pub final_third_base: f32,
+    pub shot_given_final_third: f32,
+    pub corner_given_final_third: f32,
+    pub offside_given_final_third: f32,
+    pub foul_given_final_third: f32,
+    pub penalty_given_final_third: f32,
+    pub foul_per_possession: f32,
+    pub yellow_per_foul: f32,
+    pub red_per_foul: f32,
+    pub corner_to_shot: f32,
+    pub assist_share: f32,
+    pub big_chance_share: f32,
+    pub good_chance_share: f32,
+    pub block_share: f32,
+    pub save_share_of_on_target: f32,
+    pub goal_finishing_weight: f32,
+    pub goal_keeper_weight: f32,
+    pub strength_exponent: f32,
+    pub substitution_minute_ratio: f32,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct InterventionBalance {
+    pub rate_low: f32,
+    pub rate_normal: f32,
+    pub rate_high: f32,
+    pub attack_share_striker: f32,
+    pub max_per_match: u8,
+    pub defensive_trigger_rate: f32,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct TrainingBalance {
+    pub base_gain: f32,
+    pub focus_multiplier: f32,
+    pub unfocused_multiplier: f32,
+    pub intensity_light: f32,
+    pub intensity_normal: f32,
+    pub intensity_intense: f32,
+    pub fatigue_light: f32,
+    pub fatigue_normal: f32,
+    pub fatigue_intense: f32,
+    pub weekly_recovery: f32,
+    pub injury_fatigue_threshold: f32,
+    pub injury_chance_per_point: f32,
+    pub headroom_exponent: f32,
+    pub match_experience_gain: f32,
+    pub npc_weekly_gain: f32,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct NarrativeBalance {
+    pub weekly_event_chance: f32,
+    pub category_cooldown_weeks: u8,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct Balancing {
+    pub version: u32,
+    #[serde(rename = "match")]
+    pub match_: MatchBalance,
+    pub intervention: InterventionBalance,
+    pub training: TrainingBalance,
+    pub narrative: NarrativeBalance,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct EventsFile {
+    pub version: u32,
+    pub events: Vec<EventDef>,
+}
+
+#[derive(Debug, Clone)]
+pub struct GameData {
+    pub clubs: Vec<ClubDef>,
+    pub competition: CompetitionDef,
+    pub names: Vec<NamesFile>,
+    pub balancing: Balancing,
+    pub events: Vec<EventDef>,
+    /// Stable fingerprint of the data set; stored in saves.
+    pub version: String,
+}
+
+pub struct RawFiles<'a> {
+    pub clubs: &'a str,
+    pub competition: &'a str,
+    pub names: &'a [&'a str],
+    pub balancing: &'a str,
+    pub events: &'a [&'a str],
+}
+
+const EMBEDDED_EVENTS: &[&str] = &[
+    include_str!("../../../game-data/events/youth_core.json"),
+    include_str!("../../../game-data/events/youth_chains.json"),
+];
+const EMBEDDED_NAMES: &[&str] = &[include_str!("../../../game-data/names/fra.json")];
+
+impl GameData {
+    pub fn embedded() -> &'static GameData {
+        use std::sync::OnceLock;
+        static DATA: OnceLock<GameData> = OnceLock::new();
+        DATA.get_or_init(|| {
+            GameData::from_json_files(RawFiles {
+                clubs: include_str!("../../../game-data/clubs/regional_u14.json"),
+                competition: include_str!("../../../game-data/competitions/regional_u14.json"),
+                names: EMBEDDED_NAMES,
+                balancing: include_str!("../../../game-data/balancing/default.json"),
+                events: EMBEDDED_EVENTS,
+            })
+            .expect("embedded game data must be valid")
+        })
+    }
+
+    pub fn from_json_files(raw: RawFiles<'_>) -> Result<GameData, String> {
+        let clubs: ClubsFile =
+            serde_json::from_str(raw.clubs).map_err(|e| format!("clubs: {e}"))?;
+        let competition: CompetitionDef =
+            serde_json::from_str(raw.competition).map_err(|e| format!("competition: {e}"))?;
+        let mut names = Vec::new();
+        for (i, n) in raw.names.iter().enumerate() {
+            names.push(
+                serde_json::from_str::<NamesFile>(n).map_err(|e| format!("names[{i}]: {e}"))?,
+            );
+        }
+        let balancing: Balancing =
+            serde_json::from_str(raw.balancing).map_err(|e| format!("balancing: {e}"))?;
+        let mut events = Vec::new();
+        for (i, e) in raw.events.iter().enumerate() {
+            let f: EventsFile =
+                serde_json::from_str(e).map_err(|err| format!("events[{i}]: {err}"))?;
+            events.extend(f.events);
+        }
+        let mut fingerprint = Vec::new();
+        for s in [raw.clubs, raw.competition, raw.balancing] {
+            fingerprint.extend_from_slice(s.as_bytes());
+        }
+        for s in raw.names.iter().chain(raw.events.iter()) {
+            fingerprint.extend_from_slice(s.as_bytes());
+        }
+        let data = GameData {
+            clubs: clubs.clubs,
+            competition,
+            names,
+            balancing,
+            events,
+            version: format!("data-{:016x}", fnv1a(&fingerprint)),
+        };
+        let problems = data.validate();
+        if problems.is_empty() {
+            Ok(data)
+        } else {
+            Err(problems.join("\n"))
+        }
+    }
+
+    /// Structural validation (references, ranges, unique ids). Returns a list
+    /// of human-readable problems, empty if the data set is valid.
+    pub fn validate(&self) -> Vec<String> {
+        let mut p = Vec::new();
+        if self.competition.clubs.len() < 2 {
+            p.push("competition needs at least two clubs".into());
+        }
+        for key in &self.competition.clubs {
+            if !self.clubs.iter().any(|c| &c.key == key) {
+                p.push(format!("competition references unknown club '{key}'"));
+            }
+        }
+        for c in &self.clubs {
+            for (label, v) in [
+                ("reputation", c.reputation),
+                ("facilities", c.facilities),
+                ("squad_level", c.squad_level),
+                ("coach.quality", c.coach.quality),
+                ("coach.youth_trust", c.coach.youth_trust),
+            ] {
+                if !(0.0..=100.0).contains(&v) {
+                    p.push(format!("club {}: {label} out of range ({v})", c.key));
+                }
+            }
+        }
+        if self
+            .names
+            .iter()
+            .all(|n| n.first_names.is_empty() || n.last_names.is_empty())
+        {
+            p.push("names: need at least one non-empty name pool".into());
+        }
+        p.extend(crate::narrative::validate_events(&self.events));
+        p
+    }
+}

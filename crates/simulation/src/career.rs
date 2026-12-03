@@ -1,0 +1,553 @@
+//! Career flow: weeks, matches, consequences, season end.
+
+use crate::calendar;
+use crate::data::GameData;
+use crate::match_engine::MatchSession;
+use crate::rng::Rng;
+use crate::state::GameState;
+use crate::training;
+use fl_domain::career::{JournalEntry, SeasonRecord, Settings};
+use fl_domain::contracts::{Award, Objective, Phase, SeasonSummary};
+use fl_domain::matchday::{MatchReport, Side};
+use fl_domain::player::{Position, SeasonStats};
+use fl_domain::world::{Fixture, FixtureResult};
+use fl_domain::FixtureId;
+use std::collections::BTreeMap;
+
+pub fn journal(s: &mut GameState, key: &str, params: &[(&str, String)], importance: u8) {
+    let age = s.protagonist().age;
+    s.career.journal.push(JournalEntry {
+        season: s.date.season,
+        week: s.date.week,
+        age,
+        key: key.to_string(),
+        params: params
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.clone()))
+            .collect::<BTreeMap<_, _>>(),
+        importance,
+    });
+}
+
+pub fn my_fixture_this_week(s: &GameState) -> Option<Fixture> {
+    s.competition
+        .fixtures
+        .iter()
+        .find(|f| {
+            f.week == s.date.week && f.result.is_none() && (f.home == s.club || f.away == s.club)
+        })
+        .cloned()
+}
+
+pub fn next_fixture(s: &GameState) -> Option<Fixture> {
+    s.competition
+        .fixtures
+        .iter()
+        .filter(|f| f.result.is_none() && (f.home == s.club || f.away == s.club))
+        .min_by_key(|f| (f.week, f.id))
+        .cloned()
+}
+
+/// Weekly hub → train, then either pre-match or end of week.
+pub fn advance_week(s: &mut GameState) -> Result<(), String> {
+    if s.phase != Phase::Week {
+        return Err("advance_week only from the weekly hub".into());
+    }
+    if s.narrative.active.is_some() {
+        return Err("resolve the pending event first".into());
+    }
+    s.narrative.last_outcome = None;
+    let report = training::apply_week(s);
+    s.last_training = Some(report);
+    training::npc_week(s);
+
+    if let Some(f) = my_fixture_this_week(s) {
+        let home = s.club_by_id(f.home).clone();
+        let away = s.club_by_id(f.away).clone();
+        let mut session = MatchSession::new(
+            s.seed,
+            &f,
+            &home,
+            &away,
+            &s.players,
+            Some(s.career.player),
+            &s.career.settings,
+            s.competition.half_length_minutes,
+        );
+        let me = s.protagonist();
+        session.lineup.coach_reason_key = if session.lineup.protagonist_starts {
+            "lineup.reason.starter"
+        } else if me.state.injury_weeks > 0 {
+            "lineup.reason.injured"
+        } else if me.state.fatigue > 65.0 {
+            "lineup.reason.rest"
+        } else {
+            "lineup.reason.competition"
+        }
+        .to_string();
+        s.lineup = Some(session.lineup.clone());
+        s.session = Some(session);
+        s.phase = Phase::PreMatch;
+    } else {
+        simulate_other_fixtures(s);
+        end_week(s);
+    }
+    Ok(())
+}
+
+pub fn start_match(s: &mut GameState) -> Result<(), String> {
+    if s.phase != Phase::PreMatch {
+        return Err("no match to start".into());
+    }
+    let players = s.players.clone();
+    let session = s.session.as_mut().ok_or("missing session")?;
+    session.run(&players);
+    s.phase = Phase::Match;
+    after_match_step(s);
+    Ok(())
+}
+
+/// Called after every match command; finalises when the whistle blows.
+pub fn after_match_step(s: &mut GameState) {
+    let finished = s.session.as_ref().map(|m| m.finished).unwrap_or(false);
+    if !finished {
+        return;
+    }
+    let session = s.session.as_ref().expect("checked").clone();
+    let report = session.report();
+    apply_report(s, &report, true);
+    s.last_report = Some(report);
+    s.phase = Phase::PostMatch;
+}
+
+pub fn finish_match_day(s: &mut GameState) -> Result<(), String> {
+    if s.phase != Phase::PostMatch {
+        return Err("match not finished".into());
+    }
+    s.session = None;
+    s.lineup = None;
+    simulate_other_fixtures(s);
+    end_week(s);
+    Ok(())
+}
+
+fn simulate_other_fixtures(s: &mut GameState) {
+    let ids: Vec<FixtureId> = s
+        .competition
+        .fixtures
+        .iter()
+        .filter(|f| f.week == s.date.week && f.result.is_none())
+        .map(|f| f.id)
+        .collect();
+    for id in ids {
+        let f = s
+            .competition
+            .fixtures
+            .iter()
+            .find(|x| x.id == id)
+            .cloned()
+            .expect("fixture");
+        let home = s.club_by_id(f.home).clone();
+        let away = s.club_by_id(f.away).clone();
+        let mut m = MatchSession::new(
+            s.seed,
+            &f,
+            &home,
+            &away,
+            &s.players,
+            None,
+            &Settings::default(),
+            s.competition.half_length_minutes,
+        );
+        m.run(&s.players);
+        let r = m.report();
+        apply_report(s, &r, false);
+    }
+}
+
+/// Applies a match report to the world: result, season stats, form, morale,
+/// progression and career consequences.
+pub fn apply_report(s: &mut GameState, r: &MatchReport, involves_me: bool) {
+    if let Some(f) = s
+        .competition
+        .fixtures
+        .iter_mut()
+        .find(|f| f.id == r.fixture)
+    {
+        f.result = Some(FixtureResult {
+            home_goals: r.home_goals,
+            away_goals: r.away_goals,
+        });
+    }
+    let total = s.competition.half_length_minutes * 2;
+    let me = s.career.player;
+    for l in &r.lines {
+        let Some(p) = s.players.get_mut(&l.player) else {
+            continue;
+        };
+        let st = &mut p.season;
+        st.appearances += 1;
+        if l.started {
+            st.starts += 1;
+        }
+        st.minutes += l.minutes as u32;
+        st.goals += l.goals as u32;
+        st.assists += l.assists as u32;
+        st.shots += l.shots as u32;
+        st.shots_on_target += l.shots_on_target as u32;
+        st.xg += l.xg;
+        st.xa += l.xa;
+        st.key_passes += l.key_passes as u32;
+        st.rating_sum += l.rating;
+        st.yellow_cards += l.yellow_cards as u32;
+        st.red_cards += l.red_cards as u32;
+        if r.man_of_the_match == Some(l.player) {
+            st.motm += 1;
+        }
+        p.state.form = (p.state.form * 0.6 + (l.rating * 10.0 - 10.0).clamp(0.0, 100.0) * 0.4)
+            .clamp(0.0, 100.0);
+        p.state.fatigue = (p.state.fatigue + l.minutes as f32 / 3.2).min(100.0);
+        if l.player != me {
+            training::match_experience(p, l.minutes, total, l.rating, None);
+        }
+    }
+    if !involves_me {
+        return;
+    }
+    let my_side = if r.home == s.club {
+        Side::Home
+    } else {
+        Side::Away
+    };
+    let (gf, ga) = if my_side == Side::Home {
+        (r.home_goals, r.away_goals)
+    } else {
+        (r.away_goals, r.home_goals)
+    };
+    let line = r.lines.iter().find(|l| l.player == me).cloned();
+    let opp_name = s
+        .club_by_id(if my_side == Side::Home {
+            r.away
+        } else {
+            r.home
+        })
+        .name
+        .clone();
+    let archetype = s.career.archetype;
+    let before_totals = s.career.career_totals.clone();
+
+    {
+        let p = s.players.get_mut(&me).expect("protagonist");
+        let st = &mut p.state;
+        let result_morale = match gf.cmp(&ga) {
+            std::cmp::Ordering::Greater => 5.0,
+            std::cmp::Ordering::Equal => 0.5,
+            std::cmp::Ordering::Less => -4.0,
+        };
+        st.morale = (st.morale + result_morale).clamp(0.0, 100.0);
+        match &line {
+            Some(l) => {
+                st.morale =
+                    (st.morale + l.goals as f32 * 5.0 + (l.rating - 6.3) * 4.0).clamp(0.0, 100.0);
+                st.confidence = (st.confidence + (l.rating - 6.3) * 6.0 + l.goals as f32 * 3.0)
+                    .clamp(0.0, 100.0);
+                st.coach_confidence =
+                    (st.coach_confidence + (l.rating - 6.4) * 5.0).clamp(0.0, 100.0);
+                st.reputation_local = (st.reputation_local
+                    + l.goals as f32 * 1.5
+                    + if r.man_of_the_match == Some(me) {
+                        2.5
+                    } else {
+                        0.0
+                    })
+                .min(100.0);
+                training::match_experience(p, l.minutes, total, l.rating, Some(archetype));
+            }
+            None => {
+                st.morale = (st.morale - 5.0).max(0.0);
+                st.confidence = (st.confidence - 2.0).max(0.0);
+            }
+        }
+    }
+    // Scouts watch good performances.
+    if let Some(l) = &line {
+        let delta = ((l.rating - 6.6) * 4.0 + l.goals as f32 * 2.5).max(-1.0);
+        s.career.scout_interest = (s.career.scout_interest + delta).clamp(0.0, 100.0);
+    }
+    s.career.benched_streak = if line.is_some() {
+        0
+    } else {
+        s.career.benched_streak.saturating_add(1)
+    };
+
+    // Career totals and journal milestones.
+    if let Some(l) = &line {
+        let t = &mut s.career.career_totals;
+        t.appearances += 1;
+        if l.started {
+            t.starts += 1;
+        }
+        t.minutes += l.minutes as u32;
+        t.goals += l.goals as u32;
+        t.assists += l.assists as u32;
+        t.shots += l.shots as u32;
+        t.shots_on_target += l.shots_on_target as u32;
+        t.xg += l.xg;
+        t.xa += l.xa;
+        t.key_passes += l.key_passes as u32;
+        t.rating_sum += l.rating;
+        if r.man_of_the_match == Some(me) {
+            t.motm += 1;
+        }
+        let opp = ("opponent", opp_name.clone());
+        if before_totals.appearances == 0 {
+            journal(s, "journal.first_match", std::slice::from_ref(&opp), 2);
+        }
+        if l.started && before_totals.starts == 0 {
+            journal(s, "journal.first_start", std::slice::from_ref(&opp), 2);
+        }
+        if l.goals > 0 && before_totals.goals == 0 {
+            journal(s, "journal.first_goal", std::slice::from_ref(&opp), 3);
+        }
+        if l.assists > 0 && before_totals.assists == 0 {
+            journal(s, "journal.first_assist", std::slice::from_ref(&opp), 2);
+        }
+        if l.goals >= 3 {
+            journal(
+                s,
+                "journal.hat_trick",
+                &[opp.clone(), ("goals", l.goals.to_string())],
+                3,
+            );
+        }
+        if r.man_of_the_match == Some(me) && before_totals.motm == 0 {
+            journal(s, "journal.first_motm", &[opp], 2);
+        }
+    }
+}
+
+pub fn end_week(s: &mut GameState) {
+    s.date.week += 1;
+    if s.date.week >= s.competition.weeks_in_season {
+        season_end(s);
+        return;
+    }
+    s.phase = Phase::Week;
+    crate::narrative::roll_weekly_event(s);
+}
+
+fn season_end(s: &mut GameState) {
+    let data = GameData::embedded();
+    let table = calendar::table(
+        &s.competition,
+        data.competition.points_win,
+        data.competition.points_draw,
+    );
+    let champion = table[0].club;
+    let position = table
+        .iter()
+        .position(|r| r.club == s.club)
+        .map(|i| i as u8 + 1)
+        .unwrap_or(0);
+    let me = s.protagonist().clone();
+    let league_players: Vec<_> = s
+        .players
+        .values()
+        .filter(|p| {
+            p.club
+                .map(|c| s.competition.clubs.contains(&c))
+                .unwrap_or(false)
+        })
+        .collect();
+    let club_name = |p: &fl_domain::player::Player| {
+        p.club
+            .map(|c| s.club_by_id(c).name.clone())
+            .unwrap_or_default()
+    };
+    let mut awards = Vec::new();
+    if let Some(top) = league_players
+        .iter()
+        .filter(|p| p.season.goals > 0)
+        .max_by(|a, b| {
+            a.season
+                .goals
+                .cmp(&b.season.goals)
+                .then(a.season.minutes.cmp(&b.season.minutes).reverse())
+                .then(b.id.cmp(&a.id))
+        })
+    {
+        awards.push(Award {
+            key: "award.top_scorer".into(),
+            player: top.id,
+            player_name: top.full_name(),
+            club_name: club_name(top),
+            value: top.season.goals.to_string(),
+        });
+    }
+    let min_apps = (s.competition.fixtures.len() as u32 / s.competition.clubs.len() as u32).max(2);
+    if let Some(best) = league_players
+        .iter()
+        .filter(|p| p.season.appearances >= min_apps)
+        .max_by(|a, b| {
+            a.season
+                .avg_rating()
+                .total_cmp(&b.season.avg_rating())
+                .then(b.id.cmp(&a.id))
+        })
+    {
+        awards.push(Award {
+            key: "award.best_player".into(),
+            player: best.id,
+            player_name: best.full_name(),
+            club_name: club_name(best),
+            value: format!("{:.2}", best.season.avg_rating()),
+        });
+    }
+    let avg = me.season.avg_rating();
+    let review = if me.season.appearances == 0 {
+        "review.no_minutes"
+    } else if avg >= 7.0 {
+        "review.excellent"
+    } else if avg >= 6.6 {
+        "review.good"
+    } else if avg >= 6.2 {
+        "review.average"
+    } else {
+        "review.difficult"
+    };
+    let scout = s.career.scout_interest >= 35.0;
+    if scout {
+        s.career.set_flag("academy_interest");
+        journal(s, "journal.scout_interest", &[], 3);
+    }
+    if champion == s.club {
+        journal(
+            s,
+            "journal.champion",
+            &[("club", s.club_ref().name.clone())],
+            3,
+        );
+    }
+    journal(
+        s,
+        "journal.season_end",
+        &[
+            ("position", position.to_string()),
+            ("goals", me.season.goals.to_string()),
+            ("apps", me.season.appearances.to_string()),
+        ],
+        2,
+    );
+    s.career.season_history.push(SeasonRecord {
+        season: s.date.season,
+        age: me.age,
+        club_name: s.club_ref().name.clone(),
+        competition_key: s.competition.name_key.clone(),
+        league_position: position,
+        stats: me.season.clone(),
+        overall_end: me.overall(),
+    });
+    s.season_summary = Some(SeasonSummary {
+        season: s.date.season,
+        champion,
+        table,
+        protagonist: me.season.clone(),
+        league_position: position,
+        awards,
+        coach_review_key: review.into(),
+        scout_interest: scout,
+    });
+    s.phase = Phase::SeasonEnd;
+}
+
+pub fn start_next_season(s: &mut GameState) -> Result<(), String> {
+    if s.phase != Phase::SeasonEnd {
+        return Err("season not finished".into());
+    }
+    let data = GameData::embedded();
+    let mut rng = Rng::stream(s.seed, "new-season", &[s.date.season as u64]);
+    for p in s.players.values_mut() {
+        p.age += 1;
+        p.season = SeasonStats::default();
+        p.state.fatigue = 10.0;
+        p.state.injury_weeks = 0;
+        // Off-season growth spurts differ from player to player.
+        let spurt = rng.range_f32(0.0, 2.0) * training::age_factor(p.age);
+        for (a, _) in p.position.key_attributes() {
+            p.attributes.add(*a, spurt);
+        }
+        p.attributes
+            .add(fl_domain::Attr::Strength, rng.range_f32(0.5, 2.5));
+        p.attributes
+            .add(fl_domain::Attr::Speed, rng.range_f32(0.0, 1.5));
+    }
+    let first_id = s
+        .competition
+        .fixtures
+        .iter()
+        .map(|f| f.id)
+        .max()
+        .unwrap_or(0)
+        + 1;
+    s.competition = calendar::generate(&data.competition, &s.competition.clubs.clone(), first_id);
+    s.date.season += 1;
+    s.date.week = 1;
+    s.season_summary = None;
+    s.last_report = None;
+    s.career.benched_streak = 0;
+    s.phase = Phase::Week;
+    journal(
+        s,
+        "journal.new_season",
+        &[("age", s.protagonist().age.to_string())],
+        1,
+    );
+    crate::narrative::roll_weekly_event(s);
+    Ok(())
+}
+
+pub fn objectives(s: &GameState) -> Vec<Objective> {
+    let p = s.protagonist();
+    let matches = s
+        .competition
+        .fixtures
+        .iter()
+        .filter(|f| f.home == s.club || f.away == s.club)
+        .count() as f32;
+    let mut v = vec![Objective {
+        key: "objective.appearances".into(),
+        target: (matches * 0.67).round(),
+        progress: p.season.appearances as f32,
+        done: false,
+    }];
+    let goals_target = match p.position {
+        Position::St => 3.0,
+        Position::W | Position::Am => 2.0,
+        _ => 0.0,
+    };
+    if goals_target > 0.0 {
+        v.push(Objective {
+            key: "objective.goals".into(),
+            target: goals_target,
+            progress: p.season.goals as f32,
+            done: false,
+        });
+    }
+    v.push(Objective {
+        key: "objective.avg_rating".into(),
+        target: 6.6,
+        progress: (p.season.avg_rating() * 100.0).round() / 100.0,
+        done: false,
+    });
+    v.push(Objective {
+        key: "objective.school".into(),
+        target: 50.0,
+        progress: s.career.school.round(),
+        done: false,
+    });
+    for o in v.iter_mut() {
+        o.done =
+            o.progress >= o.target && (o.key != "objective.avg_rating" || p.season.appearances > 0);
+    }
+    v
+}
