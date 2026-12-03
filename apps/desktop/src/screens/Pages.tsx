@@ -1,0 +1,551 @@
+import { useState } from 'react';
+import type {
+  Attr,
+  AttrGroup,
+  Difficulty,
+  GameView,
+  Involvement,
+  SeasonStats,
+  Settings,
+} from '@fl/game-contracts';
+import { useGame } from '../engine/store';
+import { useI18n, type Lang } from '../i18n';
+import { clubById, Crest, Meter } from '../ui/components';
+import { LeagueTable } from './MatchDay';
+
+const GROUPS: Record<AttrGroup, Attr[]> = {
+  technical: [
+    'ball_control',
+    'dribbling',
+    'short_passing',
+    'long_passing',
+    'crossing',
+    'finishing',
+    'long_shots',
+    'heading',
+    'tackling',
+    'interceptions',
+    'free_kicks',
+    'penalties',
+    'technique',
+  ],
+  physical: [
+    'acceleration',
+    'speed',
+    'stamina',
+    'agility',
+    'balance',
+    'coordination',
+    'reactions',
+    'strength',
+  ],
+  mental: [
+    'vision',
+    'anticipation',
+    'positioning',
+    'concentration',
+    'composure',
+    'determination',
+    'leadership',
+    'teamwork',
+    'creativity',
+    'consistency',
+    'adaptability',
+    'professionalism',
+    'pressure_handling',
+  ],
+  goalkeeping: [
+    'gk_reflexes',
+    'gk_handling',
+    'gk_positioning',
+    'gk_rushing_out',
+    'gk_distribution',
+    'gk_one_on_one',
+    'gk_reading',
+  ],
+};
+
+function Stars({ low, high }: { low: number; high: number }) {
+  return (
+    <span className="num" style={{ fontSize: 'var(--fs-xl)' }} aria-label={`${low}–${high} / 5`}>
+      {low === high ? `${low}` : `${low}–${high}`} / 5
+    </span>
+  );
+}
+
+function StatsLine({ s }: { s: SeasonStats }) {
+  const { t, num } = useI18n();
+  const items: [string, string][] = [
+    ['stats.apps', `${s.appearances}`],
+    ['stats.starts', `${s.starts}`],
+    ['stats.minutes', `${s.minutes}`],
+    ['stats.goals', `${s.goals}`],
+    ['stats.assists', `${s.assists}`],
+    ['stats.xg', num(s.xg, 1)],
+    ['stats.rating', s.appearances ? num(s.rating_sum / s.appearances, 2) : '–'],
+  ];
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 28px' }}>
+      {items.map(([k, v]) => (
+        <div key={k}>
+          <div className="num" style={{ fontSize: 'var(--fs-xl)', fontWeight: 700 }}>
+            {v}
+          </div>
+          <div className="dim" style={{ fontSize: 'var(--fs-xs)' }}>
+            {t(k)}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function PlayerPage({ view }: { view: GameView }) {
+  const { t, num } = useI18n();
+  const me = view.protagonist;
+  const last = new Map((view.last_training?.deltas ?? []).map((d) => [d.attr, d.delta]));
+  const groups: AttrGroup[] =
+    me.position === 'gk'
+      ? ['goalkeeping', 'technical', 'physical', 'mental']
+      : ['technical', 'physical', 'mental'];
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <h1>
+            {me.first_name} {me.last_name}
+          </h1>
+          <p className="dim">
+            {t(`position.${me.position}`)}
+            {me.secondary_position ? ` / ${t(`position.${me.secondary_position}`)}` : ''},{' '}
+            {t(`archetype.${me.archetype}`)}, {t('common.age', { age: me.age })},{' '}
+            {t(`country.${me.nationality}`)}
+          </p>
+        </div>
+        <div style={{ textAlign: 'right' }}>
+          <div className="dim" style={{ fontSize: 'var(--fs-s)' }}>
+            {t('player.overall')}
+          </div>
+          <div
+            className="num"
+            style={{ fontSize: 'var(--fs-3xl)', fontWeight: 700, lineHeight: 1 }}
+            data-testid="overall"
+          >
+            {num(me.overall, 1)}
+          </div>
+        </div>
+      </div>
+      <div className="grid-2">
+        <section className="panel" aria-labelledby="attrs">
+          <h3 id="attrs">{t('player.attributes')}</h3>
+          <div className="stack">
+            {groups.map((g) => (
+              <div key={g}>
+                <div className="dim" style={{ marginBottom: 4 }}>
+                  {t(`attr_group.${g}`)}
+                </div>
+                <div className="attr-list">
+                  {GROUPS[g].map((a) => {
+                    const v = me.attributes[a] ?? 0;
+                    const d = last.get(a);
+                    return (
+                      <div className="attr" key={a}>
+                        <span>{t(`attr.${a}`)}</span>
+                        <span>
+                          {d ? (
+                            <span
+                              className="delta-up num"
+                              style={{ marginRight: 8, fontSize: 'var(--fs-s)' }}
+                            >
+                              ▲
+                            </span>
+                          ) : null}
+                          <span className="val">{Math.floor(v)}</span>
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+        <div className="stack">
+          <section className="panel">
+            <h3>{t('player.potential')}</h3>
+            <Stars low={me.potential.low} high={me.potential.high} />
+            <p className="dim" style={{ fontSize: 'var(--fs-s)', marginTop: 8 }}>
+              {t('player.potential_help')}
+            </p>
+          </section>
+          <section className="panel">
+            <h3>{t('player.season')}</h3>
+            <StatsLine s={me.season} />
+            <h3 style={{ marginTop: 20 }}>{t('player.career')}</h3>
+            <StatsLine s={me.career} />
+          </section>
+          <section className="panel">
+            <h3>{t('player.personal')}</h3>
+            <div className="meters">
+              <Meter label={t('state.confidence')} value={me.state.confidence} />
+              <Meter label={t('state.motivation')} value={me.state.motivation} />
+              <Meter label={t('state.cohesion')} value={me.state.cohesion} />
+              <Meter label={t('state.reputation_local')} value={me.state.reputation_local} />
+            </div>
+          </section>
+        </div>
+      </div>
+    </>
+  );
+}
+
+export function ClubPage({ view }: { view: GameView }) {
+  const { t, num } = useI18n();
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <h1>
+            <Crest club={view.club} />
+            {view.club.name}
+          </h1>
+          <p className="dim">
+            {t('club.coach', { name: view.club.coach.name })}, {t(`philosophy.${view.club.coach.philosophy}`)}
+          </p>
+        </div>
+      </div>
+      <section className="panel">
+        <h3>{t('club.title')}</h3>
+        <table className="data">
+          <thead>
+            <tr>
+              <th className="n">#</th>
+              <th></th>
+              <th>{t('create.position')}</th>
+              <th className="n">{t('player.overall')}</th>
+              <th className="n">{t('state.form')}</th>
+              <th className="n">{t('stats.apps')}</th>
+              <th className="n">{t('stats.goals')}</th>
+              <th className="n">{t('club.affinity')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {view.squad.map((p) => (
+              <tr key={p.id} className={p.is_protagonist ? 'mine' : ''}>
+                <td className="n">{p.shirt_number}</td>
+                <td>
+                  {p.name} {p.is_protagonist && <span className="dim">({t('club.you')})</span>}
+                  {!p.available && <span style={{ color: 'var(--loss)' }}> +</span>}
+                </td>
+                <td>{t(`position_short.${p.position}`)}</td>
+                <td className="n">{num(p.overall)}</td>
+                <td className="n">{num(p.form)}</td>
+                <td className="n">{p.season.appearances}</td>
+                <td className="n">{p.season.goals}</td>
+                <td className="n">
+                  {p.affinity == null ? '' : p.affinity > 0 ? `+${p.affinity}` : p.affinity}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    </>
+  );
+}
+
+export function LeaguePage({ view }: { view: GameView }) {
+  const { t } = useI18n();
+  const weeks = [...new Set(view.league.fixtures.map((f) => f.week))].sort((a, b) => a - b);
+  return (
+    <>
+      <div className="page-head">
+        <h1>{t(view.league.name_key, { age: view.protagonist.age + 1 })}</h1>
+      </div>
+      <div className="grid-2">
+        <section className="panel">
+          <h3>{t('league.title')}</h3>
+          <LeagueTable view={view} rows={view.league.table} />
+        </section>
+        <section className="panel">
+          <h3>{t('league.fixtures')}</h3>
+          {weeks.map((w) => (
+            <div key={w} style={{ marginBottom: 12 }}>
+              <div className="dim" style={{ fontSize: 'var(--fs-s)' }}>
+                {t('league.week', { week: w })}
+              </div>
+              {view.league.fixtures
+                .filter((f) => f.week === w)
+                .map((f) => {
+                  const mine = f.home === view.club.id || f.away === view.club.id;
+                  return (
+                    <div className="attr" key={f.id} style={{ fontWeight: mine ? 600 : 400 }}>
+                      <span>
+                        {clubById(view, f.home)?.short_name} – {clubById(view, f.away)?.short_name}
+                      </span>
+                      <span className="num">
+                        {f.result ? `${f.result.home_goals} – ${f.result.away_goals}` : ''}
+                      </span>
+                    </div>
+                  );
+                })}
+            </div>
+          ))}
+        </section>
+      </div>
+    </>
+  );
+}
+
+export function JournalPage({ view }: { view: GameView }) {
+  const { t } = useI18n();
+  return (
+    <>
+      <div className="page-head">
+        <h1>{t('journal.title')}</h1>
+      </div>
+      {view.journal.length === 0 ? (
+        <p className="empty">{t('journal.empty')}</p>
+      ) : (
+        <ol style={{ listStyle: 'none', padding: 0, margin: 0, maxWidth: 760 }} data-testid="journal">
+          {view.journal.map((j, i) => (
+            <li
+              key={i}
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '150px 1fr',
+                gap: 16,
+                padding: '12px 0',
+                borderBottom: '1px solid var(--line)',
+              }}
+            >
+              <span className="dim num">{t('common.season_week', { season: j.season, week: j.week })}</span>
+              <span
+                style={{
+                  fontWeight: j.importance >= 3 ? 600 : 400,
+                  fontSize: j.importance >= 3 ? 'var(--fs-l)' : undefined,
+                }}
+              >
+                {t(j.key, j.params)}
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </>
+  );
+}
+
+export function SavesPage({ view, onLoaded }: { view: GameView | null; onLoaded?: () => void }) {
+  const { t } = useI18n();
+  const { saves, send, busy } = useGame();
+  const [label, setLabel] = useState('');
+  const canSave = view && view.phase !== 'match';
+  return (
+    <>
+      <div className="page-head">
+        <h1>{t('saves.title')}</h1>
+      </div>
+      {view && (
+        <form
+          className="panel"
+          style={{ display: 'flex', gap: 12, alignItems: 'end', marginBottom: 24 }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            const slot = `slot-${Date.now().toString(36)}`;
+            void send({
+              type: 'save',
+              slot,
+              label:
+                label.trim() ||
+                t('saves.slot_label', {
+                  player: `${view.protagonist.first_name} ${view.protagonist.last_name}`,
+                  season: view.date.season,
+                  week: view.date.week,
+                }),
+            });
+            setLabel('');
+          }}
+        >
+          <label className="field" style={{ flex: 1 }}>
+            {t('saves.new_label')}
+            <input
+              value={label}
+              onChange={(e) => setLabel(e.target.value)}
+              maxLength={60}
+              data-testid="save-label"
+            />
+          </label>
+          <button
+            className="btn btn-primary"
+            type="submit"
+            disabled={!canSave || busy}
+            data-testid="save-button"
+          >
+            {t('saves.save')}
+          </button>
+          {!canSave && <span className="dim">{t('saves.during_match')}</span>}
+        </form>
+      )}
+      {saves.length === 0 ? (
+        <p className="empty">{t('saves.empty')}</p>
+      ) : (
+        <table className="data" data-testid="saves-table">
+          <tbody>
+            {saves.map((s) => (
+              <tr key={s.slot}>
+                <td>
+                  <strong>{s.label}</strong>
+                  <div className="dim" style={{ fontSize: 'var(--fs-xs)' }}>
+                    {t('saves.slot_label', { player: s.player_name, season: s.season, week: s.week })},{' '}
+                    {s.saved_at}
+                  </div>
+                </td>
+                <td>
+                  {!s.compatible && <span style={{ color: 'var(--loss)' }}>{t('saves.incompatible')}</span>}
+                </td>
+                <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                  <button
+                    className="btn"
+                    disabled={busy || !s.compatible}
+                    onClick={async () => {
+                      if (await send({ type: 'load', slot: s.slot })) onLoaded?.();
+                    }}
+                    data-testid={`load-${s.slot}`}
+                  >
+                    {t('saves.load')}
+                  </button>{' '}
+                  <button
+                    className="btn btn-quiet"
+                    disabled={busy}
+                    onClick={() => {
+                      if (window.confirm(t('saves.delete_confirm', { label: s.label })))
+                        void send({ type: 'delete_save', slot: s.slot });
+                    }}
+                  >
+                    {t('saves.delete')}
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </>
+  );
+}
+
+export interface UiPrefs {
+  lang: Lang;
+  reducedMotion: boolean;
+}
+
+export function SettingsPage({
+  view,
+  prefs,
+  setPrefs,
+}: {
+  view: GameView | null;
+  prefs: UiPrefs;
+  setPrefs: (p: UiPrefs) => void;
+}) {
+  const { t } = useI18n();
+  const { send } = useGame();
+  const s = view?.settings;
+  const update = (patch: Partial<Settings>) =>
+    s && void send({ type: 'update_settings', settings: { ...s, ...patch } });
+  return (
+    <>
+      <div className="page-head">
+        <h1>{t('settings.title')}</h1>
+      </div>
+      <div className="grid-2">
+        <section className="panel stack">
+          <label className="field">
+            {t('settings.language')}
+            <select
+              value={prefs.lang}
+              onChange={(e) => setPrefs({ ...prefs, lang: e.target.value as Lang })}
+              data-testid="language"
+            >
+              <option value="fr">Français</option>
+              <option value="en">English</option>
+            </select>
+          </label>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={prefs.reducedMotion}
+              onChange={(e) => setPrefs({ ...prefs, reducedMotion: e.target.checked })}
+            />
+            {t('settings.reduced_motion')}
+          </label>
+          <div>
+            <h3>{t('settings.controls')}</h3>
+            <p className="dim">{t('settings.controls_help')}</p>
+          </div>
+        </section>
+        {s && (
+          <section className="panel stack">
+            <label className="field">
+              {t('settings.difficulty')}
+              <select
+                value={s.difficulty}
+                onChange={(e) => update({ difficulty: e.target.value as Difficulty })}
+              >
+                {(['narrative', 'accessible', 'standard', 'simulation', 'expert'] as Difficulty[]).map(
+                  (d) => (
+                    <option key={d} value={d}>
+                      {t(`difficulty.${d}`)}
+                    </option>
+                  ),
+                )}
+              </select>
+            </label>
+            <label className="field">
+              {t('settings.involvement')}
+              <select
+                value={s.involvement}
+                onChange={(e) => update({ involvement: e.target.value as Involvement })}
+              >
+                {(['low', 'normal', 'high'] as Involvement[]).map((d) => (
+                  <option key={d} value={d}>
+                    {t(`involvement.${d}`)}
+                  </option>
+                ))}
+              </select>
+              <span className="faint" style={{ fontSize: 'var(--fs-xs)' }}>
+                {t('settings.involvement_help')}
+              </span>
+            </label>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={s.qte_assist}
+                onChange={(e) => update({ qte_assist: e.target.checked })}
+              />
+              {t('settings.qte_assist')}
+            </label>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={s.untimed_qte}
+                onChange={(e) => update({ untimed_qte: e.target.checked })}
+              />
+              {t('settings.untimed')}
+            </label>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={s.auto_qte}
+                onChange={(e) => update({ auto_qte: e.target.checked })}
+                data-testid="auto-qte"
+              />
+              {t('settings.auto_qte')}
+            </label>
+          </section>
+        )}
+      </div>
+    </>
+  );
+}

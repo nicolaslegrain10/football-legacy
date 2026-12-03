@@ -1,0 +1,14 @@
+{
+  "name": "@fl/game-contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "lint": "echo 'generated contracts: no lint'",
+    "test": "echo 'contracts are tested from Rust (cargo test -p fl-domain)'"
+  },
+  "devDependencies": { "typescript": "^5.9.0" }
+}

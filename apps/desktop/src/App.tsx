@@ -1,0 +1,178 @@
+import { useEffect, useState } from 'react';
+import type { GameView } from '@fl/game-contracts';
+import { GameProvider, useGame } from './engine/store';
+import { I18nProvider, useI18n, type Lang } from './i18n';
+import { Toasts } from './ui/components';
+import { Title } from './screens/Title';
+import { CreateCareer } from './screens/CreateCareer';
+import { Hub } from './screens/Hub';
+import { Match } from './screens/Match';
+import { PostMatch, PreMatch, SeasonEnd } from './screens/MatchDay';
+import {
+  ClubPage,
+  JournalPage,
+  LeaguePage,
+  PlayerPage,
+  SavesPage,
+  SettingsPage,
+  type UiPrefs,
+} from './screens/Pages';
+
+type Tab = 'hub' | 'player' | 'club' | 'league' | 'journal' | 'saves' | 'settings';
+const TABS: Tab[] = ['hub', 'player', 'club', 'league', 'journal', 'saves', 'settings'];
+
+function loadPrefs(): UiPrefs {
+  try {
+    const raw = localStorage.getItem('fl.prefs');
+    if (raw) return { lang: 'fr', reducedMotion: false, ...(JSON.parse(raw) as Partial<UiPrefs>) };
+  } catch {
+    /* storage unavailable: defaults */
+  }
+  const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return { lang: 'fr', reducedMotion: reduced };
+}
+
+function Shell({
+  view,
+  prefs,
+  setPrefs,
+}: {
+  view: GameView;
+  prefs: UiPrefs;
+  setPrefs: (p: UiPrefs) => void;
+}) {
+  const { t } = useI18n();
+  const [tab, setTab] = useState<Tab>('hub');
+  const [reportOpen, setReportOpen] = useState(false);
+  const { phase } = view;
+
+  useEffect(() => {
+    if (phase !== 'post_match') setReportOpen(false);
+    if (phase === 'pre_match' || phase === 'match' || phase === 'season_end') setTab('hub');
+  }, [phase]);
+
+  useEffect(() => {
+    const r = document.documentElement.style;
+    r.setProperty('--club', view.club.primary_color);
+    r.setProperty('--club-2', view.club.secondary_color);
+  }, [view.club.primary_color, view.club.secondary_color]);
+
+  // Full-screen match flow.
+  if (phase === 'pre_match') return <PreMatch view={view} />;
+  if (phase === 'match' || (phase === 'post_match' && !reportOpen)) {
+    return <Match view={view} onReport={() => setReportOpen(true)} reducedMotion={prefs.reducedMotion} />;
+  }
+  if (phase === 'post_match' && view.last_report) return <PostMatch view={view} report={view.last_report} />;
+
+  const me = view.protagonist;
+  let page;
+  switch (tab) {
+    case 'player':
+      page = <PlayerPage view={view} />;
+      break;
+    case 'club':
+      page = <ClubPage view={view} />;
+      break;
+    case 'league':
+      page = <LeaguePage view={view} />;
+      break;
+    case 'journal':
+      page = <JournalPage view={view} />;
+      break;
+    case 'saves':
+      page = <SavesPage view={view} />;
+      break;
+    case 'settings':
+      page = <SettingsPage view={view} prefs={prefs} setPrefs={setPrefs} />;
+      break;
+    default:
+      page = phase === 'season_end' ? <SeasonEnd view={view} /> : <Hub view={view} />;
+  }
+  return (
+    <div className="shell">
+      <aside className="rail">
+        <div className="shirt" aria-label={`${me.first_name} ${me.last_name}, ${me.shirt_number}`}>
+          <div className="name">{me.last_name}</div>
+          <div className="number num">{me.shirt_number}</div>
+          <div className="meta">
+            {view.club.name}, {t('common.age', { age: me.age })}
+          </div>
+        </div>
+        <nav aria-label="Navigation">
+          {TABS.map((x) => (
+            <button
+              key={x}
+              aria-current={tab === x ? 'page' : undefined}
+              onClick={() => setTab(x)}
+              data-testid={`nav-${x}`}
+            >
+              {t(`nav.${x}`)}
+            </button>
+          ))}
+        </nav>
+        <div className="date">
+          {t('common.season_week', { season: view.date.season, week: view.date.week })}
+        </div>
+      </aside>
+      <main className="content">{page}</main>
+    </div>
+  );
+}
+
+function Root({ prefs, setPrefs }: { prefs: UiPrefs; setPrefs: (p: UiPrefs) => void }) {
+  const { view } = useGame();
+  const [screen, setScreen] = useState<'title' | 'create' | 'load' | 'settings'>('title');
+  // The engine may already hold a career (dev bridge, hot reload): the title
+  // screen is still shown first and offers to continue it.
+  const [entered, setEntered] = useState(false);
+  const enter = () => setEntered(true);
+  if (entered && view && view.phase !== 'title')
+    return <Shell view={view} prefs={prefs} setPrefs={setPrefs} />;
+  if (screen === 'create') return <CreateCareer onCancel={() => setScreen('title')} onCreated={enter} />;
+  if (screen === 'load' || screen === 'settings') {
+    return (
+      <main className="content" style={{ maxWidth: 1100, margin: '0 auto' }}>
+        <button className="btn btn-quiet" onClick={() => setScreen('title')} style={{ marginBottom: 16 }}>
+          ←
+        </button>
+        {screen === 'load' ? (
+          <SavesPage view={null} onLoaded={enter} />
+        ) : (
+          <SettingsPage view={null} prefs={prefs} setPrefs={setPrefs} />
+        )}
+      </main>
+    );
+  }
+  return (
+    <Title
+      onNew={() => setScreen('create')}
+      onLoad={() => setScreen('load')}
+      onSettings={() => setScreen('settings')}
+      onEnter={enter}
+    />
+  );
+}
+
+export function App() {
+  const [prefs, setPrefsState] = useState<UiPrefs>(loadPrefs);
+  const setPrefs = (p: UiPrefs) => {
+    setPrefsState(p);
+    try {
+      localStorage.setItem('fl.prefs', JSON.stringify(p));
+    } catch {
+      /* ignore */
+    }
+  };
+  useEffect(() => {
+    document.documentElement.lang = prefs.lang;
+    document.documentElement.classList.toggle('reduced-motion', prefs.reducedMotion);
+  }, [prefs]);
+  return (
+    <I18nProvider lang={prefs.lang as Lang}>
+      <GameProvider>
+        <Root prefs={prefs} setPrefs={setPrefs} />
+        <Toasts />
+      </GameProvider>
+    </I18nProvider>
+  );
+}

@@ -1,0 +1,315 @@
+import { useEffect, useRef, useState } from 'react';
+import type {
+  GameView,
+  Intervention,
+  InterventionResult,
+  MatchView,
+  QteInput,
+  SituationKind,
+} from '@fl/game-contracts';
+import { mountQte } from '@fl/qte';
+import { useGame } from '../engine/store';
+import { useI18n } from '../i18n';
+import { clubById, Crest, useEventText } from '../ui/components';
+
+const SPOT: Record<SituationKind, [number, number]> = {
+  edge_of_box: [76, 52],
+  in_box_chance: [88, 44],
+  counterattack: [58, 60],
+  cross_incoming: [91, 30],
+  penalty: [89, 50],
+  pressing_trigger: [30, 40],
+};
+
+function Scorebar({ view, m }: { view: GameView; m: MatchView }) {
+  const { t } = useI18n();
+  const home = clubById(view, m.fixture.home);
+  const away = clubById(view, m.fixture.away);
+  return (
+    <header className="scorebar">
+      <div className="fixture" style={{ gridTemplateColumns: '1fr' }}>
+        <span className="team">
+          <Crest club={home} />
+          {home?.name}
+        </span>
+      </div>
+      <div className="clock">
+        <div className="score num" data-testid="score">
+          {m.home_goals} – {m.away_goals}
+        </div>
+        <div className="minute">
+          {m.finished
+            ? t('match.full_time')
+            : t('match.minute', { minute: m.intervention?.minute ?? m.minute })}
+        </div>
+      </div>
+      <div className="fixture" style={{ gridTemplateColumns: '1fr' }}>
+        <span className="team away">
+          {away?.name}
+          <Crest club={away} />
+        </span>
+      </div>
+    </header>
+  );
+}
+
+function Feed({ view, m }: { view: GameView; m: MatchView }) {
+  const text = useEventText();
+  const names = view.players as unknown as Record<string, string>;
+  const items = [...m.feed].reverse().filter((e) => e.kind !== 'interception' || e.by_protagonist);
+  return (
+    <aside className="feed" aria-label="Fil du match">
+      <ul>
+        {items.map((e, i) => (
+          <li key={i} className={`${e.by_protagonist ? 'mine' : ''}`}>
+            <span className="min">{e.minute}'</span>
+            <span className={e.kind === 'goal' || e.kind === 'penalty_goal' ? 'goal' : ''}>
+              <Crest club={clubById(view, e.side === 'home' ? m.fixture.home : m.fixture.away)} />
+              {text(e, names)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </aside>
+  );
+}
+
+function ResultBanner({
+  r,
+  view,
+  onContinue,
+  label,
+}: {
+  r: InterventionResult;
+  view: GameView;
+  onContinue: () => void;
+  label: string;
+}) {
+  const { t, pct } = useI18n();
+  const ref = useRef<HTMLButtonElement>(null);
+  useEffect(() => ref.current?.focus(), []);
+  const scorer = r.assisted != null ? view.players[r.assisted] : undefined;
+  return (
+    <div className={`result-banner ${r.outcome === 'goal' ? 'goal' : ''}`} data-testid="intervention-result">
+      <div className="big">{t(`outcome.${r.outcome}`)}</div>
+      {scorer && <p style={{ marginTop: 6 }}>{t('outcome_detail.assisted', { player: scorer })}</p>}
+      <p style={{ marginTop: 6, opacity: 0.9 }}>
+        {t(`grade.${r.execution}`)} ({pct(r.quality)}){r.xg > 0 ? `, xG ${r.xg.toFixed(2)}` : ''}
+      </p>
+      <button
+        ref={ref}
+        className="btn"
+        style={{ marginTop: 14, color: 'inherit', borderColor: 'currentColor' }}
+        onClick={onContinue}
+        data-testid="result-continue"
+      >
+        {label}
+      </button>
+    </div>
+  );
+}
+
+function QteHost({
+  inter,
+  accent,
+  reducedMotion,
+}: {
+  inter: Intervention;
+  accent: string;
+  reducedMotion: boolean;
+}) {
+  const { t } = useI18n();
+  const { send } = useGame();
+  const host = useRef<HTMLDivElement>(null);
+  const sent = useRef(false);
+  const spec = inter.qte!;
+  useEffect(() => {
+    if (!host.current) return;
+    sent.current = false;
+    const dispose = mountQte(host.current, {
+      spec,
+      accent,
+      reducedMotion,
+      onDone: (input: QteInput) => {
+        if (sent.current) return;
+        sent.current = true;
+        void send({ type: 'match_submit_qte', input });
+      },
+    });
+    return dispose;
+  }, [inter.id, spec, accent, reducedMotion, send]);
+  return (
+    <div className="stack" data-testid={`qte-${spec.kind}`}>
+      <h3>{t(`action.${inter.chosen}`)}</h3>
+      <p>{t(`qte.${spec.kind}`)}</p>
+      {spec.untimed && <p className="dim">{t('qte.untimed')}</p>}
+      <div className="qte-host" ref={host} />
+      <div>
+        <button
+          className="btn btn-quiet"
+          onClick={() => {
+            if (sent.current) return;
+            sent.current = true;
+            void send({ type: 'match_submit_qte', input: { kind: 'auto' } });
+          }}
+        >
+          {t('match.auto_execute')}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Situation({ inter, view }: { inter: Intervention; view: GameView }) {
+  const { t, pct } = useI18n();
+  const { send, busy } = useGame();
+  const teammate = inter.teammate != null ? view.players[inter.teammate] : '';
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const n = Number(e.key);
+      const c = inter.choices[n - 1];
+      if (c && !busy) void send({ type: 'match_choose', action: c.action });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [inter, busy, send]);
+  const [x, y] = SPOT[inter.situation];
+  return (
+    <div className="stack" data-testid="intervention">
+      <span className="dim num" style={{ fontSize: 'var(--fs-l)' }}>
+        {t('match.minute', { minute: inter.minute })}
+      </span>
+      <p className="situation">{t(`situation.${inter.situation}`)}</p>
+      <div className="pitch" aria-hidden style={{ maxWidth: 420 }}>
+        <span className="box" />
+        <span
+          style={{
+            position: 'absolute',
+            left: `${x}%`,
+            top: `${y}%`,
+            width: 16,
+            height: 16,
+            borderRadius: '50%',
+            background: 'var(--club)',
+            border: '2px solid var(--chalk)',
+            transform: 'translate(-50%,-50%)',
+          }}
+        />
+      </div>
+      <div>
+        <div className="dim" style={{ fontSize: 'var(--fs-s)', marginTop: 8 }}>
+          {t('match.analysis')}
+        </div>
+        <ul className="tags">
+          {inter.tags.map((tag) => (
+            <li key={tag}>{t(`tag.${tag}`, { teammate })}</li>
+          ))}
+        </ul>
+      </div>
+      <div className="dim" style={{ fontSize: 'var(--fs-s)' }}>
+        {t('match.your_choice')}
+      </div>
+      <div className="actions">
+        {inter.choices.map((c, i) => (
+          <button
+            key={c.action}
+            className="btn action"
+            disabled={busy}
+            onClick={() => void send({ type: 'match_choose', action: c.action })}
+            data-testid={`action-${c.action}`}
+          >
+            <span className="key">
+              {i + 1}. {t(`action.${c.action}`)}
+            </span>
+            {c.hint != null && (
+              <span className="sub">
+                {t('match.hint')} : {pct(c.hint)}
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function Match({
+  view,
+  onReport,
+  reducedMotion,
+}: {
+  view: GameView;
+  onReport: () => void;
+  reducedMotion: boolean;
+}) {
+  const { t } = useI18n();
+  const { send, busy } = useGame();
+  const m = view.live_match;
+  const [acked, setAcked] = useState<number | null>(null);
+  if (!m) return null;
+  const inter = m.intervention;
+  const showResult = m.last_result && m.last_result.intervention !== acked;
+  const ack = () => setAcked(m.last_result?.intervention ?? null);
+
+  let body;
+  if (showResult && m.last_result) {
+    body = (
+      <ResultBanner
+        key={m.last_result.intervention}
+        r={m.last_result}
+        view={view}
+        onContinue={() => (m.finished && !inter ? (ack(), onReport()) : ack())}
+        label={m.finished && !inter ? t('match.see_report') : t('common.continue')}
+      />
+    );
+  } else if (inter && inter.qte && inter.chosen) {
+    body = <QteHost inter={inter} accent={view.club.primary_color} reducedMotion={reducedMotion} />;
+  } else if (inter) {
+    body = <Situation inter={inter} view={view} />;
+  } else if (m.finished) {
+    body = (
+      <div className="stack">
+        <h2>{t('match.full_time')}</h2>
+        <div>
+          <button className="btn btn-primary" onClick={onReport} data-testid="see-report" autoFocus>
+            {t('match.see_report')}
+          </button>
+        </div>
+      </div>
+    );
+  } else {
+    body = (
+      <div className="stack">
+        <p>{m.protagonist_on_pitch ? t('match.involvement_wait') : t('match.on_bench')}</p>
+        <div>
+          <button className="btn" onClick={() => void send({ type: 'match_continue' })} disabled={busy}>
+            {t('match.continue')}
+          </button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="match">
+      <Scorebar view={view} m={m} />
+      <div className="match-body">
+        <section className="match-main">
+          {body}
+          {!m.finished && (
+            <div style={{ marginTop: 28 }}>
+              <button
+                className="btn btn-quiet"
+                disabled={busy}
+                onClick={() => void send({ type: 'match_simulate_rest' })}
+                data-testid="simulate-rest"
+              >
+                {t('match.simulate_rest')}
+              </button>
+            </div>
+          )}
+        </section>
+        <Feed view={view} m={m} />
+      </div>
+    </div>
+  );
+}

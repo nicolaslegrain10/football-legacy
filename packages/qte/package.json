@@ -1,0 +1,15 @@
+{
+  "name": "@fl/qte",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "lint": "eslint src",
+    "test": "vitest run"
+  },
+  "dependencies": { "@fl/game-contracts": "workspace:*", "phaser": "^4.0.0" },
+  "devDependencies": { "typescript": "^5.9.0", "vitest": "^4.0.0", "eslint": "^9.30.0", "typescript-eslint": "^8.40.0" }
+}

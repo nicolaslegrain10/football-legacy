@@ -1,0 +1,138 @@
+import { expect, test, type Page } from '@playwright/test';
+
+async function idle(page: Page) {
+  await page.waitForFunction(() => document.body.dataset.busy !== 'true');
+  await page.waitForTimeout(50);
+}
+
+async function click(page: Page, id: string) {
+  await page.getByTestId(id).click();
+  await idle(page);
+}
+
+async function resolveEvents(page: Page) {
+  await idle(page);
+  for (let i = 0; i < 3; i++) {
+    const choices = page.getByTestId('event-choices');
+    if (!(await choices.isVisible())) return;
+    await choices.locator('button:not([disabled])').first().click();
+    await idle(page);
+    await expect(choices).toBeHidden();
+  }
+}
+
+test('create a career, train, play a match with a QTE, save and reload', async ({ page }) => {
+  if (process.env.E2E_TRACE)
+    page.on('request', (r) => r.url().includes('/api/') && console.log('CMD', r.postData()?.slice(0, 80)));
+  await page.goto('/');
+  await page.getByTestId('new-career').click();
+  await page.getByTestId('first-name').fill('Léo');
+  await page.getByTestId('last-name').fill('Martin');
+  await page.getByTestId('seed').fill('4242');
+  await click(page, 'start-career');
+
+  // First-day event, with consequences shown afterwards.
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await resolveEvents(page);
+  await expect(page.getByTestId('event-outcome')).toBeVisible();
+
+  // Week 1: training only, observable progress.
+  await page.getByTestId('focus-finishing').click();
+  await click(page, 'advance-week');
+  await expect(page.getByTestId('training-report')).toBeVisible();
+
+  // Advance until match week.
+  for (let i = 0; i < 4 && !(await page.getByTestId('kickoff').isVisible()); i++) {
+    await resolveEvents(page);
+    await click(page, 'advance-week');
+  }
+  await expect(page.getByTestId('kickoff')).toBeVisible();
+  await click(page, 'kickoff');
+
+  // Play interventions with real QTEs until full time.
+  let qtePlayed = 0;
+  for (let i = 0; i < 40; i++) {
+    if (await page.getByTestId('see-report').isVisible()) break;
+    const cont = page.getByTestId('result-continue');
+    if (await cont.isVisible()) {
+      const label = await cont.innerText();
+      await cont.click();
+      await idle(page);
+      if (/résumé|report/i.test(label)) break;
+      continue;
+    }
+    const inter = page.getByTestId('intervention');
+    if (await inter.isVisible()) {
+      const withQte = inter.locator('[data-testid^="action-"]');
+      await withQte.first().click();
+      await idle(page);
+      const qte = page.locator('[data-testid^="qte-"]');
+      if (await qte.isVisible({ timeout: 2000 }).catch(() => false)) {
+        await page.waitForTimeout(400);
+        await page.keyboard.press('ArrowUp');
+        await page.keyboard.press('Space');
+        await page.keyboard.press('ArrowLeft');
+        await page.keyboard.press('ArrowRight');
+        await page.keyboard.press('ArrowDown');
+        await page.keyboard.press('ArrowUp');
+        await expect(qte).toBeHidden({ timeout: 15_000 });
+        await idle(page);
+        qtePlayed++;
+      }
+      continue;
+    }
+    await page.waitForTimeout(200);
+  }
+  if (await page.getByTestId('see-report').isVisible()) await page.getByTestId('see-report').click();
+  await expect(page.getByRole('heading', { name: /Résumé du match/ })).toBeVisible();
+  test.info().annotations.push({ type: 'qte', description: String(qtePlayed) });
+  await page.getByTestId('finish-match').click();
+
+  // Save, play on, reload: state restored.
+  await page.getByTestId('nav-saves').click();
+  const label = `E2E-${Date.now()}`;
+  await page.getByTestId('save-label').fill(label);
+  await page.getByTestId('save-button').click();
+  await expect(page.getByTestId('saves-table')).toContainText(label);
+  await page.getByTestId('nav-hub').click();
+  const weekBefore = await page.locator('.rail .date').innerText();
+  await resolveEvents(page);
+  await click(page, 'advance-week');
+  // Reload the app: title screen, then load the manual save.
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Charger une partie' }).click();
+  await page
+    .getByRole('row', { name: new RegExp(label) })
+    .getByRole('button', { name: 'Charger' })
+    .click();
+  await idle(page);
+  await expect(page.locator('.rail .date')).toHaveText(weekBefore);
+
+  // Journal records the first match.
+  await page.getByTestId('nav-journal').click();
+  await expect(page.getByTestId('journal')).toContainText(/Premier match|Signature/);
+});
+
+test('accessibility mode resolves QTEs from attributes', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('new-career').click();
+  await page.getByTestId('first-name').fill('Ana');
+  await page.getByTestId('last-name').fill('Diallo');
+  await page.getByTestId('seed').fill('77');
+  await click(page, 'start-career');
+  await resolveEvents(page);
+  await page.getByTestId('nav-settings').click();
+  await page.getByTestId('auto-qte').click();
+  await idle(page);
+  await expect(page.getByTestId('auto-qte')).toBeChecked();
+  await page.getByTestId('nav-hub').click();
+  for (let i = 0; i < 5 && !(await page.getByTestId('kickoff').isVisible()); i++) {
+    await resolveEvents(page);
+    await click(page, 'advance-week');
+  }
+  await click(page, 'kickoff');
+  // With automatic resolution the match runs to full time without any QTE.
+  await expect(page.getByTestId('score')).toBeVisible();
+  await expect(page.locator('[data-testid^="qte-"]')).toHaveCount(0);
+  await expect(page.getByTestId('intervention')).toHaveCount(0);
+});

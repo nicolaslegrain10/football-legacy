@@ -1,0 +1,93 @@
+import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+import type { Command, GameView, SaveSlotInfo } from '@fl/game-contracts';
+import { createClient, EngineError, type EngineClient } from './client';
+
+export interface Toast {
+  id: number;
+  kind: 'info' | 'error';
+  key: string;
+  params?: Record<string, string>;
+}
+
+interface GameStore {
+  view: GameView | null;
+  saves: SaveSlotInfo[];
+  busy: boolean;
+  toasts: Toast[];
+  reachable: boolean | null;
+  send: (cmd: Command) => Promise<boolean>;
+  dismiss: (id: number) => void;
+}
+
+const Ctx = createContext<GameStore | null>(null);
+
+export function GameProvider({ children, client }: { children: ReactNode; client?: EngineClient }) {
+  const clientRef = useRef<EngineClient>(client ?? createClient());
+  const [view, setView] = useState<GameView | null>(null);
+  const [saves, setSaves] = useState<SaveSlotInfo[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [toasts, setToasts] = useState<Toast[]>([]);
+  const [reachable, setReachable] = useState<boolean | null>(null);
+  const seq = useRef(0);
+
+  const push = useCallback((t: Omit<Toast, 'id'>) => {
+    const id = ++seq.current;
+    setToasts((ts) => [...ts.slice(-2), { ...t, id }]);
+    window.setTimeout(() => setToasts((ts) => ts.filter((x) => x.id !== id)), 5000);
+  }, []);
+
+  const send = useCallback(
+    async (cmd: Command) => {
+      setBusy(true);
+      document.body.dataset.busy = 'true';
+      try {
+        const r = await clientRef.current.send(cmd);
+        setReachable(true);
+        setView(r.view ?? null);
+        if (r.saves) setSaves(r.saves);
+        if (r.notice && !r.notice.startsWith('notice.autosave')) push({ kind: 'info', key: r.notice });
+        return true;
+      } catch (e) {
+        if (e instanceof EngineError) {
+          if (e.code === 'engine_unreachable') setReachable(false);
+          else {
+            setReachable(true);
+            const known = ['no_career', 'save_not_found', 'save_corrupted', 'save_incompatible'];
+            push({
+              kind: 'error',
+              key: known.includes(e.code) ? `error.${e.code}` : 'error.generic',
+              params: { message: e.message },
+            });
+          }
+        } else {
+          push({ kind: 'error', key: 'error.generic', params: { message: String(e) } });
+        }
+        return false;
+      } finally {
+        setBusy(false);
+        document.body.dataset.busy = 'false';
+      }
+    },
+    [push],
+  );
+
+  const value = useMemo(
+    () => ({
+      view,
+      saves,
+      busy,
+      toasts,
+      reachable,
+      send,
+      dismiss: (id: number) => setToasts((t) => t.filter((x) => x.id !== id)),
+    }),
+    [view, saves, busy, toasts, reachable, send],
+  );
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function useGame(): GameStore {
+  const v = useContext(Ctx);
+  if (!v) throw new Error('GameProvider missing');
+  return v;
+}

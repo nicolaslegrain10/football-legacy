@@ -1,0 +1,7 @@
+target
+node_modules
+dist
+packages/game-contracts/src/generated
+pnpm-lock.yaml
+*.md
+game-data
