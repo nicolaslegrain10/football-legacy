@@ -1,0 +1,15 @@
+[package]
+name = "fl-desktop"
+description = "Football Legacy — Tauri 2 desktop shell (IPC bridge to the Rust engine)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+fl-domain.workspace = true
+fl-game-api.workspace = true
+fl-persistence.workspace = true

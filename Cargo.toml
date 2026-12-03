@@ -6,7 +6,7 @@ members = [
     "crates/persistence",
     "crates/game-api",
     "crates/simulation-cli",
-
+    "apps/desktop/src-tauri",
 ]
 # The Tauri shell needs WebKitGTK/WebView2 system libraries. It is excluded from
 # the default members so `cargo test` works on any machine with only Rust installed.

@@ -1,0 +1,14 @@
+# Registre des assets et licences
+
+| Asset | Origine | Licence | Usage |
+|---|---|---|---|
+| Police Barlow / Barlow Condensed | `@fontsource/barlow`, `@fontsource/barlow-condensed` (Jeremy Tribby) | SIL Open Font License 1.1 | Interface (embarquée) |
+| Icône de l'application (`apps/desktop/src-tauri/icons/`) | Générée pour le projet (terrain stylisé) | Projet | Desktop |
+| Écussons des clubs | Générés en CSS à partir des couleurs des données | Projet | Interface |
+| Terrain et QTE | Dessinés par code (CSS, Phaser Graphics) | Projet | Interface |
+| Noms de clubs, joueurs, entraîneurs | Fictifs, combinaisons de prénoms et noms courants | Projet | Données |
+
+## Bibliothèques principales
+Phaser (MIT), React (MIT), Tauri (MIT/Apache-2.0), rusqlite (MIT) + SQLite (domaine public), serde (MIT/Apache-2.0), ts-rs (MIT), sha2 (MIT/Apache-2.0), tiny_http (MIT/Apache-2.0), proptest (MIT/Apache-2.0).
+
+Aucune photo, aucun logo réel, aucune musique, aucun visage de joueur professionnel. Tout nouvel asset doit être ajouté ici **avant** son intégration ; en cas de licence incertaine, demander une validation.
