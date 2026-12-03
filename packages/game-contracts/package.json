@@ -10,5 +10,7 @@
     "lint": "echo 'generated contracts: no lint'",
     "test": "echo 'contracts are tested from Rust (cargo test -p fl-domain)'"
   },
-  "devDependencies": { "typescript": "^5.9.0" }
+  "devDependencies": {
+    "typescript": "^5.9.0"
+  }
 }

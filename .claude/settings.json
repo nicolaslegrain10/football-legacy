@@ -1,8 +1,17 @@
 {
   "permissions": {
     "allow": [
-      "Bash(cargo test:*)", "Bash(cargo clippy:*)", "Bash(cargo fmt:*)", "Bash(cargo build:*)", "Bash(cargo run:*)",
-      "Bash(pnpm -r:*)", "Bash(pnpm install)", "Bash(pnpm e2e)", "Bash(git status)", "Bash(git diff:*)", "Bash(git log:*)"
+      "Bash(cargo test:*)",
+      "Bash(cargo clippy:*)",
+      "Bash(cargo fmt:*)",
+      "Bash(cargo build:*)",
+      "Bash(cargo run:*)",
+      "Bash(pnpm -r:*)",
+      "Bash(pnpm install)",
+      "Bash(pnpm e2e)",
+      "Bash(git status)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)"
     ],
     "deny": ["Bash(git push --force:*)", "Bash(git push -f:*)", "Read(./.env)", "Read(./.env.*)"]
   },
