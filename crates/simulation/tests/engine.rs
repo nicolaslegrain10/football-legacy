@@ -327,6 +327,30 @@ fn qte_quality_is_monotonic_and_bounded() {
         last = q;
     }
     assert!(quality(&spec, &QteInput::Power { power: 0.5 }).is_err());
+    // Regression: NaN measurements must be rejected (they made saves unreadable).
+    let dir = QteSpec {
+        kind: QteKind::Direction,
+        ..spec.clone()
+    };
+    assert!(quality(
+        &dir,
+        &QteInput::Direction {
+            zone: 1,
+            offset: f32::NAN
+        }
+    )
+    .is_err());
+    let pow = QteSpec {
+        kind: QteKind::Power,
+        ..spec
+    };
+    assert!(quality(
+        &pow,
+        &QteInput::Power {
+            power: f32::INFINITY
+        }
+    )
+    .is_err());
 }
 
 /// A perfect execution never guarantees a goal and a failed one is not
@@ -426,6 +450,9 @@ fn invalid_career_input_rejected() {
     assert!(Engine::new().apply(&Command::NewCareer { input }).is_err());
     let mut input = default_input(1, Position::St);
     input.secondary_position = Some(Position::St);
+    assert!(Engine::new().apply(&Command::NewCareer { input }).is_err());
+    let mut input = default_input(1, Position::St);
+    input.hometown = "x".repeat(500);
     assert!(Engine::new().apply(&Command::NewCareer { input }).is_err());
 }
 

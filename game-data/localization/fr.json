@@ -108,6 +108,7 @@
  "create.difficulty": "Difficulté",
  "create.errors.invalid_name": "Indique un prénom et un nom (30 caractères maximum).",
  "create.errors.invalid_shirt_number": "Choisis un numéro entre 1 et 99.",
+ "create.errors.invalid_text_length": "Ville ou club de cœur trop long (40 caractères maximum).",
  "create.errors.secondary_equals_primary": "Le poste secondaire doit être différent du poste principal.",
  "create.family": "Famille",
  "create.favourite": "Club de cœur",

@@ -436,6 +436,15 @@ pub fn make_qte(s: &mut MatchSession, kind: QteKind, skill: f32, pressure: f32) 
 
 /// Convert a raw UI measurement into an execution quality 0..1.
 pub fn quality(spec: &QteSpec, input: &QteInput) -> Result<f32, String> {
+    // Reject non-finite measurements: NaN would poison results and saves.
+    let finite = match input {
+        QteInput::Direction { offset, .. } => offset.is_finite(),
+        QteInput::Power { power } => power.is_finite(),
+        _ => true,
+    };
+    if !finite {
+        return Err("non-finite QTE measurement".into());
+    }
     let w = spec.window_ms.max(1) as f32;
     let q = match (spec.kind, input) {
         (QteKind::Timing, QteInput::Timing { error_ms }) => {
