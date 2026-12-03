@@ -12,7 +12,10 @@ struct AppState(Mutex<GameApi>);
 
 #[tauri::command]
 fn command(state: tauri::State<'_, AppState>, cmd: Command) -> Result<Response, ApiError> {
-    let mut api = state.0.lock().map_err(|_| ApiError::new("internal", "engine lock poisoned"))?;
+    let mut api = state
+        .0
+        .lock()
+        .map_err(|_| ApiError::new("internal", "engine lock poisoned"))?;
     api.handle(cmd)
 }
 
