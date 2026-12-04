@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { Command, GameView, SaveSlotInfo } from '@fl/game-contracts';
+import type { Command, GameView, Response, SaveSlotInfo } from '@fl/game-contracts';
 import { createClient, EngineError, type EngineClient } from './client';
 
 export interface Toast {
@@ -15,7 +15,8 @@ interface GameStore {
   busy: boolean;
   toasts: Toast[];
   reachable: boolean | null;
-  send: (cmd: Command) => Promise<boolean>;
+  /** Resolves to the engine response, or null when the command failed. */
+  send: (cmd: Command) => Promise<Response | null>;
   dismiss: (id: number) => void;
 }
 
@@ -46,23 +47,25 @@ export function GameProvider({ children, client }: { children: ReactNode; client
         setView(r.view ?? null);
         if (r.saves) setSaves(r.saves);
         if (r.notice && !r.notice.startsWith('notice.autosave')) push({ kind: 'info', key: r.notice });
-        return true;
+        return r;
       } catch (e) {
         if (e instanceof EngineError) {
           if (e.code === 'engine_unreachable') setReachable(false);
           else {
             setReachable(true);
             const known = ['no_career', 'save_not_found', 'save_corrupted', 'save_incompatible'];
-            push({
-              kind: 'error',
-              key: known.includes(e.code) ? `error.${e.code}` : 'error.generic',
-              params: { message: e.message },
-            });
+            const key =
+              e.code === 'invalid_input'
+                ? `create.errors.${e.message}`
+                : known.includes(e.code)
+                  ? `error.${e.code}`
+                  : 'error.generic';
+            push({ kind: 'error', key, params: { message: e.message } });
           }
         } else {
           push({ kind: 'error', key: 'error.generic', params: { message: String(e) } });
         }
-        return false;
+        return null;
       } finally {
         setBusy(false);
         document.body.dataset.busy = 'false';

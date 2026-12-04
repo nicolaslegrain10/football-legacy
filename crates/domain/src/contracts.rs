@@ -59,6 +59,18 @@ pub enum Command {
     DeleteSave {
         slot: String,
     },
+    ExportSave {
+        slot: String,
+    },
+    ImportSave {
+        slot: String,
+        label: String,
+        json: String,
+    },
+    /// Load the most recent backup copy of a slot (after corruption or deletion).
+    RestoreBackup {
+        slot: String,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -118,6 +130,9 @@ pub struct Response {
     pub view: Option<GameView>,
     pub saves: Option<Vec<SaveSlotInfo>>,
     pub notice: Option<String>,
+    /// Exported save (JSON) for `export_save`.
+    #[serde(default)]
+    pub export: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -284,7 +299,13 @@ pub struct Award {
     pub player: PlayerId,
     pub player_name: String,
     pub club_name: String,
+    /// Legacy pre-formatted value (kept for save compatibility).
     pub value: String,
+    /// Numeric value, formatted by the UI according to the locale.
+    #[serde(default)]
+    pub amount: f32,
+    #[serde(default)]
+    pub decimals: u8,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]

@@ -15,8 +15,8 @@ Document vivant, **mis à jour à la fin de chaque lot**. Il permet de reprendre
 | Clé | Valeur |
 |---|---|
 | Branche de travail | `feat/evolutions` (basée sur `chore/v0.1-validation`, PR #1) |
-| Dernier lot terminé | Lot 2 |
-| Lot en cours | Lot 3 |
+| Dernier lot terminé | Lot 3 |
+| Lot en cours | Lot 4 |
 | Dernière mise à jour | 2026-12-04 |
 
 ## Définition de terminé (chaque lot)
@@ -52,13 +52,15 @@ Impact sur l'équilibrage : buts du personnage par saison 1,5 → 1,2 ; note moy
 
 Mode « jour par jour » non retenu : le calendrier est hebdomadaire, un découpage en jours n'apporterait aucune décision supplémentaire en V0.x.
 
-### Lot 3 — Petites corrections et confort · 🔧
-- [ ] Récompenses : valeur numérique formatée par l'UI (7,58 et non 7.58)
-- [ ] Erreurs de création renvoyées par le moteur traduites (`invalid_text_length`, etc.)
-- [ ] Écran de sauvegardes : export JSON, import, restauration de la copie de secours (US-018, US-019)
-- [ ] Remappage des touches persistant (US-015)
+### Lot 3 — Petites corrections et confort · ✅
+- [x] Récompenses : valeur numérique (`amount`, `decimals`) formatée par l'UI selon la langue (7,58). Champ `value` conservé pour la compatibilité des sauvegardes
+- [x] Erreurs de validation du moteur (`invalid_input`) traduites via `create.errors.*`
+- [x] Sauvegardes : export JSON (téléchargement), import de fichier, restauration de la copie de secours (commandes `export_save`, `import_save`, `restore_backup`) ; test d'API et E2E export → import
+- [x] Remappage des touches dans les paramètres, conservé entre les sessions et transmis aux QTE ; E2E
 
-### Lot 4 — Profondeur narrative (US-021) · ⏳
+Limite connue : dans l'application Tauri, le téléchargement passe par le navigateur intégré. Un vrai dialogue « Enregistrer sous » demandera le plugin `dialog` (lot 8).
+
+### Lot 4 — Profondeur narrative (US-021) · 🔧
 - [ ] +15 événements adaptés aux 13-15 ans (école, famille, amis, coach, adversaires, presse, recruteurs)
 - [ ] 2 nouvelles chaînes sur plusieurs semaines, dont une liée aux performances
 - [ ] Événements réagissant aux matchs : défaite lourde, but décisif, carton
@@ -108,4 +110,5 @@ Voir [OPEN_POINTS.md](OPEN_POINTS.md). Hypothèses prises par défaut en attenda
 |---|---|---|---|
 | 2026-12-04 | — | Création du plan | abc208f |
 | 2026-12-04 | 1 | Concurrence pour la titularisation, panneau de statut | ee82f34 |
-| 2026-12-04 | 2 | Avance rapide (prochain match, événement, fin de saison) | (ce commit) |
+| 2026-12-04 | 2 | Avance rapide (prochain match, événement, fin de saison) | f74082c |
+| 2026-12-04 | 3 | Formats localisés, export/import/secours, remappage | (ce commit) |

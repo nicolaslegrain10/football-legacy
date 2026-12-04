@@ -7,7 +7,7 @@ import type {
   QteInput,
   SituationKind,
 } from '@fl/game-contracts';
-import { mountQte } from '@fl/qte';
+import { mountQte, type KeyMap } from '@fl/qte';
 import { useGame } from '../engine/store';
 import { useI18n } from '../i18n';
 import { clubById, Crest, useEventText } from '../ui/components';
@@ -113,10 +113,12 @@ function QteHost({
   inter,
   accent,
   reducedMotion,
+  keymap,
 }: {
   inter: Intervention;
   accent: string;
   reducedMotion: boolean;
+  keymap: KeyMap;
 }) {
   const { t } = useI18n();
   const { send } = useGame();
@@ -130,6 +132,7 @@ function QteHost({
       spec,
       accent,
       reducedMotion,
+      keymap,
       onDone: (input: QteInput) => {
         if (sent.current) return;
         sent.current = true;
@@ -137,7 +140,7 @@ function QteHost({
       },
     });
     return dispose;
-  }, [inter.id, spec, accent, reducedMotion, send]);
+  }, [inter.id, spec, accent, reducedMotion, keymap, send]);
   return (
     <div className="stack" data-testid={`qte-${spec.kind}`}>
       <h3>{t(`action.${inter.chosen}`)}</h3>
@@ -237,10 +240,12 @@ export function Match({
   view,
   onReport,
   reducedMotion,
+  keymap,
 }: {
   view: GameView;
   onReport: () => void;
   reducedMotion: boolean;
+  keymap: KeyMap;
 }) {
   const { t } = useI18n();
   const { send, busy } = useGame();
@@ -263,7 +268,9 @@ export function Match({
       />
     );
   } else if (inter && inter.qte && inter.chosen) {
-    body = <QteHost inter={inter} accent={view.club.primary_color} reducedMotion={reducedMotion} />;
+    body = (
+      <QteHost inter={inter} accent={view.club.primary_color} reducedMotion={reducedMotion} keymap={keymap} />
+    );
   } else if (inter) {
     body = <Situation inter={inter} view={view} />;
   } else if (m.finished) {

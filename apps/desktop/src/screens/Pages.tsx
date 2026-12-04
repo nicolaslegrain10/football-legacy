@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { DEFAULT_KEYMAP, type Control, type KeyMap } from '@fl/qte';
 import type {
   Attr,
   AttrGroup,
@@ -336,6 +337,17 @@ export function JournalPage({ view }: { view: GameView }) {
   );
 }
 
+function downloadJson(name: string, json: string) {
+  const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name.replace(/[^\p{L}\p{N} ._-]/gu, '_');
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export function SavesPage({ view, onLoaded }: { view: GameView | null; onLoaded?: () => void }) {
   const { t } = useI18n();
   const { saves, send, busy } = useGame();
@@ -387,6 +399,25 @@ export function SavesPage({ view, onLoaded }: { view: GameView | null; onLoaded?
           {!canSave && <span className="dim">{t('saves.during_match')}</span>}
         </form>
       )}
+      <div style={{ marginBottom: 16 }}>
+        <label className="btn" style={{ display: 'inline-block' }}>
+          {t('saves.import')}
+          <input
+            type="file"
+            accept="application/json,.json"
+            data-testid="import-file"
+            style={{ display: 'none' }}
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              if (!file) return;
+              const json = await file.text();
+              const slot = `import-${Date.now().toString(36)}`;
+              await send({ type: 'import_save', slot, label: file.name.replace(/\.json$/i, ''), json });
+              e.target.value = '';
+            }}
+          />
+        </label>
+      </div>
       {saves.length === 0 ? (
         <p className="empty">{t('saves.empty')}</p>
       ) : (
@@ -418,6 +449,26 @@ export function SavesPage({ view, onLoaded }: { view: GameView | null; onLoaded?
                   <button
                     className="btn btn-quiet"
                     disabled={busy}
+                    onClick={async () => {
+                      const r = await send({ type: 'export_save', slot: s.slot });
+                      if (r?.export) downloadJson(`${s.label || s.slot}.json`, r.export);
+                    }}
+                    data-testid={`export-${s.slot}`}
+                  >
+                    {t('saves.export')}
+                  </button>{' '}
+                  <button
+                    className="btn btn-quiet"
+                    disabled={busy}
+                    onClick={async () => {
+                      if (await send({ type: 'restore_backup', slot: s.slot })) onLoaded?.();
+                    }}
+                  >
+                    {t('saves.restore_backup')}
+                  </button>{' '}
+                  <button
+                    className="btn btn-quiet"
+                    disabled={busy}
                     onClick={() => {
                       if (window.confirm(t('saves.delete_confirm', { label: s.label })))
                         void send({ type: 'delete_save', slot: s.slot });
@@ -438,6 +489,50 @@ export function SavesPage({ view, onLoaded }: { view: GameView | null; onLoaded?
 export interface UiPrefs {
   lang: Lang;
   reducedMotion: boolean;
+  keymap: KeyMap;
+}
+
+function KeyRemap({ prefs, setPrefs }: { prefs: UiPrefs; setPrefs: (p: UiPrefs) => void }) {
+  const { t } = useI18n();
+  const [waiting, setWaiting] = useState<Control | null>(null);
+  useEffect(() => {
+    if (!waiting) return;
+    const onKey = (e: KeyboardEvent) => {
+      e.preventDefault();
+      if (e.code !== 'Escape') {
+        // Primary key replaced; the default alternatives are kept, minus duplicates.
+        const keymap = { ...prefs.keymap } as KeyMap;
+        for (const c of Object.keys(keymap) as Control[]) keymap[c] = keymap[c].filter((k) => k !== e.code);
+        keymap[waiting] = [e.code, ...DEFAULT_KEYMAP[waiting].filter((k) => k !== e.code)];
+        setPrefs({ ...prefs, keymap });
+      }
+      setWaiting(null);
+    };
+    window.addEventListener('keydown', onKey, { once: true });
+    return () => window.removeEventListener('keydown', onKey);
+  }, [waiting, prefs, setPrefs]);
+  return (
+    <div className="stack" style={{ gap: 4 }}>
+      {(Object.keys(prefs.keymap) as Control[]).map((c) => (
+        <div className="attr" key={c}>
+          <span>{t(`control.${c}`)}</span>
+          <span>
+            <span className="num" style={{ marginRight: 12 }}>
+              {prefs.keymap[c].slice(0, 3).join(', ')}
+            </span>
+            <button className="btn btn-quiet" onClick={() => setWaiting(c)} data-testid={`remap-${c}`}>
+              {waiting === c ? t('settings.remap_press') : t('settings.remap')}
+            </button>
+          </span>
+        </div>
+      ))}
+      <div>
+        <button className="btn btn-quiet" onClick={() => setPrefs({ ...prefs, keymap: DEFAULT_KEYMAP })}>
+          {t('settings.remap_reset')}
+        </button>
+      </div>
+    </div>
+  );
 }
 
 export function SettingsPage({
@@ -482,7 +577,10 @@ export function SettingsPage({
           </label>
           <div>
             <h3>{t('settings.controls')}</h3>
-            <p className="dim">{t('settings.controls_help')}</p>
+            <p className="dim" style={{ marginBottom: 8 }}>
+              {t('settings.controls_help')}
+            </p>
+            <KeyRemap prefs={prefs} setPrefs={setPrefs} />
           </div>
         </section>
         {s && (

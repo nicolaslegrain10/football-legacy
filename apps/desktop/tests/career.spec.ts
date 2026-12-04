@@ -94,6 +94,19 @@ test('create a career, train, play a match with a QTE, save and reload', async (
   await page.getByTestId('save-label').fill(label);
   await page.getByTestId('save-button').click();
   await expect(page.getByTestId('saves-table')).toContainText(label);
+  // Export the save, then import the exported file back.
+  const row = page.getByRole('row', { name: new RegExp(label) });
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    row.getByRole('button', { name: 'Exporter' }).click(),
+  ]);
+  const fs = await import('node:fs/promises');
+  const buffer = await fs.readFile((await download.path())!);
+  await page
+    .getByTestId('import-file')
+    .setInputFiles({ name: download.suggestedFilename(), mimeType: 'application/json', buffer });
+  await idle(page);
+  await expect(page.getByTestId('saves-table').getByRole('row', { name: new RegExp(label) })).toHaveCount(2);
   await page.getByTestId('nav-hub').click();
   const weekBefore = await page.locator('.rail .date').innerText();
   await resolveEvents(page);
@@ -103,6 +116,7 @@ test('create a career, train, play a match with a QTE, save and reload', async (
   await page.getByRole('button', { name: 'Charger une partie' }).click();
   await page
     .getByRole('row', { name: new RegExp(label) })
+    .first()
     .getByRole('button', { name: 'Charger' })
     .click();
   await idle(page);
@@ -151,4 +165,15 @@ test('fast-forward to the end of the season', async ({ page }) => {
   await expect(page.getByRole('heading', { name: /Bilan de la saison 1/ })).toBeVisible();
   await page.getByTestId('nav-league').click();
   await expect(page.locator('table.data').first()).toContainText('6');
+});
+
+test('controls can be remapped and are kept', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Paramètres' }).click();
+  await page.getByTestId('remap-action').click();
+  await page.keyboard.press('KeyX');
+  await expect(page.getByText('KeyX')).toBeVisible();
+  await page.reload();
+  await page.getByRole('button', { name: 'Paramètres' }).click();
+  await expect(page.getByText('KeyX')).toBeVisible();
 });

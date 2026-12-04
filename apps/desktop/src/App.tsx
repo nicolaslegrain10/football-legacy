@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { DEFAULT_KEYMAP } from '@fl/qte';
 import type { GameView } from '@fl/game-contracts';
 import { GameProvider, useGame } from './engine/store';
 import { I18nProvider, useI18n, type Lang } from './i18n';
@@ -24,12 +25,18 @@ const TABS: Tab[] = ['hub', 'player', 'club', 'league', 'journal', 'saves', 'set
 function loadPrefs(): UiPrefs {
   try {
     const raw = localStorage.getItem('fl.prefs');
-    if (raw) return { lang: 'fr', reducedMotion: false, ...(JSON.parse(raw) as Partial<UiPrefs>) };
+    if (raw)
+      return {
+        lang: 'fr',
+        reducedMotion: false,
+        keymap: DEFAULT_KEYMAP,
+        ...(JSON.parse(raw) as Partial<UiPrefs>),
+      };
   } catch {
     /* storage unavailable: defaults */
   }
   const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  return { lang: 'fr', reducedMotion: reduced };
+  return { lang: 'fr', reducedMotion: reduced, keymap: DEFAULT_KEYMAP };
 }
 
 function Shell({
@@ -60,7 +67,14 @@ function Shell({
   // Full-screen match flow.
   if (phase === 'pre_match') return <PreMatch view={view} />;
   if (phase === 'match' || (phase === 'post_match' && !reportOpen)) {
-    return <Match view={view} onReport={() => setReportOpen(true)} reducedMotion={prefs.reducedMotion} />;
+    return (
+      <Match
+        view={view}
+        onReport={() => setReportOpen(true)}
+        reducedMotion={prefs.reducedMotion}
+        keymap={prefs.keymap}
+      />
+    );
   }
   if (phase === 'post_match' && view.last_report) return <PostMatch view={view} report={view.last_report} />;
 

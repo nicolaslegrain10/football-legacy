@@ -385,6 +385,8 @@ fn season_end(s: &mut GameState) {
             player_name: top.full_name(),
             club_name: club_name(top),
             value: top.season.goals.to_string(),
+            amount: top.season.goals as f32,
+            decimals: 0,
         });
     }
     let min_apps = (s.competition.fixtures.len() as u32 / s.competition.clubs.len() as u32).max(2);
@@ -404,6 +406,8 @@ fn season_end(s: &mut GameState) {
             player_name: best.full_name(),
             club_name: club_name(best),
             value: format!("{:.2}", best.season.avg_rating()),
+            amount: best.season.avg_rating(),
+            decimals: 2,
         });
     }
     let avg = me.season.avg_rating();
