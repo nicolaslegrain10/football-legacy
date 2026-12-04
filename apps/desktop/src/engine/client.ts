@@ -42,6 +42,8 @@ class HttpClient implements EngineClient {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(cmd),
+        // Lets a save sent while the page is hidden or closing complete.
+        keepalive: cmd.type === 'suspend',
       });
     } catch {
       throw new EngineError('engine_unreachable', 'engine unreachable');

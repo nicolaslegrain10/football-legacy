@@ -10,9 +10,12 @@
 | Unitaires front | Vitest | `packages/qte`, `apps/desktop` | mesures QTE, clavier AZERTY/QWERTY, i18n (parité des clés et des placeholders fr/en), composants |
 | Accessibilité | axe-core via Playwright | `apps/desktop/tests/a11y.spec.ts` | WCAG 2.1 A et AA sur tous les écrans principaux, en contraste normal et élevé avec texte agrandi |
 | E2E web | Playwright | `apps/desktop/tests` | création → événement → entraînement → match avec QTE réels → résumé → sauvegarde → rechargement → journal ; mode accessibilité |
+| E2E mobile (tactile) | Playwright, projet `mobile` (Pixel 7 émulé : événements tactiles, pointeur grossier) | `apps/desktop/tests/mobile.spec.ts` | parcours complet au doigt (création → événement → onglets → match avec QTE joués au toucher/glisser) ; aucun débordement horizontal et cibles ≥ 48 px en 412×915, 360×640 et 915×412 ; sauvegarde à la mise en arrière-plan (`visibilitychange`) ; QTE figé en arrière-plan ; bouton Retour ; banc `/?qte-lab=<type>` pour chaque type de QTE |
 | Smoke natif | `tools/smoke-native.sh` | Linux (Xvfb) | le binaire Tauri démarre et affiche l'écran titre via IPC |
 
 Les E2E web testent le **vrai moteur Rust** via le pont HTTP, mais pas le runtime Tauri : c'est le rôle du smoke natif (Windows : US-020).
+
+Le projet `mobile` émule un téléphone dans Chromium ; ce n'est pas une WebView Android. Le cycle de vie natif (pause/reprise de l'activité, bouton Retour réel, encoches) reste à vérifier sur émulateur ou appareil une fois le portage Android (FOO-12) disponible.
 
 ## Règles
 - Aucun test supprimé pour faire passer la CI.

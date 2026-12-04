@@ -7,7 +7,7 @@ import type {
   QteInput,
   SituationKind,
 } from '@fl/game-contracts';
-import type { KeyMap } from '@fl/qte';
+import { prefersTouch, type KeyMap } from '@fl/qte';
 import { useGame } from '../engine/store';
 import { cuesForMatchUpdate, sound } from '../audio/sound';
 import { useI18n } from '../i18n';
@@ -153,8 +153,14 @@ function QteHost({
   const host = useRef<HTMLDivElement>(null);
   const sent = useRef(false);
   const spec = inter.qte!;
+  // Any engine response (e.g. the background autosave) brings a new view
+  // object: the running QTE must survive it, so it is keyed on the
+  // intervention, not on the spec's identity.
+  const specRef = useRef(spec);
+  specRef.current = spec;
   useEffect(() => {
     if (!host.current) return;
+    const spec = specRef.current;
     sent.current = false;
     let dispose: (() => void) | null = null;
     let cancelled = false;
@@ -177,11 +183,13 @@ function QteHost({
       cancelled = true;
       dispose?.();
     };
-  }, [inter.id, spec, accent, reducedMotion, keymap, send]);
+  }, [inter.id, accent, reducedMotion, keymap, send]);
   return (
     <div className="stack" data-testid={`qte-${spec.kind}`}>
       <h3>{t(`action.${inter.chosen}`)}</h3>
-      <p>{t(inter.chosen === 'dive' ? 'qte.direction_dive' : `qte.${spec.kind}`)}</p>
+      <p>
+        {t(`qte.${prefersTouch() ? 'touch.' : ''}${inter.chosen === 'dive' ? 'direction_dive' : spec.kind}`)}
+      </p>
       {spec.untimed && <p className="dim">{t('qte.untimed')}</p>}
       <div className="qte-host" ref={host} />
       <div>
