@@ -687,6 +687,174 @@ table.data tr.mine td {
   }
 }
 
+/* ---------- Manga illustrations ---------- */
+.ill {
+  display: block;
+  border-radius: var(--r-m);
+  border: 1px solid var(--line-strong);
+  background: #050d14;
+}
+.ill-lines {
+  animation: ill-flicker 0.36s steps(2, jump-none) infinite;
+}
+.ill-shake {
+  animation: ill-shake 0.9s ease-in-out infinite;
+}
+.ill-ball-fly {
+  animation: ill-fly 1.4s cubic-bezier(0.2, 0.7, 0.3, 1) infinite;
+}
+.ill-ball-roll {
+  animation: ill-roll 1.2s ease-in-out infinite alternate;
+}
+.ill-ball-pop,
+.ill-burst {
+  animation: ill-pop 0.8s ease-out infinite alternate;
+}
+.ill-burst-big {
+  animation: ill-spin 6s linear infinite;
+}
+.ill-trail {
+  animation: ill-trail 1.4s ease-out infinite;
+}
+.ill-ghost {
+  animation: ill-ghost 0.9s ease-in-out infinite alternate;
+}
+.ill-rise,
+.ill-dive {
+  animation: ill-rise 1.2s ease-in-out infinite alternate;
+}
+.ill-slide {
+  animation: ill-slide 1s ease-out infinite alternate;
+}
+.ill-dust,
+.ill-confetti {
+  animation: ill-ghost 0.7s ease-in-out infinite alternate;
+}
+.ill-glint {
+  animation: ill-glint 1.6s ease-in-out infinite;
+}
+.ill-pupil {
+  animation: ill-pupil 2.4s ease-in-out infinite;
+}
+.ill-bolt {
+  animation: ill-glint 0.5s steps(2, jump-none) infinite;
+}
+.ill-shake,
+.ill-ball-fly,
+.ill-ball-roll,
+.ill-ball-pop,
+.ill-burst,
+.ill-burst-big,
+.ill-rise,
+.ill-dive,
+.ill-slide {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes ill-flicker {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.55;
+  }
+}
+@keyframes ill-shake {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 2px -2px;
+  }
+}
+@keyframes ill-fly {
+  0% {
+    translate: 0 0;
+    scale: 1;
+  }
+  100% {
+    translate: 120px -26px;
+    scale: 0.7;
+  }
+}
+@keyframes ill-roll {
+  from {
+    translate: -4px 0;
+  }
+  to {
+    translate: 10px 0;
+  }
+}
+@keyframes ill-pop {
+  from {
+    scale: 0.9;
+  }
+  to {
+    scale: 1.12;
+  }
+}
+@keyframes ill-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes ill-trail {
+  0% {
+    opacity: 0;
+    translate: -30px 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    translate: 40px 0;
+  }
+}
+@keyframes ill-ghost {
+  from {
+    opacity: 0.15;
+  }
+  to {
+    opacity: 0.4;
+  }
+}
+@keyframes ill-rise {
+  from {
+    translate: 0 6px;
+  }
+  to {
+    translate: 0 -6px;
+  }
+}
+@keyframes ill-slide {
+  from {
+    translate: -14px 0;
+  }
+  to {
+    translate: 6px 0;
+  }
+}
+@keyframes ill-glint {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+@keyframes ill-pupil {
+  0%,
+  100% {
+    scale: 1;
+  }
+  50% {
+    scale: 0.7;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
@@ -696,4 +864,9 @@ table.data tr.mine td {
 .reduced-motion * {
   transition: none !important;
   animation: none !important;
+}
+.reduced-motion .ill-ghost,
+.reduced-motion .ill-dust,
+.reduced-motion .ill-confetti {
+  opacity: 0.3;
 }

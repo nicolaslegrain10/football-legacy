@@ -2,6 +2,7 @@ import type { GameView, MatchReport, TeamStats } from '@fl/game-contracts';
 import { useGame } from '../engine/store';
 import { useI18n } from '../i18n';
 import { clubById, Crest, useEventText } from '../ui/components';
+import { Illustration } from '../ui/Illustration';
 
 export function PreMatch({ view }: { view: GameView }) {
   const { t } = useI18n();
@@ -50,6 +51,12 @@ export function PreMatch({ view }: { view: GameView }) {
           <p style={{ fontSize: 'var(--fs-s)' }}>{bench.map((id) => view.players[id]).join(', ')}</p>
         </section>
         <section className="panel stack" aria-labelledby="st">
+          <Illustration
+            scene="faceoff"
+            shirt={view.club.primary_color}
+            rival={(meHome ? away : home)?.primary_color}
+            label={t('ill.faceoff')}
+          />
           <h3 id="st" data-testid="lineup-status">
             {t(status)}
           </h3>
@@ -259,6 +266,17 @@ export function SeasonEnd({ view }: { view: GameView }) {
       <div className="grid-2">
         <div className="stack">
           <section className="panel stack">
+            <Illustration
+              scene={
+                s.champion === view.club.id || s.coach_review_key === 'review.excellent' ? 'celebrate' : 'eye'
+              }
+              shirt={view.club.primary_color}
+              label={t(
+                s.champion === view.club.id || s.coach_review_key === 'review.excellent'
+                  ? 'ill.celebrate'
+                  : 'ill.eye',
+              )}
+            />
             <h3>{t('season.your_season')}</h3>
             <p className="story" style={{ fontSize: 'var(--fs-l)' }}>
               {t(s.coach_review_key)}
