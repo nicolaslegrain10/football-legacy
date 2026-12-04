@@ -5,6 +5,7 @@
 //! events. When the main character is directly involved in a significant
 //! action, the engine pauses and exposes an `Intervention`.
 
+use crate::cadence::QtePlan;
 use crate::data::{Balancing, GameData};
 use crate::intervention::{self, PendingIntervention};
 use crate::rng::Rng;
@@ -63,6 +64,15 @@ pub struct MatchSession {
     pub settings: Settings,
     pub lineup: LineupView,
     pub sub_windows_done: u8,
+    /// Seed of the QTE cadence stream, independent from the match stream.
+    #[serde(default)]
+    pub cadence_seed: u64,
+    /// QTE schedule of the character, set when he steps onto the pitch.
+    #[serde(default)]
+    pub qte_plan: Option<QtePlan>,
+    /// Interventions of the character that led to a QTE (played or automatic).
+    #[serde(default)]
+    pub qte_played: u8,
 }
 
 /// Coach team selection: best XI by slot, weighing ability, form, coach
@@ -258,6 +268,9 @@ impl MatchSession {
             settings: settings.clone(),
             lineup,
             sub_windows_done: 0,
+            cadence_seed: seed,
+            qte_plan: None,
+            qte_played: 0,
         };
         s.push_event(
             0,
@@ -391,6 +404,7 @@ impl MatchSession {
             }
             self.maybe_half_time();
             self.maybe_substitutions(players, &data.balancing);
+            self.ensure_qte_plan(&data.balancing);
             self.simulate_possession(players, &data.balancing);
             self.tick_fatigue(players);
             self.phase += 1;
@@ -593,6 +607,11 @@ impl MatchSession {
         };
         let def = att.other();
         self.sides[att.idx()].stats.possessions += 1;
+
+        // A planned QTE moment is due: the character gets the ball or faces the move.
+        if self.try_planned_intervention(att, players, bal) {
+            return;
+        }
 
         // Defensive intervention: character pressing the opposition build-up.
         if self.try_defensive_intervention(att, players, bal) {
@@ -830,7 +849,10 @@ impl MatchSession {
             false,
         );
         let taker = self.penalty_taker(att, players);
-        if Some(taker) == self.protagonist && self.protagonist_side == Some(att) {
+        if Some(taker) == self.protagonist
+            && self.protagonist_side == Some(att)
+            && self.can_chain_intervention()
+        {
             self.open_intervention(SituationKind::Penalty, att, players, None, bal);
             return;
         }
@@ -839,7 +861,7 @@ impl MatchSession {
         if self.protagonist_side == Some(def)
             && self.keeper(def).is_some()
             && self.keeper(def) == self.protagonist
-            && self.pending.is_none()
+            && self.can_chain_intervention()
         {
             self.open_intervention(SituationKind::PenaltyAgainst, def, players, None, bal);
             return;
@@ -1077,9 +1099,104 @@ impl MatchSession {
     // Interventions
     // ------------------------------------------------------------------
 
-    pub fn can_intervene(&self) -> bool {
+    /// The character may take part in an action right now (pitch, safety cap).
+    fn can_take_part(&self) -> bool {
         let max = GameData::embedded().balancing.intervention.max_per_match;
         self.protagonist_on_pitch() && self.interventions_count < max && self.pending.is_none()
+    }
+
+    /// A natural trigger may open an intervention: the QTE quota of the
+    /// windows opened so far is not used up (see `crate::cadence`).
+    pub fn can_intervene(&self) -> bool {
+        self.can_take_part()
+            && self
+                .qte_plan
+                .as_ref()
+                .is_some_and(|p| p.allows(self.phase, self.qte_played))
+    }
+
+    /// A follow-up (penalty, box opened after a dribble) may become an
+    /// intervention: it may use the next QTE window in advance.
+    pub fn can_chain_intervention(&self) -> bool {
+        self.can_take_part()
+            && self
+                .qte_plan
+                .as_ref()
+                .is_some_and(|p| p.has_credit(self.phase, self.qte_played))
+    }
+
+    /// Number of QTEs planned for the character in this match.
+    pub fn qte_target(&self) -> u8 {
+        self.qte_plan.as_ref().map(|p| p.target).unwrap_or(0)
+    }
+
+    /// Plans the character's QTEs when he steps onto the pitch.
+    fn ensure_qte_plan(&mut self, bal: &Balancing) {
+        if self.qte_plan.is_some() || !self.protagonist_on_pitch() {
+            return;
+        }
+        self.qte_plan = Some(QtePlan::new(
+            self.cadence_seed,
+            self.fixture.id as u64,
+            self.phase,
+            self.total_phases,
+            bal.match_.possessions_per_minute,
+            bal.intervention.qte_per_90,
+        ));
+    }
+
+    /// Records how an intervention ended for the cadence: a QTE counts toward
+    /// the target, a choice without QTE reschedules an opportunity.
+    pub(crate) fn note_intervention_outcome(&mut self, with_qte: bool) {
+        if with_qte {
+            self.qte_played = self.qte_played.saturating_add(1);
+            if let Some(p) = self.qte_plan.as_mut() {
+                p.declined = 0;
+            }
+        } else if let Some(p) = self.qte_plan.as_mut() {
+            p.reschedule(self.phase);
+        }
+    }
+
+    /// An opportunity was already declined since the last QTE: the automatic
+    /// mode then picks an action with a QTE, as a player keen to take part.
+    pub fn qte_overdue(&self) -> bool {
+        self.qte_plan.as_ref().is_some_and(|p| p.declined > 0)
+    }
+
+    fn protagonist_slot(&self, side: Side) -> Position {
+        let me = self.protagonist;
+        self.sides[side.idx()]
+            .on_pitch
+            .iter()
+            .find(|o| Some(o.id) == me)
+            .map(|o| o.slot)
+            .unwrap_or(Position::Cm)
+    }
+
+    /// The deadline of a QTE window has passed: create a coherent opportunity
+    /// for the character's position, from the side that has the ball.
+    fn try_planned_intervention(&mut self, att: Side, players: &Players, bal: &Balancing) -> bool {
+        let Some(my_side) = self.protagonist_side else {
+            return false;
+        };
+        let due = self
+            .qte_plan
+            .as_ref()
+            .is_some_and(|p| p.due(self.phase, self.qte_played));
+        if !due || !self.can_take_part() {
+            return false;
+        }
+        let slot = self.protagonist_slot(my_side);
+        let table = if att == my_side {
+            planned_attacking_situations(slot)
+        } else {
+            planned_defending_situations(slot)
+        };
+        let ws: Vec<f32> = table.iter().map(|s| s.1).collect();
+        let i = self.rng.weighted_index(&ws).unwrap_or(0);
+        self.open_intervention(table[i].0, my_side, players, None, bal);
+        true
     }
 
     fn involvement_rate(&self) -> f32 {
@@ -1101,37 +1218,13 @@ impl MatchSession {
         if self.protagonist_side != Some(att) || !self.can_intervene() {
             return false;
         }
-        let me = self.protagonist.expect("checked");
-        let slot = self.sides[att.idx()]
-            .on_pitch
-            .iter()
-            .find(|o| o.id == me)
-            .map(|o| o.slot)
-            .unwrap_or(Position::Cm);
+        let slot = self.protagonist_slot(att);
         let share =
             bal.intervention.attack_share_striker * w_shooter(slot) / w_shooter(Position::St);
         if !self.rng.chance(share * self.involvement_rate() * 0.75) {
             return false;
         }
-        let situations: &[(SituationKind, f32)] = match slot {
-            Position::St => &[
-                (SituationKind::InBoxChance, 0.36),
-                (SituationKind::EdgeOfBox, 0.26),
-                (SituationKind::CrossIncoming, 0.18),
-                (SituationKind::Counterattack, 0.2),
-            ],
-            Position::W | Position::Am => &[
-                (SituationKind::EdgeOfBox, 0.36),
-                (SituationKind::Counterattack, 0.34),
-                (SituationKind::InBoxChance, 0.2),
-                (SituationKind::CrossIncoming, 0.1),
-            ],
-            _ => &[
-                (SituationKind::EdgeOfBox, 0.6),
-                (SituationKind::Counterattack, 0.25),
-                (SituationKind::CrossIncoming, 0.15),
-            ],
-        };
+        let situations = attacking_situations(slot);
         let ws: Vec<f32> = situations.iter().map(|s| s.1).collect();
         let i = self.rng.weighted_index(&ws).unwrap_or(0);
         self.open_intervention(situations[i].0, att, players, passer, bal);
@@ -1150,13 +1243,7 @@ impl MatchSession {
         if my_side == att || !self.can_intervene() {
             return false;
         }
-        let me = self.protagonist.expect("side implies protagonist");
-        let slot = self.sides[my_side.idx()]
-            .on_pitch
-            .iter()
-            .find(|o| o.id == me)
-            .map(|o| o.slot)
-            .unwrap_or(Position::Cm);
+        let slot = self.protagonist_slot(my_side);
         if !slot.is_attacker() {
             return false;
         }
@@ -1183,13 +1270,7 @@ impl MatchSession {
         if my_side == att || !self.can_intervene() {
             return false;
         }
-        let me = self.protagonist.expect("side implies protagonist");
-        let slot = self.sides[my_side.idx()]
-            .on_pitch
-            .iter()
-            .find(|o| o.id == me)
-            .map(|o| o.slot)
-            .unwrap_or(Position::Cm);
+        let slot = self.protagonist_slot(my_side);
         let share = match slot {
             Position::Gk => 0.26,
             Position::Cb => 0.3,
@@ -1200,31 +1281,7 @@ impl MatchSession {
         if share == 0.0 || !self.rng.chance(share * self.involvement_rate() * 0.75) {
             return false;
         }
-        use SituationKind::*;
-        let table: &[(SituationKind, f32)] = match slot {
-            Position::Gk => &[
-                (KeeperShot, 0.55),
-                (KeeperOneOnOne, 0.2),
-                (KeeperCross, 0.25),
-            ],
-            Position::Cb => &[
-                (AerialDuel, 0.3),
-                (ShotToBlock, 0.25),
-                (ThroughBallDefence, 0.25),
-                (AttackerDribbling, 0.2),
-            ],
-            Position::Fb => &[
-                (AttackerDribbling, 0.45),
-                (ThroughBallDefence, 0.25),
-                (AerialDuel, 0.15),
-                (ShotToBlock, 0.15),
-            ],
-            _ => &[
-                (ShotToBlock, 0.35),
-                (AttackerDribbling, 0.35),
-                (ThroughBallDefence, 0.3),
-            ],
-        };
+        let table = defending_situations(slot);
         let ws: Vec<f32> = table.iter().map(|x| x.1).collect();
         let i = self.rng.weighted_index(&ws).unwrap_or(0);
         self.open_intervention(table[i].0, my_side, players, None, bal);
@@ -1312,6 +1369,101 @@ impl MatchSession {
             man_of_the_match: motm,
             interventions: self.results.clone(),
         }
+    }
+}
+
+/// Attacking situations of the character, by position, once his team reaches
+/// the final third.
+fn attacking_situations(slot: Position) -> &'static [(SituationKind, f32)] {
+    use SituationKind::*;
+    match slot {
+        Position::St => &[
+            (InBoxChance, 0.36),
+            (EdgeOfBox, 0.26),
+            (CrossIncoming, 0.18),
+            (Counterattack, 0.2),
+        ],
+        Position::W | Position::Am => &[
+            (EdgeOfBox, 0.36),
+            (Counterattack, 0.34),
+            (InBoxChance, 0.2),
+            (CrossIncoming, 0.1),
+        ],
+        _ => &[
+            (EdgeOfBox, 0.6),
+            (Counterattack, 0.25),
+            (CrossIncoming, 0.15),
+        ],
+    }
+}
+
+/// Situations of a defender or keeper when the opponent reaches the final third.
+fn defending_situations(slot: Position) -> &'static [(SituationKind, f32)] {
+    use SituationKind::*;
+    match slot {
+        Position::Gk => &[
+            (KeeperShot, 0.55),
+            (KeeperOneOnOne, 0.2),
+            (KeeperCross, 0.25),
+        ],
+        Position::Cb => &[
+            (AerialDuel, 0.3),
+            (ShotToBlock, 0.25),
+            (ThroughBallDefence, 0.25),
+            (AttackerDribbling, 0.2),
+        ],
+        Position::Fb => &[
+            (AttackerDribbling, 0.45),
+            (ThroughBallDefence, 0.25),
+            (AerialDuel, 0.15),
+            (ShotToBlock, 0.15),
+        ],
+        _ => &[
+            (ShotToBlock, 0.35),
+            (AttackerDribbling, 0.35),
+            (ThroughBallDefence, 0.3),
+        ],
+    }
+}
+
+/// Planned QTE moment while the character's team has the ball. Keepers
+/// restart play, centre-backs mostly go up for set pieces: no position is
+/// forced into a shot every time.
+fn planned_attacking_situations(slot: Position) -> &'static [(SituationKind, f32)] {
+    use SituationKind::*;
+    match slot {
+        Position::Gk => &[(KeeperDistribution, 1.0)],
+        Position::Cb => &[(CrossIncoming, 0.6), (EdgeOfBox, 0.4)],
+        Position::Fb => &[
+            (Counterattack, 0.4),
+            (EdgeOfBox, 0.35),
+            (CrossIncoming, 0.25),
+        ],
+        // Planned moments start further from goal than natural ones (the
+        // move has not reached the box yet): fewer clear-cut chances.
+        Position::St => &[
+            (EdgeOfBox, 0.35),
+            (Counterattack, 0.25),
+            (CrossIncoming, 0.25),
+            (InBoxChance, 0.15),
+        ],
+        Position::W | Position::Am => &[
+            (EdgeOfBox, 0.4),
+            (Counterattack, 0.35),
+            (CrossIncoming, 0.15),
+            (InBoxChance, 0.1),
+        ],
+        other => attacking_situations(other),
+    }
+}
+
+/// Planned QTE moment while the opponent has the ball: forwards press,
+/// everybody else defends the move.
+fn planned_defending_situations(slot: Position) -> &'static [(SituationKind, f32)] {
+    if slot.is_attacker() {
+        &[(SituationKind::PressingTrigger, 1.0)]
+    } else {
+        defending_situations(slot)
     }
 }
 

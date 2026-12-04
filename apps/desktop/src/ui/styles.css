@@ -479,6 +479,11 @@ table.data tr.mine td {
   font: 500 var(--fs-l) / 1 var(--font-display);
   color: var(--flood);
 }
+.scorebar .qte-count {
+  margin-top: 4px;
+  font-size: var(--fs-s);
+  color: var(--chalk-dim);
+}
 .match-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 360px;

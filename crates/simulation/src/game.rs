@@ -250,6 +250,8 @@ pub fn view(s: &GameState) -> GameView {
                 last_result: m.last_result.clone(),
                 finished: m.finished,
                 lineup: m.lineup.clone(),
+                qte_played: m.qte_played,
+                qte_target: m.qte_target(),
             }
         });
     GameView {

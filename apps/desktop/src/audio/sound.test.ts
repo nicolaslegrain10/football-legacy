@@ -18,6 +18,8 @@ function view(p: Partial<MatchView>): MatchView {
     last_result: null,
     finished: false,
     lineup: {} as MatchView['lineup'],
+    qte_played: 0,
+    qte_target: 0,
     ...p,
   };
 }

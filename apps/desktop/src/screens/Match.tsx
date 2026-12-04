@@ -58,6 +58,11 @@ function Scorebar({ view, m }: { view: GameView; m: MatchView }) {
             ? t('match.full_time')
             : t('match.minute', { minute: m.intervention?.minute ?? m.minute })}
         </div>
+        {m.qte_target > 0 && (
+          <div className="qte-count num" data-testid="key-moments">
+            {t('match.qte_count', { played: m.qte_played, target: m.qte_target })}
+          </div>
+        )}
       </div>
       <div className="fixture" style={{ gridTemplateColumns: '1fr' }}>
         <span className="team away">

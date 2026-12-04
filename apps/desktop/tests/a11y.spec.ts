@@ -8,6 +8,13 @@ async function idle(page: Page) {
 
 /** Runs axe (WCAG 2.1 A and AA) on the current page; returns readable violations. */
 async function audit(page: Page, name: string) {
+  // Let entry animations (e.g. the newest feed line fading in) finish: axe
+  // would otherwise measure the contrast of a half-transparent element.
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every((x) => x.playState !== 'running' || x.effect?.getComputedTiming().iterations === Infinity),
+  );
   const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   return r.violations.map(
     (v) =>

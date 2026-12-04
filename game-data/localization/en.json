@@ -805,6 +805,7 @@
  "match.hint": "Estimated relevance",
  "match.involvement_wait": "The match is on. You step in when your player is at the heart of an action.",
  "match.minute": "{minute}'",
+ "match.qte_count": "Key moments: {played}/{target}",
  "match.on_bench": "You are on the bench.",
  "match.see_report": "See the report",
  "match.simulate_rest": "Let my player play to the end",

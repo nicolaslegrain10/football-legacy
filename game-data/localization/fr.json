@@ -805,6 +805,7 @@
  "match.hint": "Pertinence estimée",
  "match.involvement_wait": "Le match se joue. Tu interviens quand ton joueur est au cœur d'une action.",
  "match.minute": "{minute}e",
+ "match.qte_count": "Temps forts : {played}/{target}",
  "match.on_bench": "Tu es sur le banc.",
  "match.see_report": "Voir le résumé",
  "match.simulate_rest": "Laisser jouer mon joueur jusqu'à la fin",

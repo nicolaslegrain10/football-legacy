@@ -319,6 +319,10 @@ pub struct MatchView {
     pub last_result: Option<InterventionResult>,
     pub finished: bool,
     pub lineup: LineupView,
+    /// QTEs played by the character so far (choices without QTE excluded).
+    pub qte_played: u8,
+    /// QTEs planned for his time on the pitch (10 per 90 minutes).
+    pub qte_target: u8,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]

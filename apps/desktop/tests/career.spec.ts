@@ -22,6 +22,7 @@ async function resolveEvents(page: Page) {
 }
 
 test('create a career, train, play a match with a QTE, save and reload', async ({ page }) => {
+  test.setTimeout(180_000);
   if (process.env.E2E_TRACE)
     page.on('request', (r) => r.url().includes('/api/') && console.log('CMD', r.postData()?.slice(0, 80)));
   await page.goto('/');
@@ -49,9 +50,13 @@ test('create a career, train, play a match with a QTE, save and reload', async (
   await expect(page.getByTestId('kickoff')).toBeVisible();
   await click(page, 'kickoff');
 
-  // Play interventions with real QTEs until full time.
+  // Play interventions with real QTEs until full time (FOO-5: about one key
+  // moment every 9 minutes on the pitch, shown as played/target).
   let qtePlayed = 0;
-  for (let i = 0; i < 40; i++) {
+  let qteCount = '';
+  const counter = page.getByTestId('key-moments');
+  for (let i = 0; i < 200; i++) {
+    if (await counter.isVisible()) qteCount = await counter.innerText();
     if (await page.getByTestId('see-report').isVisible()) break;
     const cont = page.getByTestId('result-continue');
     if (await cont.isVisible()) {
@@ -85,7 +90,14 @@ test('create a career, train, play a match with a QTE, save and reload', async (
   }
   if (await page.getByTestId('see-report').isVisible()) await page.getByTestId('see-report').click();
   await expect(page.getByRole('heading', { name: /Résumé du match/ })).toBeVisible();
-  test.info().annotations.push({ type: 'qte', description: String(qtePlayed) });
+  test.info().annotations.push({ type: 'qte', description: `${qtePlayed} (${qteCount})` });
+  // Every planned QTE was offered and played, none outside the time on the pitch.
+  const [played, target] = (qteCount.match(/(\d+)\/(\d+)/) ?? []).slice(1).map(Number);
+  if (target) {
+    expect(played).toBe(target);
+    expect(qtePlayed).toBe(target);
+    expect(target).toBeGreaterThanOrEqual(1);
+  }
   await page.getByTestId('finish-match').click();
 
   // Save, play on, reload: state restored.

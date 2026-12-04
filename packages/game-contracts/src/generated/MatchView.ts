@@ -7,4 +7,12 @@ import type { MatchEvent } from "./MatchEvent";
 import type { Side } from "./Side";
 import type { TeamStats } from "./TeamStats";
 
-export type MatchView = { fixture: Fixture, minute: number, total_minutes: number, home_goals: number, away_goals: number, protagonist_side: Side, protagonist_on_pitch: boolean, feed: Array<MatchEvent>, home_stats: TeamStats, away_stats: TeamStats, intervention: Intervention | null, last_result: InterventionResult | null, finished: boolean, lineup: LineupView, };
+export type MatchView = { fixture: Fixture, minute: number, total_minutes: number, home_goals: number, away_goals: number, protagonist_side: Side, protagonist_on_pitch: boolean, feed: Array<MatchEvent>, home_stats: TeamStats, away_stats: TeamStats, intervention: Intervention | null, last_result: InterventionResult | null, finished: boolean, lineup: LineupView, 
+/**
+ * QTEs played by the character so far (choices without QTE excluded).
+ */
+qte_played: number, 
+/**
+ * QTEs planned for his time on the pitch (10 per 90 minutes).
+ */
+qte_target: number, };
