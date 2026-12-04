@@ -1,0 +1,33 @@
+Scope: 3 of 4 workspace projects
+packages/game-contracts typecheck$ tsc --noEmit -p .
+packages/game-contracts typecheck: Done
+packages/qte typecheck$ tsc --noEmit -p .
+packages/qte typecheck: Done
+apps/desktop typecheck$ tsc --noEmit -p .
+apps/desktop typecheck: Done
+Scope: 3 of 4 workspace projects
+packages/game-contracts lint$ echo 'generated contracts: no lint'
+packages/game-contracts lint: generated contracts: no lint
+packages/game-contracts lint: Done
+packages/qte lint$ eslint src
+packages/qte lint: Done
+apps/desktop lint$ eslint src tests recette
+apps/desktop lint: Done
+Scope: 3 of 4 workspace projects
+packages/game-contracts test$ echo 'contracts are tested from Rust (cargo test -p fl-domain)'
+packages/game-contracts test: contracts are tested from Rust (cargo test -p fl-domain)
+packages/game-contracts test: Done
+packages/qte test$ vitest run
+packages/qte test:  RUN  v4.1.12 /home/nicolaslegrain10/dev/football-legacy/packages/qte
+packages/qte test:  Test Files  1 passed (1)
+packages/qte test:       Tests  6 passed (6)
+packages/qte test:    Start at  22:11:49
+packages/qte test:    Duration  106ms (transform 24ms, setup 0ms, import 32ms, tests 3ms, environment 0ms)
+packages/qte test: Done
+apps/desktop test$ vitest run
+apps/desktop test:  RUN  v4.1.12 /home/nicolaslegrain10/dev/football-legacy/apps/desktop
+apps/desktop test:  Test Files  5 passed (5)
+apps/desktop test:       Tests  27 passed (27)
+apps/desktop test:    Start at  22:11:49
+apps/desktop test:    Duration  530ms (transform 142ms, setup 0ms, import 321ms, tests 203ms, environment 1.05s)
+apps/desktop test: Done

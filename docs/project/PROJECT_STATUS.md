@@ -1,5 +1,7 @@
 # État du projet — V0.1 + lots 1 à 8 (2026-12-04)
 
+> **Mise à jour du 2026-12-04 (FOO-14).** `main` contient les lots 1 à 16 (voir [EVOLUTION_PLAN.md](EVOLUTION_PLAN.md)). L'état vérifié — tests, 2 000 carrières complètes sur les 8 postes, performances, écarts — est dans [docs/quality/RECETTE.md](../quality/RECETTE.md). La CI de `main` est rouge sur un test d'accessibilité (contraste 4,08), corrigé par la PR #14 non mergée. Les PR #14 à #19 (cadence et QTE contextualisés, Android) ne sont pas encore sur `main`. Le reste de ce document décrit la V0.1.
+
 Les évolutions postérieures à la V0.1 sont suivies dans [EVOLUTION_PLAN.md](EVOLUTION_PLAN.md). Ce document décrit la V0.1 ; plusieurs limitations ci-dessous ont été levées depuis (concurrence, avance rapide, tous les postes, centres de formation).
 
 ## Ce qui fonctionne réellement

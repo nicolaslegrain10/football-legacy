@@ -1,5 +1,21 @@
 # Rapport qualité
 
+## FOO-14 — recette consolidée (2026-12-04, commit `01abd8af`)
+Recette complète rejouée par `tools/recette.sh` sur `main` `249e89bc` + l'outillage de recette (aucun changement du moteur ni de l'UI). Détail, matrice exigences/code/tests et écarts : [RECETTE.md](RECETTE.md) ; journaux bruts : [recette/2026-12-04-01abd8af/](recette/2026-12-04-01abd8af/SUMMARY.md).
+
+| Suite | Résultat |
+|---|---|
+| fmt, clippy, Prettier | OK |
+| `cargo test` | 218 passés · 0 échec · 0 ignoré |
+| Vitest | 33 passés |
+| `validate-data`, `replay-check --seed 7` | OK |
+| `balance-report` | ALL WITHIN TARGETS |
+| `soak --careers 2000` (nouveau) | 2 000 carrières complètes sur les 8 postes, 0 échec |
+| `demo-saves` (nouveau) | 4 sauvegardes écrites et relues |
+| `pnpm e2e` | 9 passés · **1 échec** (`a11y.spec.ts`, contraste 4,08 ; corrigé par la PR #14) |
+
+CI `main` (run 47367378312, `249e89bc`) : rouge sur le seul job e2e, pour le même test. Les PR #14 à #19 ne sont pas mergées : la recette de la version intégrée reste à rejouer après leur merge (RECETTE.md §6).
+
 ## Lot 16 — audit d'amélioration continue (2026-12-04)
 Mesures relancées : fmt, clippy, 215 tests Rust, Vitest (33), 10 scénarios E2E (dont 2 d'accessibilité), validate-data, replay-check, `balance-report` sur les graines 42, 7 et 99, benchmark (7,9 ms par saison jeune), diagnostic d'une carrière de 13 à 36 ans (80-130 ms par saison senior, sauvegarde de 1,5 à 1,8 Mo). `cargo audit` n'est pas installé localement : il tourne en CI.
 

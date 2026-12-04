@@ -6,6 +6,8 @@
 | Intégration Rust | cargo test | `crates/simulation/tests/engine.rs` | déterminisme, replay, invariants de saison, 3 saisons, effet de l'entraînement, conséquences narratives, chaînes, flux d'intervention, QTE nuancés, phases invalides, entrées invalides |
 | Property-based | proptest | idem | 48 matchs aléatoires : tirs cadrés ≤ tirs, buts = événements = lignes individuelles, notes 3-10, minutes ≤ 70, aucun joueur dans les deux équipes |
 | Simulation statistique | `balance-report` | CLI | 15 métriques de match + 6 de carrière vs cibles, 0 incohérence buts/événements |
+| Carrières longues | `soak` | CLI | 2 000 carrières complètes sur les 8 postes : échecs, retraite, résultats et trajectoire par poste, performances |
+| Recette | `tools/recette.sh` | `target/recette/<date>-<sha>/` | toutes les suites, journaux datés par commit, sauvegardes de démonstration, captures d'écran ([RECETTE.md](RECETTE.md)) |
 | Déterminisme | `replay-check` | CLI | état identique après rejeu du journal de commandes |
 | Unitaires front | Vitest | `packages/qte`, `apps/desktop` | mesures QTE, clavier AZERTY/QWERTY, i18n (parité des clés et des placeholders fr/en), composants |
 | Accessibilité | axe-core via Playwright | `apps/desktop/tests/a11y.spec.ts` | WCAG 2.1 A et AA sur tous les écrans principaux, en contraste normal et élevé avec texte agrandi |
