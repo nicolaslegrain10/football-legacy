@@ -23,5 +23,6 @@ RPG de carrière de footballeur (13 ans → retraite). Moteur Rust = source de v
 - Conventional Commits, branches par fonctionnalité, pas de push forcé, pas de release publique sans validation.
 
 ## Où regarder
+- Cahier des charges initial : `docs/product/INITIAL_BRIEF.md` (long : ne le lire que si nécessaire)
 - Vision/design : `docs/product/` · architecture/ADR : `docs/architecture/` · backlog/état : `docs/project/`
 - Ne charger un document volumineux que si la tâche le nécessite.
