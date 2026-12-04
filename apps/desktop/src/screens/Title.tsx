@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useGame } from '../engine/store';
 import { useI18n } from '../i18n';
-import { Illustration } from '../ui/Illustration';
+import titleHero from '../assets/title-hero.webp';
 
 export function Title({
   onNew,
@@ -29,8 +29,9 @@ export function Title({
   return (
     <div className="title-screen">
       <div className="hero">
-        <Illustration scene="strike" shirt="#2563eb" rival="#b91c1c" label={t('ill.strike')} maxWidth={620} />
-        <h1>{t('app.title')}</h1>
+        <h1>
+          <img className="title-logo" src={titleHero} alt={t('app.title')} />
+        </h1>
         <p style={{ fontSize: 'var(--fs-xl)', maxWidth: '24ch' }}>{t('app.tagline')}</p>
       </div>
       <div className="menu">

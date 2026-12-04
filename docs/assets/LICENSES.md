@@ -3,7 +3,8 @@
 | Asset | Origine | Licence | Usage |
 |---|---|---|---|
 | Police Barlow / Barlow Condensed | `@fontsource/barlow`, `@fontsource/barlow-condensed` (Jeremy Tribby) | SIL Open Font License 1.1 | Interface (embarquée) |
-| Icône de l'application (`apps/desktop/src-tauri/icons/`) | Générée pour le projet (terrain stylisé) | Projet | Desktop |
+| Logo et image d'accueil (`apps/desktop/src/assets/title-hero.webp`) | Fournis par le porteur du projet (écusson, joueur de dos n° 10, titre « Football Legacy ») | Projet | Écran titre |
+| Icône de l'application (`apps/desktop/src-tauri/icons/`, `apps/desktop/public/favicon.png`) | Dérivée du logo ci-dessus (recadrage carré, ciel prolongé) | Projet | Desktop, onglet du navigateur |
 | Écussons des clubs | Générés en CSS à partir des couleurs des données | Projet | Interface |
 | Terrain et QTE | Dessinés par code (CSS, Phaser Graphics) | Projet | Interface |
 | Effets sonores (`apps/desktop/src/audio/sound.ts`) | Générés par Web Audio à l'exécution ; aucun fichier audio | Projet | Match, QTE, événements, titres |
