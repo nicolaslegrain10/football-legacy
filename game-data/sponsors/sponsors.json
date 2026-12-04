@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "max_active": 2,
+  "brands": [
+    {
+      "id": "velocis",
+      "name": "Vélocis",
+      "sector": "boots",
+      "min_attention": 40,
+      "base_yearly": 4000,
+      "clause": "performance"
+    },
+    {
+      "id": "maree_haute",
+      "name": "Marée Haute",
+      "sector": "drinks",
+      "min_attention": 50,
+      "base_yearly": 9000,
+      "clause": "image"
+    },
+    {
+      "id": "atelier_crampon",
+      "name": "L'Atelier du Crampon",
+      "sector": "local_shop",
+      "min_attention": 30,
+      "base_yearly": 1500,
+      "clause": "image"
+    },
+    {
+      "id": "pulse_audio",
+      "name": "Pulse Audio",
+      "sector": "electronics",
+      "min_attention": 60,
+      "base_yearly": 25000,
+      "clause": "image"
+    },
+    {
+      "id": "nordtrail",
+      "name": "Nordtrail",
+      "sector": "sportswear",
+      "min_attention": 72,
+      "base_yearly": 60000,
+      "clause": "performance"
+    },
+    {
+      "id": "banque_horizon",
+      "name": "Banque Horizon",
+      "sector": "bank",
+      "min_attention": 85,
+      "base_yearly": 120000,
+      "clause": "image"
+    }
+  ]
+}

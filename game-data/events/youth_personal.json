@@ -1,0 +1,495 @@
+{
+  "version": 1,
+  "events": [
+    {
+      "id": "rival_press_comparison",
+      "version": 1,
+      "category": "rivalry",
+      "priority": 10,
+      "weight": 1,
+      "cooldown_weeks": 14,
+      "max_occurrences": 4,
+      "conditions": [
+        {
+          "type": "flag",
+          "flag": "has_rival"
+        },
+        {
+          "type": "age_between",
+          "min": 14,
+          "max": 40
+        }
+      ],
+      "characters": {
+        "rival": "rival"
+      },
+      "title_key": "events.rival_press_comparison.title",
+      "text_key": "events.rival_press_comparison.text",
+      "choices": [
+        {
+          "id": "on_the_pitch",
+          "text_key": "events.rival_press_comparison.choices.on_the_pitch",
+          "outcome_key": "events.rival_press_comparison.outcomes.on_the_pitch",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "motivation",
+              "delta": 6
+            },
+            {
+              "type": "training_bonus",
+              "multiplier": 1.15
+            }
+          ]
+        },
+        {
+          "id": "play_it_down",
+          "text_key": "events.rival_press_comparison.choices.play_it_down",
+          "outcome_key": "events.rival_press_comparison.outcomes.play_it_down",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "confidence",
+              "delta": 3
+            },
+            {
+              "type": "relationship",
+              "character": "rival",
+              "affinity": 4
+            }
+          ]
+        },
+        {
+          "id": "provoke",
+          "text_key": "events.rival_press_comparison.choices.provoke",
+          "outcome_key": "events.rival_press_comparison.outcomes.provoke",
+          "effects": [
+            {
+              "type": "relationship",
+              "character": "rival",
+              "affinity": -12
+            },
+            {
+              "type": "stat",
+              "stat": "motivation",
+              "delta": 8
+            },
+            {
+              "type": "stat",
+              "stat": "coach_confidence",
+              "delta": -3
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "rivalry"
+      ]
+    },
+    {
+      "id": "rival_after_meeting",
+      "version": 1,
+      "category": "rivalry",
+      "priority": 30,
+      "weight": 1,
+      "cooldown_weeks": 10,
+      "conditions": [
+        {
+          "type": "flag",
+          "flag": "rival_met"
+        },
+        {
+          "type": "last_match_within",
+          "weeks": 1
+        }
+      ],
+      "characters": {
+        "rival": "rival"
+      },
+      "title_key": "events.rival_after_meeting.title",
+      "text_key": "events.rival_after_meeting.text",
+      "choices": [
+        {
+          "id": "shake_hands",
+          "text_key": "events.rival_after_meeting.choices.shake_hands",
+          "outcome_key": "events.rival_after_meeting.outcomes.shake_hands",
+          "effects": [
+            {
+              "type": "relationship",
+              "character": "rival",
+              "affinity": 10,
+              "trust": 5,
+              "memory": "memory.rival_handshake"
+            },
+            {
+              "type": "clear_flag",
+              "flag": "rival_met"
+            }
+          ]
+        },
+        {
+          "id": "ignore",
+          "text_key": "events.rival_after_meeting.choices.ignore",
+          "outcome_key": "events.rival_after_meeting.outcomes.ignore",
+          "effects": [
+            {
+              "type": "clear_flag",
+              "flag": "rival_met"
+            }
+          ]
+        },
+        {
+          "id": "tease",
+          "text_key": "events.rival_after_meeting.choices.tease",
+          "outcome_key": "events.rival_after_meeting.outcomes.tease",
+          "conditions": [
+            {
+              "type": "last_match",
+              "metric": "won",
+              "op": "eq",
+              "value": 1
+            }
+          ],
+          "effects": [
+            {
+              "type": "relationship",
+              "character": "rival",
+              "affinity": -10
+            },
+            {
+              "type": "stat",
+              "stat": "morale",
+              "delta": 4
+            },
+            {
+              "type": "clear_flag",
+              "flag": "rival_met"
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "rivalry"
+      ]
+    },
+    {
+      "id": "rival_mutual_respect",
+      "version": 1,
+      "category": "rivalry",
+      "priority": 20,
+      "weight": 1,
+      "max_occurrences": 1,
+      "conditions": [
+        {
+          "type": "flag",
+          "flag": "has_rival"
+        },
+        {
+          "type": "relationship",
+          "character": "rival",
+          "op": "ge",
+          "value": 20
+        },
+        {
+          "type": "age_between",
+          "min": 17,
+          "max": 40
+        }
+      ],
+      "characters": {
+        "rival": "rival"
+      },
+      "title_key": "events.rival_mutual_respect.title",
+      "text_key": "events.rival_mutual_respect.text",
+      "choices": [
+        {
+          "id": "call_him",
+          "text_key": "events.rival_mutual_respect.choices.call_him",
+          "outcome_key": "events.rival_mutual_respect.outcomes.call_him",
+          "effects": [
+            {
+              "type": "relationship",
+              "character": "rival",
+              "affinity": 15,
+              "trust": 15,
+              "memory": "memory.rival_respect"
+            },
+            {
+              "type": "stat",
+              "stat": "morale",
+              "delta": 4
+            },
+            {
+              "type": "journal",
+              "key": "journal.rival_respect",
+              "importance": 2
+            }
+          ]
+        },
+        {
+          "id": "keep_distance",
+          "text_key": "events.rival_mutual_respect.choices.keep_distance",
+          "outcome_key": "events.rival_mutual_respect.outcomes.keep_distance",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "motivation",
+              "delta": 3
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "rivalry"
+      ]
+    },
+    {
+      "id": "press_conference",
+      "version": 1,
+      "category": "media",
+      "priority": 15,
+      "weight": 1,
+      "cooldown_weeks": 10,
+      "conditions": [
+        {
+          "type": "stat",
+          "stat": "media_attention",
+          "op": "ge",
+          "value": 30
+        },
+        {
+          "type": "last_match_within",
+          "weeks": 1
+        }
+      ],
+      "characters": {},
+      "title_key": "events.press_conference.title",
+      "text_key": "events.press_conference.text",
+      "choices": [
+        {
+          "id": "team_first",
+          "text_key": "events.press_conference.choices.team_first",
+          "outcome_key": "events.press_conference.outcomes.team_first",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "coach_confidence",
+              "delta": 3
+            },
+            {
+              "type": "stat",
+              "stat": "cohesion",
+              "delta": 3
+            }
+          ]
+        },
+        {
+          "id": "ambition",
+          "text_key": "events.press_conference.choices.ambition",
+          "outcome_key": "events.press_conference.outcomes.ambition",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "reputation_local",
+              "delta": 3
+            },
+            {
+              "type": "stat",
+              "stat": "cohesion",
+              "delta": -2
+            }
+          ]
+        },
+        {
+          "id": "no_comment",
+          "text_key": "events.press_conference.choices.no_comment",
+          "outcome_key": "events.press_conference.outcomes.no_comment",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "reputation_local",
+              "delta": -1
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "media"
+      ]
+    },
+    {
+      "id": "leave_home",
+      "version": 1,
+      "category": "personal",
+      "priority": 20,
+      "weight": 1,
+      "max_occurrences": 1,
+      "conditions": [
+        {
+          "type": "age_between",
+          "min": 18,
+          "max": 22
+        },
+        {
+          "type": "stat",
+          "stat": "savings",
+          "op": "ge",
+          "value": 5
+        },
+        {
+          "type": "not_flag",
+          "flag": "own_place"
+        }
+      ],
+      "characters": {},
+      "title_key": "events.leave_home.title",
+      "text_key": "events.leave_home.text",
+      "choices": [
+        {
+          "id": "own_flat",
+          "text_key": "events.leave_home.choices.own_flat",
+          "outcome_key": "events.leave_home.outcomes.own_flat",
+          "effects": [
+            {
+              "type": "set_flag",
+              "flag": "own_place"
+            },
+            {
+              "type": "stat",
+              "stat": "savings",
+              "delta": -4
+            },
+            {
+              "type": "stat",
+              "stat": "morale",
+              "delta": 6
+            },
+            {
+              "type": "stat",
+              "stat": "family",
+              "delta": -3
+            },
+            {
+              "type": "journal",
+              "key": "journal.own_place",
+              "importance": 2
+            }
+          ]
+        },
+        {
+          "id": "stay",
+          "text_key": "events.leave_home.choices.stay",
+          "outcome_key": "events.leave_home.outcomes.stay",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "family",
+              "delta": 5
+            },
+            {
+              "type": "stat",
+              "stat": "savings",
+              "delta": 2
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "personal"
+      ]
+    },
+    {
+      "id": "first_car",
+      "version": 1,
+      "category": "personal",
+      "priority": 10,
+      "weight": 1,
+      "max_occurrences": 1,
+      "conditions": [
+        {
+          "type": "age_between",
+          "min": 18,
+          "max": 25
+        },
+        {
+          "type": "stat",
+          "stat": "savings",
+          "op": "ge",
+          "value": 15
+        }
+      ],
+      "characters": {},
+      "title_key": "events.first_car.title",
+      "text_key": "events.first_car.text",
+      "choices": [
+        {
+          "id": "sensible",
+          "text_key": "events.first_car.choices.sensible",
+          "outcome_key": "events.first_car.outcomes.sensible",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "savings",
+              "delta": -9
+            },
+            {
+              "type": "stat",
+              "stat": "morale",
+              "delta": 3
+            }
+          ]
+        },
+        {
+          "id": "flashy",
+          "text_key": "events.first_car.choices.flashy",
+          "outcome_key": "events.first_car.outcomes.flashy",
+          "conditions": [
+            {
+              "type": "stat",
+              "stat": "savings",
+              "op": "ge",
+              "value": 45
+            }
+          ],
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "savings",
+              "delta": -40
+            },
+            {
+              "type": "stat",
+              "stat": "morale",
+              "delta": 6
+            },
+            {
+              "type": "stat",
+              "stat": "reputation_local",
+              "delta": 2
+            },
+            {
+              "type": "stat",
+              "stat": "family",
+              "delta": -2
+            }
+          ]
+        },
+        {
+          "id": "save",
+          "text_key": "events.first_car.choices.save",
+          "outcome_key": "events.first_car.outcomes.save",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "family",
+              "delta": 2
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "personal"
+      ]
+    }
+  ]
+}

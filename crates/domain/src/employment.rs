@@ -255,3 +255,127 @@ pub struct InternationalView {
     pub youth_totals: crate::player::SeasonStats,
     pub history: Vec<TournamentRecord>,
 }
+
+// ---------------------------------------------------------------------------
+// Rivalry, media, sponsors, personal life (lot 13)
+// ---------------------------------------------------------------------------
+
+/// A rival of the same generation who follows the character's career.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Rivalry {
+    pub rival: crate::ids::PlayerId,
+    pub since_season: u16,
+    /// Matches where both played against each other.
+    pub meetings: u16,
+    pub wins: u16,
+    pub draws: u16,
+    pub losses: u16,
+    pub my_goals: u16,
+    pub rival_goals: u16,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum Tone {
+    Positive,
+    Neutral,
+    Negative,
+}
+
+/// A press headline about the character, produced by a simulated event.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Headline {
+    pub season: u16,
+    pub week: u8,
+    pub key: String,
+    pub params: std::collections::BTreeMap<String, String>,
+    pub tone: Tone,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum SponsorClause {
+    /// Ends if the press turns against the player (3 negative headlines in a season).
+    Image,
+    /// Ends if the player plays less than 30 % of his team's matches.
+    Performance,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct SponsorDeal {
+    pub brand: String,
+    pub brand_name: String,
+    /// Fictional yearly amount, in euros.
+    pub yearly_amount: u32,
+    pub clause: SponsorClause,
+    pub start_season: u16,
+    pub end_season: u16,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct SponsorOffer {
+    pub id: u32,
+    pub deal: SponsorDeal,
+    pub status: OfferStatus,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum Lifestyle {
+    #[default]
+    Modest,
+    Comfortable,
+    Flashy,
+}
+
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Finances {
+    /// Fictional savings, in euros (may go negative). Sent as a JSON number.
+    #[ts(type = "number")]
+    pub savings: i64,
+    pub lifestyle: Lifestyle,
+    #[ts(type = "number")]
+    pub last_income: i64,
+    #[ts(type = "number")]
+    pub last_expenses: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct RivalView {
+    pub rivalry: Rivalry,
+    pub name: String,
+    pub age: u8,
+    pub club_name: String,
+    pub club_color: String,
+    pub overall: f32,
+    pub season_goals: u32,
+    pub season_appearances: u32,
+    pub season_rating: f32,
+    /// Character's feeling towards the rival (-100..100).
+    pub affinity: f32,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct LifeView {
+    pub rival: Option<RivalView>,
+    /// 0..100: how much the press follows the character.
+    pub media_attention: f32,
+    pub headlines: Vec<Headline>,
+    pub sponsors: Vec<SponsorDeal>,
+    pub sponsor_offers: Vec<SponsorOffer>,
+    pub finances: Finances,
+    /// Yearly cost of each lifestyle, in the order modest, comfortable, flashy.
+    pub lifestyle_costs: Vec<u32>,
+    /// Lifestyles the character can choose now.
+    pub lifestyle_allowed: Vec<Lifestyle>,
+}

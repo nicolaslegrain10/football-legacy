@@ -211,6 +211,25 @@ pub struct InternationalFile {
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct BrandDef {
+    pub id: String,
+    pub name: String,
+    pub sector: String,
+    /// Media attention (0..100) needed before the brand calls.
+    pub min_attention: f32,
+    /// Yearly amount at average attention, in euros.
+    pub base_yearly: u32,
+    pub clause: fl_domain::employment::SponsorClause,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct SponsorsFile {
+    pub version: u32,
+    pub max_active: u8,
+    pub brands: Vec<BrandDef>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct EventsFile {
     pub version: u32,
     pub events: Vec<EventDef>,
@@ -228,6 +247,7 @@ pub struct GameData {
     pub events: Vec<EventDef>,
     pub agents: Vec<AgentDef>,
     pub international: InternationalFile,
+    pub sponsors: SponsorsFile,
     /// Stable fingerprint of the data set; stored in saves.
     pub version: String,
 }
@@ -241,6 +261,7 @@ pub struct RawFiles<'a> {
     pub events: &'a [&'a str],
     pub agents: &'a [&'a str],
     pub international: &'a str,
+    pub sponsors: &'a str,
 }
 
 const EMBEDDED_EVENTS: &[&str] = &[
@@ -248,6 +269,7 @@ const EMBEDDED_EVENTS: &[&str] = &[
     include_str!("../../../game-data/events/youth_chains.json"),
     include_str!("../../../game-data/events/youth_life.json"),
     include_str!("../../../game-data/events/youth_contracts.json"),
+    include_str!("../../../game-data/events/youth_personal.json"),
 ];
 const EMBEDDED_AGENTS: &[&str] = &[include_str!("../../../game-data/agents/agents.json")];
 const EMBEDDED_NAMES: &[&str] = &[
@@ -282,6 +304,7 @@ impl GameData {
                 events: EMBEDDED_EVENTS,
                 agents: EMBEDDED_AGENTS,
                 international: include_str!("../../../game-data/international/nations.json"),
+                sponsors: include_str!("../../../game-data/sponsors/sponsors.json"),
             })
             .expect("embedded game data must be valid")
         })
@@ -326,6 +349,8 @@ impl GameData {
         }
         let international: InternationalFile =
             serde_json::from_str(raw.international).map_err(|e| format!("international: {e}"))?;
+        let sponsors: SponsorsFile =
+            serde_json::from_str(raw.sponsors).map_err(|e| format!("sponsors: {e}"))?;
         let mut fingerprint = Vec::new();
         for s in raw
             .clubs
@@ -340,7 +365,7 @@ impl GameData {
             .iter()
             .chain(raw.events.iter())
             .chain(raw.agents.iter())
-            .chain([&raw.international])
+            .chain([&raw.international, &raw.sponsors])
         {
             fingerprint.extend_from_slice(s.as_bytes());
         }
@@ -353,6 +378,7 @@ impl GameData {
             events,
             agents,
             international,
+            sponsors,
             version: format!("data-{:016x}", fnv1a(&fingerprint)),
         };
         let problems = data.validate();
@@ -499,6 +525,15 @@ impl GameData {
                 if !codes.contains(c) {
                     p.push(format!("tournament '{}': unknown nation '{c}'", t.id));
                 }
+            }
+        }
+        let mut brands = std::collections::BTreeSet::new();
+        for b in &self.sponsors.brands {
+            if !brands.insert(&b.id) {
+                p.push(format!("brand '{}' defined twice", b.id));
+            }
+            if !(0.0..=100.0).contains(&b.min_attention) {
+                p.push(format!("brand '{}': min_attention out of range", b.id));
             }
         }
         let mut agent_ids = std::collections::BTreeSet::new();

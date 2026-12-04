@@ -250,7 +250,8 @@ pub fn open_window(s: &mut GameState) -> bool {
     s.club_by_id_mut(team).squad.push(me);
     if first_cap {
         let name = s.club_by_id(team).name.clone();
-        journal(s, call_up_key(cat), &[("team", name)], 3);
+        journal(s, call_up_key(cat), &[("team", name.clone())], 3);
+        crate::life::headline(s, "media.call_up", &[("team", name)], Tone::Positive);
     }
     let (home, away) = if season.is_multiple_of(2) {
         (team, opp_team)
@@ -538,6 +539,9 @@ pub fn season_tournaments(s: &mut GameState) {
                 &[("goals", goals.to_string())],
                 if key == "won" { 3 } else { 2 },
             );
+            if key == "won" {
+                crate::life::headline(s, &format!("media.{}.won", t.id), &[], Tone::Positive);
+            }
         }
     }
 }

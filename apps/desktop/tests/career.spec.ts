@@ -166,6 +166,10 @@ test('fast-forward to the end of the season', async ({ page }) => {
   // The national team panel is shown (tournaments start with the U17 age group).
   await page.getByTestId('nav-player').click();
   await expect(page.getByTestId('national-team')).toContainText('France');
+  // Life page: the rival from the first season and his head-to-head record.
+  await page.getByTestId('nav-life').click();
+  await expect(page.getByTestId('rival')).toBeVisible();
+  await expect(page.getByTestId('head-to-head')).toContainText(/victoire/);
   await page.getByTestId('nav-league').click();
   await expect(page.locator('table.data').first()).toContainText('6');
 });

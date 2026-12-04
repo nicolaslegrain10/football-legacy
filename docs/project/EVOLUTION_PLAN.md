@@ -14,9 +14,9 @@ Document vivant, **mis à jour à la fin de chaque lot**. Il permet de reprendre
 ## État courant
 | Clé | Valeur |
 |---|---|
-| Branche de travail | `feat/international` (basée sur `feat/world` = PR #6) |
-| Dernier lot terminé | Lot 12 |
-| Lot en cours | Lot 13 (à détailler) |
+| Branche de travail | `feat/life` (basée sur `feat/international` = PR #7) |
+| Dernier lot terminé | Lot 13 |
+| Lot en cours | Lot 14 (à détailler) |
 | Dernière mise à jour | 2026-12-04 |
 
 ## Définition de terminé (chaque lot)
@@ -153,10 +153,18 @@ Hypothèse prise (à revoir au lot 10) : un joueur libéré reste une saison « 
 
 Limites connues : les sélections sont composées de joueurs générés et non des meilleurs joueurs du monde simulé de cette nationalité ; les noms des sélections sont en français dans les deux langues.
 
+### Lot 13 — Rival, médias, sponsors, vie personnelle (V0.6) · ✅
+- [x] Rival durable : choisi à la création (même génération, même moitié de terrain, autre club), il suit le personnage de championnat en championnat (rejoint un club de sa compétition) ; face-à-face (victoires, nuls, défaites, buts) tiré des matchs simulés ; 3 événements (comparaison dans la presse, après le duel, respect mutuel) avec un rôle narratif `rival`
+- [x] Médias : attention médiatique calculée (réputation, division, sélections, train de vie) ; gros titres issus des événements simulés (triplé, récital, doublé, contre-performance, banc, duel avec le rival, contrat, transfert, convocation, titre, montée, descente, sponsor) ; fil limité à 40 titres ; conférence de presse
+- [x] Sponsors fictifs (`game-data/sponsors/sponsors.json`) : offres au bilan selon l'attention, 2 au plus, montant selon l'attention, clause d'image (3 articles négatifs) ou sportive (30 % des matchs)
+- [x] Finances et vie personnelle : salaire net de la commission de l'agent, sponsors, train de vie (modeste, confortable, flamboyant) à partir de 18 ans avec effets sur le moral, la fatigue et l'attention ; retour au train de vie modeste en cas de dettes ; événements « quitter le nid » et « première voiture »
+- [x] Onglet « Vie » (rival, médias, sponsors, finances) et bandeau des offres de sponsors au bilan
+- [x] Correction : les centres de formation ne font plus d'offre aux joueurs de 18 ans et plus (test de non-régression)
+- [x] 9 tests Rust + 1 de non-régression, scénario E2E étendu ; section « rival, médias, argent » dans le `balance-report`
+
 ### Lots suivants (V0.3 et plus), à détailler au fur et à mesure
 | Lot | Contenu | Version |
 |---|---|---|
-| 13 | Rivalités persistantes, médias, sponsors, vie personnelle | V0.6 |
 | 14 | Vieillissement, reconversion de poste, retraite, biographie, Hall of Fame | V0.7 |
 | 15 | Équilibrage massif, son, animations, accessibilité complète | V0.8 |
 
@@ -182,3 +190,4 @@ Voir [OPEN_POINTS.md](OPEN_POINTS.md). Hypothèses prises par défaut en attenda
 | 2026-12-04 | 10 | Divisions seniors, montées et descentes, prêts, transferts | 652a24f |
 | 2026-12-04 | 11 | Pays étrangers, simulation à 3 niveaux, retraites et jeunes | f14d1df |
 | 2026-12-04 | 12 | Sélections nationales, fenêtre internationale, tournois | 4c11b7e |
+| 2026-12-04 | 13 | Rival, médias, sponsors, finances et vie personnelle | ee07d4b |

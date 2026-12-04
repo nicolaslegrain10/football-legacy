@@ -436,6 +436,11 @@ pub fn new_career(input: &NewCareerInput) -> Result<GameState, String> {
             international_totals: SeasonStats::default(),
             youth_international_totals: SeasonStats::default(),
             tournaments: vec![],
+            rivalry: None,
+            headlines: vec![],
+            sponsors: vec![],
+            sponsor_offers: vec![],
+            finances: Default::default(),
         },
         narrative: NarrativeState::default(),
         lineup: None,
@@ -456,6 +461,7 @@ pub fn new_career(input: &NewCareerInput) -> Result<GameState, String> {
         &[("club", club_name)],
         3,
     );
+    crate::life::choose_rival(&mut state);
     crate::narrative::trigger(&mut state, "first_day");
     Ok(state)
 }

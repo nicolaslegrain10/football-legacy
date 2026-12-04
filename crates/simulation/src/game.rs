@@ -92,6 +92,10 @@ impl Engine {
                 crate::employment::negotiate(s, *offer, terms)
             }
             Command::AnswerOffer { offer, accept } => crate::employment::answer(s, *offer, *accept),
+            Command::AnswerSponsor { offer, accept } => {
+                crate::life::answer_sponsor(s, *offer, *accept)
+            }
+            Command::SetLifestyle { lifestyle } => crate::life::set_lifestyle(s, *lifestyle),
             Command::StartNextSeason => career::start_next_season(s),
             Command::UpdateSettings { settings } => {
                 s.career.settings = settings.clone();
@@ -302,6 +306,7 @@ pub fn view(s: &GameState) -> GameView {
         settings: s.career.settings.clone(),
         contract: crate::employment::view(s),
         international: crate::international::view(s),
+        life: crate::life::view(s),
         match_team: s
             .session
             .as_ref()

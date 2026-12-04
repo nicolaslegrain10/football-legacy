@@ -319,10 +319,13 @@ fn outside_candidates(
     // Only a well-connected agent reaches clubs abroad.
     let abroad_reachable = agent_def(s).map(|a| a.network >= 60).unwrap_or(false);
     let home = pyramid::home_country(s);
+    let adult = s.protagonist().age >= 18;
     let mut v: Vec<Candidate> = s
         .clubs
         .iter()
         .filter(|c| c.id != s.club && makes_offers(s, c.id))
+        // Academies (youth leagues) do not sign adults.
+        .filter(|c| !adult || club_competition(s, c.id).map(|d| d.tier > 0) == Some(true))
         .filter(|c| abroad_reachable || club_country(s, c.id) == home)
         .filter_map(|c| {
             let def = club_def(&c.name)?;
@@ -686,7 +689,20 @@ fn sign(s: &mut GameState, id: u32) -> Result<(), String> {
         3,
     );
     if kind == OfferKind::Transfer {
-        journal(s, "journal.transfer_agreed", &[("club", club_name)], 3);
+        journal(
+            s,
+            "journal.transfer_agreed",
+            &[("club", club_name.clone())],
+            3,
+        );
+        crate::life::headline(s, "media.transfer", &[("club", club_name)], Tone::Positive);
+    } else if s.career.contract_history.is_empty() {
+        crate::life::headline(
+            s,
+            "media.first_contract",
+            &[("club", club_name)],
+            Tone::Positive,
+        );
     }
     Ok(())
 }
