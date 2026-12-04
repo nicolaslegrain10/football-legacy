@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "clubs": [
+    "clubs/regional_u14.json",
+    "clubs/academy_u16.json",
+    "clubs/senior.json",
+    "clubs/abroad.json"
+  ],
+  "competitions": [
+    "competitions/regional_u14.json",
+    "competitions/academy_u16.json",
+    "competitions/ligue_pro_1.json",
+    "competitions/ligue_pro_2.json",
+    "competitions/national.json",
+    "competitions/liga_costa_atlantica.json",
+    "competitions/ligue_deux_rives.json"
+  ],
+  "names": ["names/fra.json", "names/por.json", "names/bel.json"],
+  "balancing": "balancing/default.json",
+  "events": [
+    "events/youth_core.json",
+    "events/youth_chains.json",
+    "events/youth_life.json",
+    "events/youth_contracts.json",
+    "events/youth_personal.json",
+    "events/senior_life.json"
+  ],
+  "agents": ["agents/agents.json"],
+  "international": "international/nations.json",
+  "sponsors": "sponsors/sponsors.json",
+  "countries": "countries/countries.json"
+}
