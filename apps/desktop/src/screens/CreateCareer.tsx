@@ -149,11 +149,6 @@ export function CreateCareer({ onCancel, onCreated }: { onCancel: () => void; on
                 ))}
               </select>
             </label>
-            {f.position !== 'st' && (
-              <p className="faint" style={{ fontSize: 'var(--fs-xs)' }}>
-                {t('create.v01_note')}
-              </p>
-            )}
             <label className="field">
               {t('create.secondary')}
               <select

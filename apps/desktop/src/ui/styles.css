@@ -617,6 +617,13 @@ table.data tr.mine td {
   border-right: 0;
 }
 
+.pitch .box.left {
+  right: auto;
+  left: 0;
+  border-right: 2px solid var(--line-strong);
+  border-left: 0;
+}
+
 /* ---------- Title ---------- */
 .title-screen {
   min-height: 100%;

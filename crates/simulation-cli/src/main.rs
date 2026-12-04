@@ -495,6 +495,47 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
         "  timing: {:.1} ms per simulated season",
         dt.as_secs_f64() * 1000.0 / careers.max(1) as f64
     );
+    println!("\n## Other positions (character on autopilot, 1 season each)");
+    for pos in [Position::W, Position::Cm, Position::Cb, Position::Gk] {
+        let n = (careers / 2).max(20);
+        let mut rating = Acc::default();
+        let mut inter = Acc::default();
+        let mut apps = Acc::default();
+        let mut def_actions = Acc::default();
+        for i in 0..n {
+            let mut e = new_engine(seed.wrapping_mul(17).wrapping_add(i), pos);
+            play_season(&mut e, i as u64, 5000);
+            let s = e.state.as_ref().expect("state");
+            let st = &s.protagonist().season;
+            apps.add(st.appearances as f64);
+            if st.appearances > 0 {
+                rating.add(st.avg_rating() as f64);
+            }
+            def_actions.add((st.tackles + st.interceptions + st.saves) as f64);
+            if let Some(r) = &s.last_report {
+                if r.lines
+                    .iter()
+                    .any(|l| l.player == s.career.player && l.minutes >= 30)
+                {
+                    inter.add(r.interventions.len() as f64);
+                }
+            }
+        }
+        let label = format!("{pos:?}");
+        ok &= check(&format!("{label}: appearances / 6"), apps.mean(), 3.0, 6.0);
+        ok &= check(&format!("{label}: average rating"), rating.mean(), 6.0, 7.2);
+        ok &= check(
+            &format!("{label}: interventions (last match, >=30 min)"),
+            inter.mean(),
+            1.0,
+            6.5,
+        );
+        println!(
+            "  {label}: tackles+interceptions+saves per season {:.1}",
+            def_actions.mean()
+        );
+    }
+
     println!(
         "\nRESULT: {}",
         if ok {

@@ -13,6 +13,24 @@ pub enum Side {
     Away,
 }
 
+impl SituationKind {
+    /// Situations where the character defends (outfield or goalkeeper).
+    pub fn is_defensive(self) -> bool {
+        matches!(
+            self,
+            SituationKind::AttackerDribbling
+                | SituationKind::ThroughBallDefence
+                | SituationKind::AerialDuel
+                | SituationKind::ShotToBlock
+                | SituationKind::KeeperShot
+                | SituationKind::KeeperOneOnOne
+                | SituationKind::KeeperCross
+                | SituationKind::PenaltyAgainst
+                | SituationKind::KeeperDistribution
+        )
+    }
+}
+
 impl Side {
     pub fn other(self) -> Side {
         match self {
@@ -166,6 +184,24 @@ pub enum SituationKind {
     Penalty,
     /// Opponent building from the back near the character.
     PressingTrigger,
+    /// Opponent running at the character (outfield defender).
+    AttackerDribbling,
+    /// A through ball is played behind the defence.
+    ThroughBallDefence,
+    /// A cross into the character's box.
+    AerialDuel,
+    /// An opponent is about to shoot near the character.
+    ShotToBlock,
+    /// Goalkeeper: shot on goal.
+    KeeperShot,
+    /// Goalkeeper: attacker through on goal.
+    KeeperOneOnOne,
+    /// Goalkeeper: high cross into the box.
+    KeeperCross,
+    /// Goalkeeper: penalty against.
+    PenaltyAgainst,
+    /// Goalkeeper: ball in hands after a save.
+    KeeperDistribution,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -184,6 +220,23 @@ pub enum ActionKind {
     Press,
     HoldShape,
     PenaltyKick,
+    SlidingTackle,
+    StandingTackle,
+    Jockey,
+    Intercept,
+    TrackRunner,
+    ClearHeader,
+    BoxOut,
+    BlockShot,
+    CloseDown,
+    Dive,
+    StayCentral,
+    RushOut,
+    Claim,
+    Punch,
+    QuickThrow,
+    LongKick,
+    SlowDown,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -226,6 +279,11 @@ pub enum ContextTag {
     TeamWinning,
     WeakFoot,
     CrowdPressure,
+    AttackerFast,
+    CoverBehind,
+    NoCover,
+    CrowdedBox,
+    ShooterCloseRange,
 }
 
 /// What the frontend needs to stage a QTE. Difficulty and window are
@@ -317,6 +375,12 @@ pub enum OutcomeKind {
     PenaltyWon,
     BallWon,
     NoEffect,
+    Cleared,
+    FoulConceded,
+    ShotConceded,
+    GoalConceded,
+    KeeperSave,
+    PenaltyConceded,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]

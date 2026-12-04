@@ -32,6 +32,13 @@ pub fn qte_for(action: ActionKind) -> Option<QteKind> {
         Dribble => Some(QteKind::Sequence),
         ThroughBall => Some(QteKind::Power),
         KeepBall | SquarePass | HoldPosition | HoldShape => None,
+        SlidingTackle | Intercept | ClearHeader | BlockShot | RushOut | Claim | Punch => {
+            Some(QteKind::Timing)
+        }
+        StandingTackle => Some(QteKind::Sequence),
+        Dive => Some(QteKind::Direction),
+        QuickThrow | LongKick => Some(QteKind::Power),
+        Jockey | TrackRunner | BoxOut | CloseDown | StayCentral | SlowDown => None,
     }
 }
 
@@ -61,6 +68,19 @@ fn base_choices(s: SituationKind) -> &'static [(ActionKind, f32)] {
         }
         SituationKind::Penalty => &[(PenaltyKick, 1.0)],
         SituationKind::PressingTrigger => &[(Press, 0.55), (HoldShape, 0.5)],
+        SituationKind::AttackerDribbling => {
+            &[(StandingTackle, 0.55), (SlidingTackle, 0.4), (Jockey, 0.55)]
+        }
+        SituationKind::ThroughBallDefence => &[(Intercept, 0.55), (TrackRunner, 0.5)],
+        SituationKind::AerialDuel => &[(ClearHeader, 0.6), (BoxOut, 0.45)],
+        SituationKind::ShotToBlock => &[(BlockShot, 0.6), (CloseDown, 0.45)],
+        SituationKind::KeeperShot => &[(Dive, 0.7), (StayCentral, 0.4)],
+        SituationKind::KeeperOneOnOne => &[(RushOut, 0.6), (Dive, 0.45)],
+        SituationKind::KeeperCross => &[(Claim, 0.55), (Punch, 0.55)],
+        SituationKind::PenaltyAgainst => &[(Dive, 1.0)],
+        SituationKind::KeeperDistribution => {
+            &[(QuickThrow, 0.55), (LongKick, 0.5), (SlowDown, 0.5)]
+        }
     }
 }
 
@@ -136,6 +156,86 @@ fn fitness(action: ActionKind, base: f32, tags: &[ContextTag]) -> f32 {
             }
         }
         Header | HoldPosition | PenaltyKick => {}
+        SlidingTackle => {
+            if has(CoverBehind) {
+                f += 0.2;
+            }
+            if has(NoCover) {
+                f -= 0.25;
+            }
+        }
+        StandingTackle => {
+            if has(AttackerFast) {
+                f -= 0.15;
+            }
+        }
+        Jockey => {
+            if has(NoCover) {
+                f += 0.2;
+            }
+            if has(AttackerFast) {
+                f += 0.1;
+            }
+        }
+        Intercept => {
+            if has(AttackerFast) {
+                f += 0.15;
+            }
+            if has(CoverBehind) {
+                f += 0.1;
+            }
+        }
+        TrackRunner => {
+            if has(AttackerFast) {
+                f -= 0.15;
+            }
+        }
+        ClearHeader => {
+            if has(CrowdedBox) {
+                f += 0.15;
+            }
+        }
+        BoxOut => {
+            if has(CrowdedBox) {
+                f -= 0.1;
+            }
+        }
+        BlockShot => {
+            if has(ShooterCloseRange) {
+                f += 0.2;
+            }
+        }
+        CloseDown => {
+            if !has(ShooterCloseRange) {
+                f += 0.15;
+            }
+        }
+        Claim => {
+            if has(CrowdedBox) {
+                f -= 0.2;
+            }
+        }
+        Punch => {
+            if has(CrowdedBox) {
+                f += 0.2;
+            }
+        }
+        RushOut => {
+            if has(ShooterCloseRange) {
+                f += 0.15;
+            }
+        }
+        QuickThrow => {
+            if has(TeamLosing) {
+                f += 0.25;
+            }
+        }
+        SlowDown => {
+            if has(TeamWinning) && has(LateInGame) {
+                f += 0.3;
+            }
+        }
+        Dive | StayCentral | LongKick => {}
     }
     f.clamp(0.05, 1.0)
 }
@@ -207,6 +307,63 @@ pub fn action_skill(p: &Player, action: ActionKind, situation: SituationKind) ->
             p.attributes
                 .weighted(&[(Penalties, 0.5), (Composure, 0.3), (PressureHandling, 0.2)])
         }
+        SlidingTackle => {
+            p.attributes
+                .weighted(&[(Tackling, 0.5), (Acceleration, 0.2), (Anticipation, 0.3)])
+        }
+        StandingTackle => {
+            p.attributes
+                .weighted(&[(Tackling, 0.5), (Strength, 0.25), (Positioning, 0.25)])
+        }
+        Jockey => {
+            p.attributes
+                .weighted(&[(Positioning, 0.4), (Agility, 0.3), (Concentration, 0.3)])
+        }
+        Intercept => p.attributes.weighted(&[
+            (Interceptions, 0.5),
+            (Anticipation, 0.3),
+            (Acceleration, 0.2),
+        ]),
+        TrackRunner => p
+            .attributes
+            .weighted(&[(Speed, 0.4), (Positioning, 0.3), (Stamina, 0.3)]),
+        ClearHeader => {
+            p.attributes
+                .weighted(&[(Heading, 0.5), (Strength, 0.3), (Positioning, 0.2)])
+        }
+        BoxOut => p
+            .attributes
+            .weighted(&[(Strength, 0.5), (Positioning, 0.5)]),
+        BlockShot => {
+            p.attributes
+                .weighted(&[(Positioning, 0.4), (Reactions, 0.3), (Determination, 0.3)])
+        }
+        CloseDown => p.attributes.weighted(&[
+            (Acceleration, 0.4),
+            (Positioning, 0.3),
+            (Concentration, 0.3),
+        ]),
+        Dive => p
+            .attributes
+            .weighted(&[(GkReflexes, 0.5), (GkReading, 0.3), (GkPositioning, 0.2)]),
+        StayCentral => p
+            .attributes
+            .weighted(&[(GkPositioning, 0.6), (GkHandling, 0.4)]),
+        RushOut => p
+            .attributes
+            .weighted(&[(GkRushingOut, 0.5), (GkOneOnOne, 0.5)]),
+        Claim => p
+            .attributes
+            .weighted(&[(GkHandling, 0.5), (GkRushingOut, 0.3), (Strength, 0.2)]),
+        Punch => p
+            .attributes
+            .weighted(&[(GkRushingOut, 0.4), (Strength, 0.3), (GkReading, 0.3)]),
+        QuickThrow | LongKick => p
+            .attributes
+            .weighted(&[(GkDistribution, 0.6), (Vision, 0.4)]),
+        SlowDown => p
+            .attributes
+            .weighted(&[(Composure, 0.5), (GkDistribution, 0.5)]),
     }
 }
 
@@ -272,7 +429,36 @@ pub fn build(
                 tags.push(DefenderClosing);
             }
         }
-        SituationKind::Penalty | SituationKind::PressingTrigger => {}
+        SituationKind::AttackerDribbling | SituationKind::ThroughBallDefence => {
+            if r.chance(0.35) {
+                tags.push(AttackerFast);
+            }
+            if r.chance(0.4) {
+                tags.push(CoverBehind);
+            } else if r.chance(0.4) {
+                tags.push(NoCover);
+            }
+        }
+        SituationKind::AerialDuel | SituationKind::KeeperCross => {
+            if r.chance(0.5) {
+                tags.push(CrowdedBox);
+            }
+        }
+        SituationKind::ShotToBlock | SituationKind::KeeperShot => {
+            if r.chance(0.35) {
+                tags.push(ShooterCloseRange);
+            }
+        }
+        SituationKind::KeeperOneOnOne => {
+            tags.push(ShooterCloseRange);
+            if r.chance(0.4) {
+                tags.push(AttackerFast);
+            }
+        }
+        SituationKind::Penalty
+        | SituationKind::PressingTrigger
+        | SituationKind::PenaltyAgainst
+        | SituationKind::KeeperDistribution => {}
     }
     let foot_roll = s.rng.chance(0.2);
     let p = &players[&me];
@@ -297,7 +483,11 @@ pub fn build(
     } else if diff > 0 {
         tags.push(TeamWinning);
     }
-    if situation == SituationKind::Penalty || (tags.contains(&LateInGame) && diff.abs() <= 1) {
+    if matches!(
+        situation,
+        SituationKind::Penalty | SituationKind::PenaltyAgainst
+    ) || (tags.contains(&LateInGame) && diff.abs() <= 1)
+    {
         tags.push(CrowdPressure);
     }
 
@@ -325,6 +515,8 @@ pub fn build(
                         } else {
                             0.0
                         }
+                    } else if situation.is_defensive() {
+                        w_shooter(o.slot)
                     } else {
                         w_defender(o.slot)
                     },
@@ -354,7 +546,12 @@ pub fn build(
         .rng
         .weighted_index(&[0.1, 0.06, 0.1, 0.28, 0.18, 0.28])
         .unwrap_or(4) as u8;
-    let def_strength = s.unit(opp_side, players, Unit::Defense);
+    // Strength of the opposition facing the character in this action.
+    let def_strength = if situation.is_defensive() {
+        s.unit(opp_side, players, Unit::Attack)
+    } else {
+        s.unit(opp_side, players, Unit::Defense)
+    };
     let keeper_strength = s.sides[opp_side.idx()]
         .on_pitch
         .iter()
@@ -596,7 +793,9 @@ pub fn auto_resolve(s: &mut MatchSession, players: &Players) {
     });
     let skill = action_skill(&players[&me], action, p.view.situation);
     let q = auto_quality(s, skill);
-    let zone = if qte_for(action) == Some(QteKind::Direction) {
+    let zone = if action == ActionKind::Dive {
+        Some(s.rng.range_u32(0, 5) as u8)
+    } else if qte_for(action) == Some(QteKind::Direction) {
         // Pick a zone avoiding the most likely dive.
         Some(
             s.rng
@@ -639,6 +838,12 @@ fn resolve(s: &mut MatchSession, action: ActionKind, q: f32, zone: Option<u8>, p
     let mut xg_rec = 0.0;
     let mut assisted = None;
     let mut chain: Option<SituationKind> = None;
+
+    if is_defensive_action(action) {
+        let (o, x, c) = crate::defending::resolve(s, &p, action, q, zone, skill, idx, players);
+        finish_resolution(s, &p, action, q, fit, o, x, None, c, players);
+        return;
+    }
 
     let shot = |s: &mut MatchSession,
                 base_xg: f32,
@@ -918,24 +1123,70 @@ fn resolve(s: &mut MatchSession, action: ActionKind, q: f32, zone: Option<u8>, p
                 o.fatigue = (o.fatigue + 3.0).min(100.0);
             }
         }
+        _ => unreachable!("defensive actions are resolved by crate::defending"),
     }
+    finish_resolution(
+        s, &p, action, q, fit, outcome, xg_rec, assisted, chain, players,
+    );
+}
+
+#[allow(clippy::too_many_arguments)]
+fn finish_resolution(
+    s: &mut MatchSession,
+    p: &PendingIntervention,
+    action: ActionKind,
+    q: f32,
+    fit: f32,
+    outcome: OutcomeKind,
+    xg: f32,
+    assisted: Option<PlayerId>,
+    chain: Option<SituationKind>,
+    players: &Players,
+) {
     let result = InterventionResult {
         intervention: p.view.id,
-        minute,
+        minute: p.view.minute,
         situation: p.view.situation,
         action,
         execution: grade(q),
         quality: q,
         fitness: fit,
         outcome,
-        xg: xg_rec,
+        xg,
         assisted,
     };
     s.results.push(result.clone());
     s.last_result = Some(result);
     if let Some(next) = chain {
-        if s.can_intervene() || next == SituationKind::Penalty {
-            s.open_intervention(next, side, players, None, bal);
+        let forced = matches!(next, SituationKind::Penalty | SituationKind::PenaltyAgainst);
+        if s.can_intervene() || forced {
+            let bal = &GameData::embedded().balancing;
+            s.open_intervention(next, p.side, players, None, bal);
         }
     }
+}
+
+/// Actions resolved by `crate::defending`.
+pub fn is_defensive_action(action: ActionKind) -> bool {
+    use ActionKind::*;
+    matches!(
+        action,
+        SlidingTackle
+            | StandingTackle
+            | Jockey
+            | Intercept
+            | TrackRunner
+            | ClearHeader
+            | BoxOut
+            | BlockShot
+            | CloseDown
+            | Dive
+            | StayCentral
+            | RushOut
+            | Claim
+            | Punch
+            | QuickThrow
+            | LongKick
+            | SlowDown
+    )
 }

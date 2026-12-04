@@ -19,6 +19,15 @@ const SPOT: Record<SituationKind, [number, number]> = {
   cross_incoming: [91, 30],
   penalty: [89, 50],
   pressing_trigger: [30, 40],
+  attacker_dribbling: [26, 58],
+  through_ball_defence: [22, 40],
+  aerial_duel: [10, 46],
+  shot_to_block: [17, 52],
+  keeper_shot: [4, 50],
+  keeper_one_on_one: [9, 47],
+  keeper_cross: [6, 38],
+  penalty_against: [4, 50],
+  keeper_distribution: [5, 50],
 };
 
 function Scorebar({ view, m }: { view: GameView; m: MatchView }) {
@@ -144,7 +153,7 @@ function QteHost({
   return (
     <div className="stack" data-testid={`qte-${spec.kind}`}>
       <h3>{t(`action.${inter.chosen}`)}</h3>
-      <p>{t(`qte.${spec.kind}`)}</p>
+      <p>{t(inter.chosen === 'dive' ? 'qte.direction_dive' : `qte.${spec.kind}`)}</p>
       {spec.untimed && <p className="dim">{t('qte.untimed')}</p>}
       <div className="qte-host" ref={host} />
       <div>
@@ -184,7 +193,7 @@ function Situation({ inter, view }: { inter: Intervention; view: GameView }) {
       </span>
       <p className="situation">{t(`situation.${inter.situation}`)}</p>
       <div className="pitch" aria-hidden style={{ maxWidth: 420 }}>
-        <span className="box" />
+        <span className={`box ${x < 50 ? 'left' : ''}`} />
         <span
           style={{
             position: 'absolute',

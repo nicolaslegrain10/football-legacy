@@ -724,3 +724,102 @@ fn match_reactive_events_respect_their_conditions() {
     }
     assert!(seen > 0, "no match-reactive event observed");
 }
+
+fn engine_at(seed: u32, pos: Position) -> Engine {
+    let mut e = Engine::new();
+    e.apply(&Command::NewCareer {
+        input: default_input(seed, pos),
+    })
+    .unwrap();
+    e
+}
+
+#[test]
+fn defenders_and_keepers_get_coherent_interventions() {
+    for pos in [Position::Cb, Position::Fb, Position::Gk] {
+        let mut defensive_seen = 0;
+        let mut my_saves = 0;
+        for seed in 0..12u32 {
+            let mut e = engine_at(seed, pos);
+            for _ in 0..400 {
+                let v = e.view().unwrap();
+                let cmd = match v.phase {
+                    Phase::Week => match &v.pending_event {
+                        Some(ev) => Command::ResolveEvent {
+                            choice: ev.choices.iter().find(|c| c.available).unwrap().id.clone(),
+                        },
+                        None => Command::AdvanceWeek,
+                    },
+                    Phase::PreMatch => Command::StartMatch,
+                    Phase::Match => Command::MatchSimulateRest,
+                    Phase::PostMatch => {
+                        let r = v.last_report.unwrap();
+                        defensive_seen += r
+                            .interventions
+                            .iter()
+                            .filter(|i| i.situation.is_defensive())
+                            .count();
+                        my_saves += r
+                            .lines
+                            .iter()
+                            .filter(|l| l.player == v.protagonist.id)
+                            .map(|l| l.saves as u32)
+                            .sum::<u32>();
+                        // Stats coherence with the character involved.
+                        for (side, st, goals) in [
+                            (Side::Home, &r.home_stats, r.home_goals),
+                            (Side::Away, &r.away_stats, r.away_goals),
+                        ] {
+                            let ev_goals = r
+                                .events
+                                .iter()
+                                .filter(|e| {
+                                    e.side == side
+                                        && matches!(
+                                            e.kind,
+                                            MatchEventKind::Goal | MatchEventKind::PenaltyGoal
+                                        )
+                                })
+                                .count();
+                            assert_eq!(ev_goals, goals as usize);
+                            let line_goals: u32 = r
+                                .lines
+                                .iter()
+                                .filter(|l| l.side == Some(side))
+                                .map(|l| l.goals as u32)
+                                .sum();
+                            assert_eq!(line_goals, goals as u32);
+                            assert!(st.shots_on_target <= st.shots);
+                            assert!(st.duels_won <= st.duels);
+                        }
+                        Command::FinishMatch
+                    }
+                    _ => break,
+                };
+                e.apply(&cmd).unwrap();
+            }
+        }
+        assert!(
+            defensive_seen > 10,
+            "{pos:?}: only {defensive_seen} defensive interventions"
+        );
+        if pos == Position::Gk {
+            assert!(my_saves > 5, "keeper made {my_saves} saves");
+        }
+    }
+}
+
+#[test]
+fn a_benched_outfield_character_never_goes_in_goal() {
+    // Regression: keeper rotation once swapped a benched striker into goal.
+    for seed in 0..25u32 {
+        let mut e = engine(seed);
+        play_season(&mut e, seed as u64, 5000);
+        let s = e.state.as_ref().unwrap();
+        if let Some(r) = &s.last_report {
+            if let Some(l) = r.lines.iter().find(|l| l.player == s.career.player) {
+                assert_ne!(l.position, Some(Position::Gk));
+            }
+        }
+    }
+}

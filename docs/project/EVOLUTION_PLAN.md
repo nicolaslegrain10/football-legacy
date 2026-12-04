@@ -15,8 +15,8 @@ Document vivant, **mis à jour à la fin de chaque lot**. Il permet de reprendre
 | Clé | Valeur |
 |---|---|
 | Branche de travail | `feat/evolutions` (basée sur `chore/v0.1-validation`, PR #1) |
-| Dernier lot terminé | Lot 4 |
-| Lot en cours | Lot 5 |
+| Dernier lot terminé | Lot 5 |
+| Lot en cours | Lot 6 |
 | Dernière mise à jour | 2026-12-04 |
 
 ## Définition de terminé (chaque lot)
@@ -67,14 +67,16 @@ Limite connue : dans l'application Tauri, le téléchargement passe par le navig
 - [x] Nouvelle métrique dans balance-report : part maximale de carrières où apparaît un même événement ordinaire. Mesuré 0,40 (cible ≤ 0,6) ; 6,6 événements par saison
 - [x] Test `match_reactive_events_respect_their_conditions` (60 seeds)
 
-### Lot 5 — Postes défensifs et gardien (US-013) · 🔧
-- [ ] Situations défensives : interception, tacle, duel aérien, contre d'une frappe, couverture
-- [ ] Situations de gardien : arrêt réflexe, un contre un, sortie aérienne, arrêt de penalty, relance
-- [ ] Attribution des stats défensives depuis ces interventions
-- [ ] Objectifs du coach adaptés au poste (clean sheets, duels…)
-- [ ] balance-report par poste (attaquant, milieu, défenseur, gardien)
+### Lot 5 — Postes défensifs et gardien (US-013) · ✅
+- [x] Situations défensives (module `defending.rs`) : attaquant qui fonce sur toi, passe en profondeur, duel aérien, frappe à contrer. Actions : tacle glissé ou debout, temporiser, couper, suivre, dégager, marquer, contrer, fermer l'angle
+- [x] Situations de gardien : frappe (plongeon guidé par la lecture de la zone visée), un contre un, centre (capter ou boxer), penalty contre, relance après un arrêt (rapide, longue, calmer)
+- [x] Stats issues des événements : tacles, interceptions, duels, arrêts, fautes et cartons, penalties concédés. Nouvelles stats de saison : clean sheets, tacles, interceptions, arrêts (rétrocompatibles)
+- [x] Objectifs par poste : clean sheets (gardien, défenseur central), actions défensives (latéral, milieux)
+- [x] Rotation des gardiens à la mi-temps chez les jeunes, selon la confiance du coach envers les jeunes
+- [x] balance-report par poste (ailier, milieu, défenseur central, gardien) : apparitions 4,6 à 5,9 sur 6, notes de 6,1 à 6,5, de 2,5 à 5,9 interventions par match. ALL WITHIN TARGETS
+- [x] Tests : `defenders_and_keepers_get_coherent_interventions`, `a_benched_outfield_character_never_goes_in_goal` (non-régression d'un bug trouvé par le rapport d'équilibrage) ; E2E carrière de gardien
 
-### Lot 6 — Carrière junior : détection et centre de formation (US-017, V0.2) · ⏳
+### Lot 6 — Carrière junior : détection et centre de formation (US-017, V0.2) · 🔧
 - [ ] Catégories d'âge U14 → U15 → U16 (nom de compétition selon l'âge)
 - [ ] Essai en centre de formation (journée d'essai jouée : mini-match + évaluation)
 - [ ] Admission ou refus ; nouveau club (centre) avec sa propre ligue U16-U17
@@ -104,7 +106,7 @@ Limite connue : dans l'application Tauri, le téléchargement passe par le navig
 ## Décisions en attente (bloquantes pour certains lots)
 Voir [OPEN_POINTS.md](OPEN_POINTS.md). Hypothèses prises par défaut en attendant :
 - A1 (club de départ) : inchangé. Le personnage commence au club le plus modeste.
-- A3 (postes) : le lot 5 traite tous les postes, défense et gardien compris.
+- A3 (postes) : tous les postes sont jouables depuis le lot 5.
 
 ## Journal
 | Date | Lot | Résumé | Commit |
@@ -113,4 +115,5 @@ Voir [OPEN_POINTS.md](OPEN_POINTS.md). Hypothèses prises par défaut en attenda
 | 2026-12-04 | 1 | Concurrence pour la titularisation, panneau de statut | ee82f34 |
 | 2026-12-04 | 2 | Avance rapide (prochain match, événement, fin de saison) | f74082c |
 | 2026-12-04 | 3 | Formats localisés, export/import/secours, remappage | 7afa5bf |
-| 2026-12-04 | 4 | 18 événements, 2 chaînes, événements liés au match, métrique de répétitivité | (ce commit) |
+| 2026-12-04 | 4 | 18 événements, 2 chaînes, événements liés au match, métrique de répétitivité | 90a51da |
+| 2026-12-04 | 5 | Défenseurs et gardiens jouables, stats et objectifs par poste | (ce commit) |

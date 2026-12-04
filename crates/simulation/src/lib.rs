@@ -8,6 +8,7 @@ pub mod autoplay;
 pub mod calendar;
 pub mod career;
 pub mod data;
+pub mod defending;
 pub mod game;
 pub mod intervention;
 pub mod match_engine;

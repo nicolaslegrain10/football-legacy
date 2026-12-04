@@ -177,3 +177,31 @@ test('controls can be remapped and are kept', async ({ page }) => {
   await page.getByRole('button', { name: 'Paramètres' }).click();
   await expect(page.getByText('KeyX')).toBeVisible();
 });
+
+test('a goalkeeper career gets goalkeeper interventions', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('new-career').click();
+  await page.getByTestId('first-name').fill('Yanis');
+  await page.getByTestId('last-name').fill('Robin');
+  await page.locator('select').nth(1).selectOption('gk');
+  await page.getByTestId('seed').fill('8');
+  await click(page, 'start-career');
+  let keeperActions = 0;
+  for (let i = 0; i < 80 && keeperActions === 0; i++) {
+    await resolveEvents(page);
+    if (await page.getByTestId('advance-week').isVisible()) await click(page, 'advance-week');
+    else if (await page.getByTestId('kickoff').isVisible()) await click(page, 'kickoff');
+    else if (await page.getByTestId('intervention').isVisible()) {
+      const ids = await page
+        .locator('[data-testid^="action-"]')
+        .evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
+      if (ids.some((x) => /dive|rush_out|claim|punch|quick_throw/.test(x ?? ''))) keeperActions++;
+      await page.getByTestId('simulate-rest').click();
+      await idle(page);
+    } else if (await page.getByTestId('result-continue').isVisible()) await click(page, 'result-continue');
+    else if (await page.getByTestId('see-report').isVisible()) await click(page, 'see-report');
+    else if (await page.getByTestId('finish-match').isVisible()) await click(page, 'finish-match');
+    else if (await page.getByTestId('next-season').isVisible()) break;
+  }
+  expect(keeperActions).toBeGreaterThan(0);
+});

@@ -201,6 +201,17 @@ pub fn apply_report(s: &mut GameState, r: &MatchReport, involves_me: bool) {
         st.rating_sum += l.rating;
         st.yellow_cards += l.yellow_cards as u32;
         st.red_cards += l.red_cards as u32;
+        st.tackles += l.tackles as u32;
+        st.interceptions += l.interceptions as u32;
+        st.saves += l.saves as u32;
+        let conceded = match l.side {
+            Some(Side::Home) => r.away_goals,
+            Some(Side::Away) => r.home_goals,
+            None => 1,
+        };
+        if conceded == 0 && l.minutes as u32 * 2 >= total as u32 {
+            st.clean_sheets += 1;
+        }
         if r.man_of_the_match == Some(l.player) {
             st.motm += 1;
         }
@@ -299,6 +310,12 @@ pub fn apply_report(s: &mut GameState, r: &MatchReport, involves_me: bool) {
         t.xa += l.xa;
         t.key_passes += l.key_passes as u32;
         t.rating_sum += l.rating;
+        t.tackles += l.tackles as u32;
+        t.interceptions += l.interceptions as u32;
+        t.saves += l.saves as u32;
+        if ga == 0 && l.minutes as u32 * 2 >= total as u32 {
+            t.clean_sheets += 1;
+        }
         if r.man_of_the_match == Some(me) {
             t.motm += 1;
         }
@@ -539,6 +556,21 @@ pub fn objectives(s: &GameState) -> Vec<Objective> {
             progress: p.season.goals as f32,
             done: false,
         });
+    }
+    match p.position {
+        Position::Gk | Position::Cb => v.push(Objective {
+            key: "objective.clean_sheets".into(),
+            target: 2.0,
+            progress: p.season.clean_sheets as f32,
+            done: false,
+        }),
+        Position::Fb | Position::Dm | Position::Cm => v.push(Objective {
+            key: "objective.defensive_actions".into(),
+            target: 8.0,
+            progress: (p.season.tackles + p.season.interceptions) as f32,
+            done: false,
+        }),
+        _ => {}
     }
     v.push(Objective {
         key: "objective.avg_rating".into(),
