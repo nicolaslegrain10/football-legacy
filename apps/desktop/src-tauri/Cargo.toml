@@ -5,6 +5,16 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 
+# Built as a library for Android/iOS (cdylib/staticlib) and linked by the
+# desktop binary (rlib). The binary keeps the `fl-desktop` name.
+[lib]
+name = "fl_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[[bin]]
+name = "fl-desktop"
+path = "src/main.rs"
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
