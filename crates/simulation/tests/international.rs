@@ -182,7 +182,6 @@ fn youth_national_teams_leave_the_world_once_the_character_is_a_senior() {
         .map(|t| t.club)
         .collect();
     assert_eq!(youth.len(), 8);
-    let players_before = s.players.len();
     e.state.as_mut().unwrap().offers.clear();
     e.apply(&Command::StartNextSeason).unwrap();
     let s = e.state.as_ref().unwrap();
@@ -192,6 +191,8 @@ fn youth_national_teams_leave_the_world_once_the_character_is_a_senior() {
         .iter()
         .all(|t| t.category == NationalCategory::Senior));
     assert!(youth.iter().all(|id| s.clubs.iter().all(|c| c.id != *id)));
-    assert!(s.players.values().all(|p| p.club.is_none_or(|c| s.clubs.iter().any(|x| x.id == c))));
-    let _ = players_before;
+    assert!(s
+        .players
+        .values()
+        .all(|p| p.club.is_none_or(|c| s.clubs.iter().any(|x| x.id == c))));
 }
