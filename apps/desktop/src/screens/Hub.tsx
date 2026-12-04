@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import type {
   AdvanceTarget,
   ExtraActivity,
@@ -7,6 +8,7 @@ import type {
   WeekPlan,
 } from '@fl/game-contracts';
 import { useGame } from '../engine/store';
+import { sound } from '../audio/sound';
 import { useI18n } from '../i18n';
 import { ChoiceGroup, clubById, Crest, Meter, Modal, signed } from '../ui/components';
 import { Illustration } from '../ui/Illustration';
@@ -19,6 +21,10 @@ export function EventDialog({ view }: { view: GameView }) {
   const { t } = useI18n();
   const { send, busy } = useGame();
   const ev = view.pending_event;
+  const id = ev?.id;
+  useEffect(() => {
+    if (id) sound.play('event');
+  }, [id]);
   if (!ev) return null;
   return (
     <Modal labelledBy="event-title">

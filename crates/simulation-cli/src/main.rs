@@ -537,7 +537,9 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
         );
     }
 
-    println!("\n## Youth pathway (striker, 4 seasons, autopilot with random choices)");
+    println!(
+        "\n## Youth pathway (striker, 4 seasons + start of the 5th, autopilot with random choices)"
+    );
     {
         let n = careers.max(50);
         let (mut interest, mut trial, mut admitted, mut joined) = (0u32, 0u32, 0u32, 0u32);
@@ -549,6 +551,9 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
                     let _ = e.apply(&Command::StartNextSeason);
                 }
             }
+            // Invitations stop at 16: a player admitted during his fourth
+            // season joins when the fifth one starts, which is counted too.
+            let _ = e.apply(&Command::StartNextSeason);
             let s = e.state.as_ref().expect("state");
             let j = |k: &str| s.career.journal.iter().any(|x| x.key == k);
             interest += s
@@ -956,6 +961,58 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
             0.2,
             0.9,
         );
+    }
+
+    println!("\n## Legacy by position (whole careers, autopilot)");
+    {
+        let n = (careers / 50).max(4);
+        let mut by_pos: Vec<(Position, f64)> = Vec::new();
+        for pos in [Position::St, Position::Cm, Position::Cb, Position::Gk] {
+            let mut legacy = Acc::default();
+            for i in 0..n {
+                let mut e = new_engine(seed.wrapping_mul(47).wrapping_add(i), pos);
+                for season in 0..30u64 {
+                    play_season(&mut e, i as u64 * 10 + season, 5000);
+                    let v = e.view().expect("view");
+                    if let Some(o) = v
+                        .contract
+                        .offers
+                        .iter()
+                        .find(|o| o.status == fl_domain::employment::OfferStatus::Open)
+                    {
+                        let _ = e.apply(&Command::AnswerOffer {
+                            offer: o.id,
+                            accept: true,
+                        });
+                    }
+                    let v = e.view().expect("view");
+                    let age = v.protagonist.age;
+                    if v.retirement.can_retire
+                        && (age >= 35
+                            || v.retirement.forced
+                            || (age >= 33 && v.contract.current.is_none()))
+                    {
+                        let _ = e.apply(&Command::Retire);
+                        break;
+                    }
+                    let _ = e.apply(&Command::StartNextSeason);
+                }
+                legacy.add(
+                    fl_simulation::legacy::legacy_score(e.state.as_ref().expect("state")) as f64,
+                );
+            }
+            println!("  {pos:?}: legacy {:.0}", legacy.mean());
+            by_pos.push((pos, legacy.mean()));
+        }
+        let striker = by_pos[0].1.max(1.0);
+        for (pos, l) in &by_pos[1..] {
+            ok &= check(
+                &format!("{pos:?} legacy / striker legacy"),
+                l / striker,
+                0.6,
+                1.5,
+            );
+        }
     }
 
     println!("\n## World renewal (12 seasons, autopilot)");

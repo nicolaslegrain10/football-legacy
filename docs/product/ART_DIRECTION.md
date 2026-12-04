@@ -36,3 +36,8 @@ Des scènes originales dans l'esprit des mangas de football, dessinées en SVG p
 
 Usage : écran titre, événements (bandeau « regard »), avant-match (face-à-face), situations de match (selon la situation), résultat d'action (but, arrêt, ballon récupéré…), bilan de saison.
 Aucun personnage, logo ni motif emprunté à une œuvre existante. Les animations sont décoratives et non bloquantes, et elles s'arrêtent si les animations sont réduites. Galerie de développement : `pnpm dev`, puis ouvrir `/?gallery`.
+
+## Son, mouvement et accessibilité (lot 15)
+- Sons générés par Web Audio : sifflet, clameur du public (bruit filtré), arpèges courts pour les réussites, fanfare des titres. Volume par défaut 60 %, coupure en un clic.
+- Mouvement : une seule réaction courte par changement (page, score, action du fil) ; rien ne bloque la lecture ; tout s'arrête avec « Réduire les animations ».
+- Lisibilité : texte discret à 4,5:1 minimum ; le texte posé sur la couleur d'un club passe en noir ou blanc si la couleur secondaire n'est pas assez contrastée ; thème à contraste élevé ; texte jusqu'à 130 %.

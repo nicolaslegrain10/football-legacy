@@ -14,9 +14,9 @@ Document vivant, **mis à jour à la fin de chaque lot**. Il permet de reprendre
 ## État courant
 | Clé | Valeur |
 |---|---|
-| Branche de travail | `feat/legacy` (basée sur `feat/life` = PR #8) |
-| Dernier lot terminé | Lot 14 |
-| Lot en cours | Lot 15 (à détailler) |
+| Branche de travail | `feat/polish` (basée sur `feat/legacy` = PR #9) |
+| Dernier lot terminé | Lot 15 |
+| Lot en cours | Aucun : plan terminé, en attente de décisions (licence, distribution) |
 | Dernière mise à jour | 2026-12-04 |
 
 ## Définition de terminé (chaque lot)
@@ -171,10 +171,16 @@ Limites connues : les sélections sont composées de joueurs générés et non d
 - [x] Paramètres de traduction imbriqués (`*_key`) pour les noms de compétitions et de postes dans les textes
 - [x] 6 tests Rust de simulation (dont 1 de non-régression), 2 tests de persistance, 1 test d'API, 1 test i18n, 1 scénario E2E et un scénario étendu ; section « carrières complètes » dans le `balance-report`
 
-### Lots suivants (V0.3 et plus), à détailler au fur et à mesure
-| Lot | Contenu | Version |
-|---|---|---|
-| 15 | Équilibrage massif, son, animations, accessibilité complète | V0.8 |
+### Lot 15 — Équilibrage global, son, animations, accessibilité (V0.8) · ✅
+- [x] Accessibilité : audit automatique axe-core (WCAG 2.1 A et AA) sur l'écran titre, la création, l'événement, tous les onglets, l'avant-match et le match, en contraste normal et élevé : aucune violation. Corrections : contrastes (texte discret, texte sur les couleurs de club calculé pour atteindre 4,5:1), zones défilantes accessibles au clavier, lien d'évitement, score annoncé aux lecteurs d'écran, zones de montée et descente signalées par une forme et un texte en plus de la couleur
+- [x] Options d'affichage : taille du texte (100, 115, 130 %), contraste élevé
+- [x] Son : effets générés par Web Audio (aucun fichier audio, donc aucune licence) — sifflets, but pour ou contre, réussite ou échec d'un QTE, événement, fanfare de titre et de fin de carrière ; volume, coupure et test dans les paramètres ; les sons ne font que suivre ce que la vue affiche
+- [x] Animations courtes et non bloquantes : apparition des pages, score qui ressort quand il change, nouvelle action dans le fil du match ; toutes coupées par « Réduire les animations » ou la préférence système
+- [x] Équilibrage : rapport complet vérifié sur trois graines (42, 7, 99), tout dans les cibles. Seuil d'admission en centre 53 → 54 (taux d'admission recentré autour de 0,70) ; l'arrivée en centre comptée au début de la 5ᵉ saison, puisque les invitations s'arrêtent à 16 ans ; héritage des gardiens rééquilibré (arrêts 0,2 → 0,5, clean sheets 0,8 → 1,5) et nouvelle section « héritage par poste »
+- [x] Tests : 2 scénarios E2E d'accessibilité, tests Vitest des couleurs lisibles et des signaux sonores
+
+### Après le plan
+Les 15 lots du plan sont livrés. Les prochaines étapes (bêta, publication, licence) demandent une décision : voir [OPEN_POINTS.md](OPEN_POINTS.md) (A4 licence, A5 distribution).
 
 ## Décisions en attente (bloquantes pour certains lots)
 Voir [OPEN_POINTS.md](OPEN_POINTS.md). Hypothèses prises par défaut en attendant :
@@ -200,3 +206,4 @@ Voir [OPEN_POINTS.md](OPEN_POINTS.md). Hypothèses prises par défaut en attenda
 | 2026-12-04 | 12 | Sélections nationales, fenêtre internationale, tournois | 4c11b7e |
 | 2026-12-04 | 13 | Rival, médias, sponsors, finances et vie personnelle | ee07d4b |
 | 2026-12-04 | 14 | Vieillissement, changement de poste, retraite, biographie, Hall of Fame | add5b1d |
+| 2026-12-04 | 15 | Accessibilité vérifiée (axe), son procédural, animations, équilibrage sur trois graines | 2631c14 |

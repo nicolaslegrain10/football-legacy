@@ -4,6 +4,8 @@ import type { GameView } from '@fl/game-contracts';
 import { GameProvider, useGame } from './engine/store';
 import { I18nProvider, useI18n, type Lang } from './i18n';
 import { Toasts } from './ui/components';
+import { readableInk } from './ui/color';
+import { sound } from './audio/sound';
 import { Title } from './screens/Title';
 import { CreateCareer } from './screens/CreateCareer';
 import { Hub } from './screens/Hub';
@@ -33,13 +35,25 @@ function loadPrefs(): UiPrefs {
         lang: 'fr',
         reducedMotion: false,
         keymap: DEFAULT_KEYMAP,
+        volume: 0.6,
+        muted: false,
+        textScale: 1,
+        highContrast: false,
         ...(JSON.parse(raw) as Partial<UiPrefs>),
       };
   } catch {
     /* storage unavailable: defaults */
   }
   const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  return { lang: 'fr', reducedMotion: reduced, keymap: DEFAULT_KEYMAP };
+  return {
+    lang: 'fr',
+    reducedMotion: reduced,
+    keymap: DEFAULT_KEYMAP,
+    volume: 0.6,
+    muted: false,
+    textScale: 1,
+    highContrast: false,
+  };
 }
 
 function Shell({
@@ -67,6 +81,7 @@ function Shell({
     const r = document.documentElement.style;
     r.setProperty('--club', view.club.primary_color);
     r.setProperty('--club-2', view.club.secondary_color);
+    r.setProperty('--club-ink', readableInk(view.club.primary_color, view.club.secondary_color));
   }, [view.club.primary_color, view.club.secondary_color]);
 
   // Full-screen match flow and end of career.
@@ -121,6 +136,9 @@ function Shell({
   }
   return (
     <div className="shell">
+      <a className="skip-link" href="#main">
+        {t('a11y.skip_to_content')}
+      </a>
       <aside className="rail">
         <div className="shirt" aria-label={`${me.first_name} ${me.last_name}, ${me.shirt_number}`}>
           <div className="name">{me.last_name}</div>
@@ -145,7 +163,12 @@ function Shell({
           {t('common.season_week', { season: view.date.season, week: view.date.week })}
         </div>
       </aside>
-      <main className="content">{page}</main>
+      {/* Scrollable region: focusable so keyboard users can scroll it. */}
+      <main className="content" id="main" tabIndex={0} aria-label={t(`nav.${tab}`)}>
+        <div className="page-in" key={tab}>
+          {page}
+        </div>
+      </main>
     </div>
   );
 }
@@ -208,8 +231,12 @@ export function App() {
     }
   };
   useEffect(() => {
-    document.documentElement.lang = prefs.lang;
-    document.documentElement.classList.toggle('reduced-motion', prefs.reducedMotion);
+    const root = document.documentElement;
+    root.lang = prefs.lang;
+    root.classList.toggle('reduced-motion', prefs.reducedMotion);
+    root.classList.toggle('high-contrast', prefs.highContrast);
+    root.style.fontSize = `${Math.round(16 * prefs.textScale)}px`;
+    sound.configure({ volume: prefs.volume, muted: prefs.muted });
   }, [prefs]);
   return (
     <I18nProvider lang={prefs.lang as Lang}>

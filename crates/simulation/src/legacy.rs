@@ -207,8 +207,8 @@ pub fn legacy_score(s: &GameState) -> f32 {
         .map(|r| r.stats.avg_rating())
         .fold(0.0f32, f32::max);
     let defensive = (t.tackles + t.interceptions) as f32 * 0.15
-        + t.saves as f32 * 0.2
-        + t.clean_sheets as f32 * 0.8;
+        + t.saves as f32 * 0.5
+        + t.clean_sheets as f32 * 1.5;
     let score = t.goals as f32
         + t.assists as f32 * 0.6
         + t.appearances as f32 * 0.15

@@ -17,7 +17,7 @@
   --line-strong: rgba(241, 239, 230, 0.32);
   --chalk: #f1efe6;
   --chalk-dim: #b4c3ba;
-  --chalk-faint: #7f978a;
+  --chalk-faint: #9ab0a4;
   --flood: #ffd27a;
   --flood-ink: #2a1e05;
   --win: #9fe2a8;
@@ -220,7 +220,7 @@ select:focus-visible {
   position: relative;
   padding: 22px 20px 18px;
   background: var(--club);
-  color: var(--club-2);
+  color: var(--club-ink, var(--club-2));
   overflow: hidden;
 }
 .shirt .name {
@@ -234,7 +234,6 @@ select:focus-visible {
 }
 .shirt .meta {
   font-size: var(--fs-xs);
-  opacity: 0.85;
   margin-top: 8px;
 }
 .rail nav {
@@ -855,6 +854,38 @@ table.data tr.mine td {
   }
 }
 
+/* ---------- Motion (lot 15): one short cue per change, never blocking ---------- */
+.page-in {
+  animation: page-in 160ms ease-out;
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.scorebar .score {
+  animation: score-pop 420ms ease-out;
+}
+@keyframes score-pop {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.18);
+    color: var(--flood);
+  }
+}
+.feed li:first-child {
+  animation: feed-in 260ms ease-out;
+}
+@keyframes feed-in {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
@@ -1023,4 +1054,65 @@ details.panel[open] > summary {
 .chapter h4 {
   font: 700 var(--fs-l) / 1.2 var(--font-display);
   margin: 8px 0 4px;
+}
+
+/* ---------- Accessibility (lot 15) ---------- */
+.skip-link {
+  position: absolute;
+  left: 12px;
+  top: -60px;
+  z-index: 100;
+  background: var(--flood);
+  color: var(--flood-ink);
+  padding: 10px 16px;
+  border-radius: var(--r-s);
+  font-weight: 700;
+}
+.skip-link:focus {
+  top: 12px;
+}
+main.content:focus-visible,
+.feed:focus-visible {
+  outline: 2px solid var(--flood);
+  outline-offset: -2px;
+}
+
+/* ---------- High contrast (lot 15) ---------- */
+.high-contrast {
+  --night: #000000;
+  --turf: #0a1712;
+  --turf-2: #13281f;
+  --turf-3: #1d3a2e;
+  --line: rgba(255, 255, 255, 0.45);
+  --line-strong: rgba(255, 255, 255, 0.8);
+  --chalk: #ffffff;
+  --chalk-dim: #e8efeb;
+  --chalk-faint: #d3ddd8;
+  --flood: #ffe08a;
+}
+.high-contrast .btn,
+.high-contrast .panel {
+  border-width: 2px;
+}
+.high-contrast :focus-visible {
+  outline: 3px solid var(--flood) !important;
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.zone-mark {
+  font-size: var(--fs-xs);
+}
+tr.zone-up .zone-mark {
+  color: var(--win);
+}
+tr.zone-down .zone-mark {
+  color: var(--loss);
 }
