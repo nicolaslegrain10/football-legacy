@@ -95,9 +95,10 @@ Limite connue : dans l'application Tauri, le téléchargement passe par le navig
 - [x] Test `weekly_progress_is_recorded_for_charts`
 
 ### Lot 8 — Qualité continue · 🔧
-- [ ] Smoke test natif dans la CI Linux (US-020)
-- [ ] Couverture Rust mesurée (`cargo llvm-cov`) avec un seuil sur les modules métier
-- [ ] Montée de version des actions GitHub (avertissement Node 20)
+- [x] Smoke test natif dans la CI Linux (`native-smoke` : binaire Tauri sous Xvfb, capture d'écran en artefact). Script `tools/smoke-native.sh` corrigé (plus de fonction exportée)
+- [x] Couverture Rust mesurée en CI (`cargo llvm-cov`) : 92,9 % des lignes, 93,6 % des fonctions ; seuil bloquant à 85 %
+- [x] Actions GitHub `checkout` et `setup-node` passées en v5 (Node 24)
+- [ ] Reporté : dialogue « Enregistrer sous » natif dans Tauri pour l'export (plugin `dialog`) → lot 9
 
 ### Lots suivants (V0.3 et plus), à détailler au fur et à mesure
 | Lot | Contenu | Version |

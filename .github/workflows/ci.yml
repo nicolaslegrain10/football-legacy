@@ -59,9 +59,8 @@ jobs:
         with: { name: playwright-results, path: apps/desktop/test-results }
 
   coverage:
-    # Informational for now: the threshold becomes blocking once a baseline is recorded.
+    # Baseline 2026-12-04: 92.9 % of lines. Gate: 85 % (docs/quality/TEST_STRATEGY.md).
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
@@ -74,9 +73,12 @@ jobs:
   native-smoke:
     needs: [rust, frontend]
     runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    env:
+      DEBIAN_FRONTEND: noninteractive
     steps:
       - uses: actions/checkout@v5
-      - run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev xvfb imagemagick
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev xvfb imagemagick
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - uses: pnpm/action-setup@v4
