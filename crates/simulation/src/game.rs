@@ -42,6 +42,7 @@ impl Engine {
             Command::ListSaves
             | Command::ListHallOfFame
             | Command::Save { .. }
+            | Command::Suspend
             | Command::Load { .. }
             | Command::DeleteSave { .. } => {
                 return Err(err(
