@@ -206,4 +206,4 @@ Voir [OPEN_POINTS.md](OPEN_POINTS.md). Hypothèses prises par défaut en attenda
 | 2026-12-04 | 12 | Sélections nationales, fenêtre internationale, tournois | 4c11b7e |
 | 2026-12-04 | 13 | Rival, médias, sponsors, finances et vie personnelle | ee07d4b |
 | 2026-12-04 | 14 | Vieillissement, changement de poste, retraite, biographie, Hall of Fame | add5b1d |
-| 2026-12-04 | 15 | Accessibilité vérifiée (axe), son procédural, animations, équilibrage sur trois graines | (ce commit) |
+| 2026-12-04 | 15 | Accessibilité vérifiée (axe), son procédural, animations, équilibrage sur trois graines | 2631c14 |
