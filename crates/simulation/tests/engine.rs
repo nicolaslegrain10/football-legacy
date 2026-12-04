@@ -499,16 +499,50 @@ fn ratings_are_clamped() {
 
 #[test]
 fn a_substitute_can_finish_without_intervening() {
-    // Over many seeds, the character sometimes plays few or no minutes: the
-    // engine never forces involvement.
+    // Over many seeds, the character sometimes plays few or no minutes. Since
+    // FOO-5 the engine plans about one QTE per 9 minutes on the pitch, so a
+    // match without intervention means the character stayed on the bench or
+    // came on for the last few minutes: involvement is never forced on him.
+    let e = engine(7);
+    let mut s = e.state.unwrap();
+    let me = s.career.player;
+    {
+        let p = s.players.get_mut(&me).unwrap();
+        p.state.form = 5.0;
+        p.state.coach_confidence = 5.0;
+    }
+    let f = s
+        .competition
+        .fixtures
+        .iter()
+        .find(|f| f.home == s.club || f.away == s.club)
+        .unwrap()
+        .clone();
+    let home = s.club_by_id(f.home).clone();
+    let away = s.club_by_id(f.away).clone();
     let mut zero_intervention_matches = 0;
-    for seed in 0..40 {
-        let mut e = engine(seed);
-        play_season(&mut e, seed as u64, 5000);
-        if let Some(r) = &e.state.as_ref().unwrap().last_report {
-            if r.interventions.is_empty() {
-                zero_intervention_matches += 1;
-            }
+    for seed in 0..40u64 {
+        let mut m = MatchSession::new(
+            seed,
+            &f,
+            &home,
+            &away,
+            &s.players,
+            Some(me),
+            &s.career.settings,
+            35,
+        );
+        m.run(&s.players);
+        let r = m.report();
+        if r.interventions.is_empty() {
+            zero_intervention_matches += 1;
+            let minutes = r
+                .lines
+                .iter()
+                .find(|l| l.player == me)
+                .map(|l| l.minutes)
+                .unwrap_or(0);
+            assert!(minutes <= 5, "{minutes} min on the pitch without any QTE");
         }
     }
     assert!(zero_intervention_matches > 0);
