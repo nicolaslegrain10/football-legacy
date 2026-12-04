@@ -9,6 +9,7 @@ import { CreateCareer } from './screens/CreateCareer';
 import { Hub } from './screens/Hub';
 import { Match } from './screens/Match';
 import { ContractPage } from './screens/Contract';
+import { LifePage } from './screens/Life';
 import { PostMatch, PreMatch, SeasonEnd } from './screens/MatchDay';
 import {
   ClubPage,
@@ -20,8 +21,8 @@ import {
   type UiPrefs,
 } from './screens/Pages';
 
-type Tab = 'hub' | 'player' | 'club' | 'contract' | 'league' | 'journal' | 'saves' | 'settings';
-const TABS: Tab[] = ['hub', 'player', 'club', 'contract', 'league', 'journal', 'saves', 'settings'];
+type Tab = 'hub' | 'player' | 'club' | 'contract' | 'life' | 'league' | 'journal' | 'saves' | 'settings';
+const TABS: Tab[] = ['hub', 'player', 'club', 'contract', 'life', 'league', 'journal', 'saves', 'settings'];
 
 function loadPrefs(): UiPrefs {
   try {
@@ -91,6 +92,9 @@ function Shell({
     case 'contract':
       page = <ContractPage view={view} />;
       break;
+    case 'life':
+      page = <LifePage view={view} />;
+      break;
     case 'league':
       page = <LeaguePage view={view} />;
       break;
@@ -106,7 +110,7 @@ function Shell({
     default:
       page =
         phase === 'season_end' ? (
-          <SeasonEnd view={view} onOffers={() => setTab('contract')} />
+          <SeasonEnd view={view} onOffers={() => setTab('contract')} onSponsors={() => setTab('life')} />
         ) : (
           <Hub view={view} />
         );

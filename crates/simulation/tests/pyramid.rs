@@ -338,3 +338,23 @@ fn a_long_career_with_the_pyramid_replays_identically() {
     assert!(s.protagonist().age >= 18 && !s.leagues.is_empty());
     assert_eq!(replay(&s.origin, &s.command_log).unwrap(), s);
 }
+
+#[test]
+fn academies_do_not_make_offers_to_adults() {
+    // Regression: an 18-year-old in senior football was "transferred" to a U16 academy.
+    let mut e = at_seventeen(5, 50.0);
+    e.apply(&Command::StartNextSeason).unwrap();
+    play_season(&mut e, 5, 5000);
+    let s = e.state.as_mut().unwrap();
+    s.career.agent = Some("agent_morel".into());
+    set_level(s, 18, 70.0);
+    employment::season_end(s);
+    assert!(!s.offers.is_empty());
+    for o in &s.offers {
+        assert!(
+            pyramid::division_of(s, o.offer.club).is_some(),
+            "{}",
+            o.offer.club_name
+        );
+    }
+}

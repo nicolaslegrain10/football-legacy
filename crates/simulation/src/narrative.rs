@@ -56,6 +56,10 @@ pub enum StatKey {
     SeasonGoals,
     SeasonAppearances,
     SeasonStarts,
+    /// Savings in thousands of euros (lot 13).
+    Savings,
+    /// Press attention 0..100, read-only (lot 13).
+    MediaAttention,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
@@ -192,6 +196,8 @@ pub enum CharacterRole {
     PositionRival,
     /// Squad mate with best overall.
     BestTeammate,
+    /// The character's rival, wherever he plays (lot 13).
+    Rival,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
@@ -344,6 +350,8 @@ pub fn stat_value(s: &GameState, k: StatKey) -> f32 {
         StatKey::SeasonGoals => p.season.goals as f32,
         StatKey::SeasonAppearances => p.season.appearances as f32,
         StatKey::SeasonStarts => p.season.starts as f32,
+        StatKey::Savings => s.career.finances.savings as f32 / 1000.0,
+        StatKey::MediaAttention => crate::life::media_attention(s),
     }
 }
 
@@ -353,7 +361,11 @@ pub fn apply_stat(s: &mut GameState, k: StatKey, delta: f32) {
         StatKey::School => s.career.school = clamp(s.career.school + delta),
         StatKey::Family => s.career.family = clamp(s.career.family + delta),
         StatKey::ScoutInterest => s.career.scout_interest = clamp(s.career.scout_interest + delta),
-        StatKey::SeasonGoals | StatKey::SeasonAppearances | StatKey::SeasonStarts => {}
+        StatKey::SeasonGoals
+        | StatKey::SeasonAppearances
+        | StatKey::SeasonStarts
+        | StatKey::MediaAttention => {}
+        StatKey::Savings => s.career.finances.savings += (delta * 1000.0) as i64,
         _ => {
             let st = &mut s.protagonist_mut().state;
             let field = match k {
@@ -464,6 +476,10 @@ fn bind_characters(
         if out.contains_key(name) {
             continue;
         }
+        if *role == CharacterRole::Rival {
+            out.insert(name.clone(), crate::life::rival_id(s)?);
+            continue;
+        }
         let used: Vec<PlayerId> = out.values().copied().collect();
         let pool: Vec<PlayerId> = mates
             .iter()
@@ -505,6 +521,8 @@ fn bind_characters(
                     .iter()
                     .max_by(|a, b| pl(a).overall().total_cmp(&pl(b).overall()).then(b.cmp(a)))?
             }
+            // Bound above, before the squad pool.
+            CharacterRole::Rival => return None,
             CharacterRole::BestTeammate => *pool
                 .iter()
                 .max_by(|a, b| pl(a).overall().total_cmp(&pl(b).overall()).then(b.cmp(a)))?,

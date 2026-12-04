@@ -65,3 +65,16 @@ Mesuré par `balance-report` (attaquant, 8 saisons) :
 | Note moyenne en sélection jeune | 5,8 à 7,6 | 7,43 |
 
 Un joueur est convoqué s'il atteint le niveau de la sélection moins 3,5 points. Les sections Matchs et Filière jeunes sont identiques au lot 11 ; un club pro à 20 ans passe de 62 à 72 % (les sélections augmentent l'intérêt des recruteurs), dans la cible mais près de sa borne haute.
+
+## Rival, médias et argent (lot 13)
+Mesuré par `balance-report` (attaquant, 8 saisons, pilote automatique qui accepte la première offre) :
+
+| Indicateur | Cible | Mesure (2026-12-04) |
+|---|---|---|
+| Carrières avec 3 duels ou plus contre le rival | 50 à 100 % | 100 % |
+| Saisons où le rival joue dans la même compétition | 80 à 100 % | 100 % |
+| Carrières avec un sponsor avant 20 ans | 10 à 80 % | 76 % |
+| Gros titres par saison | 0,5 à 5 | 2,1 |
+| Économies moyennes à 20 ans | 0 à 400 000 € | environ 25 000 € |
+
+Les centres de formation ne recrutent plus d'adultes : offre pro avant 18 ans 57 % (contre 73 %), club pro à 20 ans 46 % (contre 72 %). Les transferts mesurés au lot 10 étaient surtout des passages par un centre ; un vrai transfert vers un club plus réputé n'arrive pas avant 20 ans avec le pilote automatique.

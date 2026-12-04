@@ -244,6 +244,17 @@ pub struct Career {
     /// International tournaments followed during the career (lot 12).
     #[serde(default)]
     pub tournaments: Vec<crate::employment::TournamentRecord>,
+    /// Lot 13: rival, press, sponsors and money.
+    #[serde(default)]
+    pub rivalry: Option<crate::employment::Rivalry>,
+    #[serde(default)]
+    pub headlines: Vec<crate::employment::Headline>,
+    #[serde(default)]
+    pub sponsors: Vec<crate::employment::SponsorDeal>,
+    #[serde(default)]
+    pub sponsor_offers: Vec<crate::employment::SponsorOffer>,
+    #[serde(default)]
+    pub finances: crate::employment::Finances,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]

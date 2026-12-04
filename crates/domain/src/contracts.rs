@@ -77,6 +77,15 @@ pub enum Command {
         offer: u32,
         accept: bool,
     },
+    /// Accept or decline a sponsor offer (season review only).
+    AnswerSponsor {
+        offer: u32,
+        accept: bool,
+    },
+    /// Choose how the character lives (weekly hub).
+    SetLifestyle {
+        lifestyle: crate::employment::Lifestyle,
+    },
     /// Load the most recent backup copy of a slot (after corruption or deletion).
     RestoreBackup {
         slot: String,
@@ -388,4 +397,6 @@ pub struct GameView {
     /// Team the character plays for in the pending or current match (his club
     /// or his national team).
     pub match_team: Option<ClubId>,
+    /// Rival, press, sponsors and money (lot 13).
+    pub life: crate::employment::LifeView,
 }

@@ -158,7 +158,13 @@ pub fn promotions(s: &mut GameState) -> BTreeMap<String, Vec<ClubId>> {
     }
     if let Some(key) = moved {
         let name = s.club_ref().name.clone();
-        journal(s, key, &[("club", name)], 3);
+        journal(s, key, &[("club", name.clone())], 3);
+        let (media, tone) = if key == "journal.club_promoted" {
+            ("media.promoted", fl_domain::employment::Tone::Positive)
+        } else {
+            ("media.relegated", fl_domain::employment::Tone::Negative)
+        };
+        crate::life::headline(s, media, &[("club", name)], tone);
     }
     next
 }

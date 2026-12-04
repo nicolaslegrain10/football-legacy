@@ -788,6 +788,93 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
         }
     }
 
+    println!("\n## Rival, media and money (striker, 8 seasons, autopilot)");
+    {
+        let n = (careers / 4).max(30);
+        let (mut met, mut sponsor, mut same_league, mut seasons) = (0u32, 0u32, 0u32, 0u32);
+        let mut headlines = Acc::default();
+        let mut savings = Acc::default();
+        for i in 0..n {
+            let mut e = new_engine(seed.wrapping_mul(41).wrapping_add(i), Position::St);
+            for season in 0..8u64 {
+                play_season(&mut e, i as u64 * 10 + season, 5000);
+                let v = e.view().expect("view");
+                if let Some(o) = v.contract.offers.first() {
+                    let _ = e.apply(&Command::AnswerOffer {
+                        offer: o.id,
+                        accept: true,
+                    });
+                }
+                if let Some(o) = v.life.sponsor_offers.first() {
+                    let _ = e.apply(&Command::AnswerSponsor {
+                        offer: o.id,
+                        accept: true,
+                    });
+                }
+                {
+                    let s = e.state.as_ref().expect("state");
+                    if let Some(r) = &s.career.rivalry {
+                        seasons += 1;
+                        if s.players
+                            .get(&r.rival)
+                            .and_then(|p| p.club)
+                            .map(|c| s.competition.clubs.contains(&c))
+                            == Some(true)
+                        {
+                            same_league += 1;
+                        }
+                    }
+                }
+                if season < 7 {
+                    let _ = e.apply(&Command::StartNextSeason);
+                }
+            }
+            let s = e.state.as_ref().expect("state");
+            met += s
+                .career
+                .rivalry
+                .as_ref()
+                .map(|r| r.meetings >= 3)
+                .unwrap_or(false) as u32;
+            sponsor += s
+                .career
+                .journal
+                .iter()
+                .any(|j| j.key == "journal.sponsor_signed") as u32;
+            headlines.add(s.career.headlines.len() as f64 / 8.0);
+            savings.add(s.career.finances.savings as f64);
+        }
+        let f = |x: u32| x as f64 / n as f64;
+        println!(
+            "  rival met 3+ times {:.2}, rival in the same league {:.2}, sponsor {:.2}, headlines/season {:.1}, savings at 20 {:.0}",
+            f(met),
+            same_league as f64 / seasons.max(1) as f64,
+            f(sponsor),
+            headlines.mean(),
+            savings.mean()
+        );
+        ok &= check(
+            "share of careers meeting the rival 3+ times",
+            f(met),
+            0.5,
+            1.0,
+        );
+        ok &= check(
+            "seasons with the rival in the same league",
+            same_league as f64 / seasons.max(1) as f64,
+            0.8,
+            1.0,
+        );
+        ok &= check(
+            "share of careers with a sponsor by 20",
+            f(sponsor),
+            0.1,
+            0.8,
+        );
+        ok &= check("headlines per season", headlines.mean(), 0.5, 5.0);
+        ok &= check("savings at 20 (EUR)", savings.mean(), 0.0, 400_000.0);
+    }
+
     println!("\n## World renewal (12 seasons, autopilot)");
     {
         let n = 6u32;

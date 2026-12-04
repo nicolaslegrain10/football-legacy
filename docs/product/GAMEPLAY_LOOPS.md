@@ -40,5 +40,8 @@ Trois divisions fictives : Ligue Pro 1, Ligue Pro 2 et National amateur, avec un
 ## Sélection nationale
 Chaque saison, la semaine 7 est une fenêtre internationale : si le sélectionneur te retient (U17 de 15 à 17 ans, équipe A ensuite), tu joues un match international comme un match de club. En fin de saison se jouent les tournois de ta catégorie (Coupe des Nations U17 chaque année ; Coupe Continentale et Coupe Mondiale des Nations pour l'équipe A), avec toi si tu es convoqué.
 
+## Vie, rival et médias
+Un rival de ta génération te suit de championnat en championnat ; chaque duel s'inscrit au face-à-face. La presse réagit à tes matchs et à ta carrière ; quand l'attention monte, des marques te proposent des partenariats (avec une clause d'image ou de performance). Dès 18 ans, ton salaire et tes sponsors alimentent tes économies, et ton train de vie joue sur le moral, la fatigue et l'attention.
+
 ## Progression temporelle
 V0.1 : semaine par semaine et « simuler la fin du match ». Les autres modes (jour par jour, jusqu'au prochain événement, saison) sont au backlog (US-012).

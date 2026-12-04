@@ -2,14 +2,19 @@
 import type { Ambition } from "./Ambition";
 import type { Archetype } from "./Archetype";
 import type { FamilyBackground } from "./FamilyBackground";
+import type { Finances } from "./Finances";
+import type { Headline } from "./Headline";
 import type { JournalEntry } from "./JournalEntry";
 import type { Loan } from "./Loan";
 import type { PlayerContract } from "./PlayerContract";
 import type { ProgressPoint } from "./ProgressPoint";
 import type { Relationship } from "./Relationship";
+import type { Rivalry } from "./Rivalry";
 import type { SeasonRecord } from "./SeasonRecord";
 import type { SeasonStats } from "./SeasonStats";
 import type { Settings } from "./Settings";
+import type { SponsorDeal } from "./SponsorDeal";
+import type { SponsorOffer } from "./SponsorOffer";
 import type { TournamentRecord } from "./TournamentRecord";
 import type { WeekPlan } from "./WeekPlan";
 
@@ -64,4 +69,8 @@ youth_international_totals: SeasonStats,
 /**
  * International tournaments followed during the career (lot 12).
  */
-tournaments: Array<TournamentRecord>, };
+tournaments: Array<TournamentRecord>, 
+/**
+ * Lot 13: rival, press, sponsors and money.
+ */
+rivalry: Rivalry | null, headlines: Array<Headline>, sponsors: Array<SponsorDeal>, sponsor_offers: Array<SponsorOffer>, finances: Finances, };

@@ -8,6 +8,7 @@ import type { GameDate } from "./GameDate";
 import type { InternationalView } from "./InternationalView";
 import type { JournalEntry } from "./JournalEntry";
 import type { LeagueView } from "./LeagueView";
+import type { LifeView } from "./LifeView";
 import type { LineupView } from "./LineupView";
 import type { MatchReport } from "./MatchReport";
 import type { MatchView } from "./MatchView";
@@ -39,4 +40,8 @@ international: InternationalView,
  * Team the character plays for in the pending or current match (his club
  * or his national team).
  */
-match_team: number | null, };
+match_team: number | null, 
+/**
+ * Rival, press, sponsors and money (lot 13).
+ */
+life: LifeView, };

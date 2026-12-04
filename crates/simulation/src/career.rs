@@ -360,6 +360,7 @@ pub fn apply_report(s: &mut GameState, r: &MatchReport, involves_me: bool) {
             journal(s, "journal.first_motm", &[opp], 2);
         }
     }
+    crate::life::after_match(s, r, my_side, &opp_name);
 }
 
 /// Records a weekly progression snapshot (bounded to keep saves small).
@@ -393,6 +394,7 @@ pub fn end_week(s: &mut GameState) {
         return;
     }
     s.phase = Phase::Week;
+    crate::life::weekly(s);
     crate::narrative::roll_weekly_event(s);
 }
 
@@ -526,6 +528,7 @@ fn season_end(s: &mut GameState) {
     s.phase = Phase::SeasonEnd;
     crate::international::season_tournaments(s);
     crate::employment::season_end(s);
+    crate::life::season_end(s);
 }
 
 pub fn start_next_season(s: &mut GameState) -> Result<(), String> {
@@ -565,6 +568,8 @@ pub fn start_next_season(s: &mut GameState) -> Result<(), String> {
         }
     }
     crate::pyramid::rebuild(s, memberships, first_id);
+    crate::life::new_season(s);
+    crate::life::place_rival(s);
     s.date.season += 1;
     s.date.week = 1;
     s.season_summary = None;
