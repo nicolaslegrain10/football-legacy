@@ -412,6 +412,9 @@ pub fn new_career(input: &NewCareerInput) -> Result<GameState, String> {
             season_history: vec![],
             scout_interest: 0.0,
             progress: vec![],
+            contract: None,
+            agent: None,
+            contract_history: vec![],
         },
         narrative: NarrativeState::default(),
         lineup: None,
@@ -420,6 +423,7 @@ pub fn new_career(input: &NewCareerInput) -> Result<GameState, String> {
         last_training: None,
         season_summary: None,
         next_player_id: next_id,
+        offers: vec![],
         command_log: vec![],
     };
     let club_name = state.club_ref().name.clone();

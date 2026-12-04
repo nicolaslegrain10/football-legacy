@@ -1,0 +1,163 @@
+//! Contracts, offers and agents (lot 9). Pure data: the rules that produce,
+//! negotiate and accept offers live in `fl-simulation`.
+
+use crate::ids::ClubId;
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+/// Role the club commits to in the contract.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum SquadRole {
+    /// Young player to develop, few minutes promised.
+    Prospect,
+    /// Regular squad member.
+    Rotation,
+    /// First choice.
+    Starter,
+}
+
+impl SquadRole {
+    pub const ALL: [SquadRole; 3] = [SquadRole::Prospect, SquadRole::Rotation, SquadRole::Starter];
+
+    /// Share of the team's league minutes the club promises (0..1).
+    pub fn promised_minutes_share(self) -> f32 {
+        match self {
+            SquadRole::Prospect => 0.15,
+            SquadRole::Rotation => 0.40,
+            SquadRole::Starter => 0.70,
+        }
+    }
+
+    pub fn index(self) -> usize {
+        self as usize
+    }
+
+    pub fn step_down(self) -> SquadRole {
+        match self {
+            SquadRole::Starter => SquadRole::Rotation,
+            _ => SquadRole::Prospect,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum AgentStrategy {
+    /// Aims for the most prestigious clubs.
+    Prestige,
+    /// Aims for a club where the player will play.
+    PlayingTime,
+    /// Aims for the best salary.
+    Money,
+}
+
+/// What a contract contains, as negotiated.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ContractTerms {
+    pub role: SquadRole,
+    /// Length in seasons (1..=4).
+    pub years: u8,
+    /// Fictional gross monthly salary, in euros.
+    pub monthly_wage: u32,
+    /// One-season extension the club can trigger at the end of the contract.
+    pub extension_clause: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct PlayerContract {
+    pub club: ClubId,
+    pub club_name: String,
+    pub terms: ContractTerms,
+    /// First season covered by the contract.
+    pub start_season: u16,
+    /// Last season covered by the contract (inclusive).
+    pub end_season: u16,
+    pub signed_age: u8,
+    /// Agent who negotiated it, if any.
+    pub agent: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum OfferStatus {
+    /// Can still be negotiated, accepted or turned down.
+    Open,
+    Signed,
+    /// Turned down by the player.
+    Rejected,
+    /// The club ended the talks.
+    Withdrawn,
+    /// Closed because another contract was signed.
+    Superseded,
+    /// Not answered before the new season.
+    Expired,
+}
+
+/// One round of talks: what the player asked for and what the club answered.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct NegotiationRound {
+    pub asked: ContractTerms,
+    /// The club's counter-proposal (absent when talks ended or terms were agreed).
+    pub answer: Option<ContractTerms>,
+    pub message_key: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ContractOffer {
+    pub id: u32,
+    pub club: ClubId,
+    pub club_name: String,
+    pub club_color: String,
+    /// Offer from the character's current club.
+    pub from_current_club: bool,
+    /// Terms currently on the table.
+    pub terms: ContractTerms,
+    pub rounds_used: u8,
+    pub max_rounds: u8,
+    /// The club will not move any more: accept or decline.
+    pub final_offer: bool,
+    pub status: OfferStatus,
+    pub message_key: String,
+    pub history: Vec<NegotiationRound>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct AgentView {
+    pub id: String,
+    pub name: String,
+    pub strategy: AgentStrategy,
+    /// 0..100: how many clubs the agent can reach.
+    pub network: u8,
+    /// 0..100: how far the agent can push a club.
+    pub negotiation: u8,
+    pub reputation: u8,
+    /// Share of the salary paid to the agent.
+    pub fee_percent: u8,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ContractView {
+    pub current: Option<PlayerContract>,
+    pub agent: Option<AgentView>,
+    pub offers: Vec<ContractOffer>,
+    pub history: Vec<PlayerContract>,
+    /// Share of the team's league minutes played this season (0..1).
+    pub season_minutes_share: f32,
+    /// Share promised by the current contract (0..1).
+    pub promised_minutes_share: Option<f32>,
+    /// Youngest age at which clubs offer a professional contract.
+    pub min_pro_age: u8,
+    /// Bounds the UI may offer for a proposal.
+    pub min_years: u8,
+    pub max_years: u8,
+}

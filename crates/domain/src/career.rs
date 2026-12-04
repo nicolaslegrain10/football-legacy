@@ -223,6 +223,15 @@ pub struct Career {
     /// Weekly snapshots for progression charts (added after V0.1: defaults empty).
     #[serde(default)]
     pub progress: Vec<ProgressPoint>,
+    /// Signed contract (current or starting next season). Added in lot 9.
+    #[serde(default)]
+    pub contract: Option<crate::employment::PlayerContract>,
+    /// Hired agent (data id). Added in lot 9.
+    #[serde(default)]
+    pub agent: Option<String>,
+    /// Previous contracts, oldest first. Added in lot 9.
+    #[serde(default)]
+    pub contract_history: Vec<crate::employment::PlayerContract>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]

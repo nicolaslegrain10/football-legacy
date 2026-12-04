@@ -67,6 +67,16 @@ pub enum Command {
         label: String,
         json: String,
     },
+    /// Ask the club for other terms (season review only).
+    NegotiateOffer {
+        offer: u32,
+        terms: crate::employment::ContractTerms,
+    },
+    /// Sign the terms on the table, or turn the offer down.
+    AnswerOffer {
+        offer: u32,
+        accept: bool,
+    },
     /// Load the most recent backup copy of a slot (after corruption or deletion).
     RestoreBackup {
         slot: String,
@@ -363,4 +373,6 @@ pub struct GameView {
     pub progress: Vec<crate::career::ProgressPoint>,
     pub season_summary: Option<SeasonSummary>,
     pub settings: Settings,
+    /// Contract, agent and offers (lot 9).
+    pub contract: crate::employment::ContractView,
 }

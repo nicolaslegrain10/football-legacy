@@ -6,6 +6,7 @@
 pub mod attributes;
 pub mod career;
 pub mod contracts;
+pub mod employment;
 pub mod ids;
 pub mod matchday;
 pub mod player;

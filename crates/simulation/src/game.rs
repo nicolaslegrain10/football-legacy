@@ -88,6 +88,10 @@ impl Engine {
                 Ok(())
             }),
             Command::FinishMatch => career::finish_match_day(s),
+            Command::NegotiateOffer { offer, terms } => {
+                crate::employment::negotiate(s, *offer, terms)
+            }
+            Command::AnswerOffer { offer, accept } => crate::employment::answer(s, *offer, *accept),
             Command::StartNextSeason => career::start_next_season(s),
             Command::UpdateSettings { settings } => {
                 s.career.settings = settings.clone();
@@ -301,6 +305,7 @@ pub fn view(s: &GameState) -> GameView {
         progress: s.career.progress.clone(),
         season_summary: s.season_summary.clone(),
         settings: s.career.settings.clone(),
+        contract: crate::employment::view(s),
     }
 }
 

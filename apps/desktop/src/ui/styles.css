@@ -870,3 +870,94 @@ table.data tr.mine td {
 .reduced-motion .ill-confetti {
   opacity: 0.3;
 }
+
+/* ---------- Contracts (lot 9) ---------- */
+.terms {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 20px;
+  margin: 0;
+}
+.terms dt {
+  color: var(--chalk-dim);
+}
+.terms dd {
+  margin: 0;
+  font-weight: 600;
+}
+.offer {
+  border-left: 5px solid var(--offer, var(--line-strong));
+}
+.offer-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.offer-head h3 {
+  margin: 0;
+}
+.offer-status {
+  font-size: var(--fs-s);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  padding: 2px 10px;
+  white-space: nowrap;
+}
+.offer-status.open {
+  border-color: var(--flood);
+  color: var(--flood);
+}
+.offer-status.signed {
+  background: var(--flood);
+  color: var(--flood-ink);
+  border-color: var(--flood);
+}
+.offer-status.withdrawn,
+.offer-status.expired,
+.offer-status.superseded,
+.offer-status.rejected {
+  color: var(--chalk-dim);
+}
+.ask {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  align-items: end;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.ask select,
+.ask input[type='number'] {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.ask .check,
+.ask .btn {
+  grid-column: span 3;
+  justify-self: start;
+}
+.talks {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 8px;
+}
+.offers-callout {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+  border-color: var(--flood);
+}
+@media (max-width: 720px) {
+  .ask {
+    grid-template-columns: 1fr;
+  }
+  .ask .check,
+  .ask .btn {
+    grid-column: auto;
+  }
+}

@@ -49,6 +49,9 @@ pub struct CompetitionDef {
     pub points_win: u16,
     pub points_draw: u16,
     pub clubs: Vec<String>,
+    /// Clubs of this competition can offer professional contracts (lot 9).
+    #[serde(default)]
+    pub pro_contracts: bool,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -131,6 +134,23 @@ pub struct Balancing {
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct AgentDef {
+    pub id: String,
+    pub name: String,
+    pub strategy: fl_domain::employment::AgentStrategy,
+    pub network: u8,
+    pub negotiation: u8,
+    pub reputation: u8,
+    pub fee_percent: u8,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct AgentsFile {
+    pub version: u32,
+    pub agents: Vec<AgentDef>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct EventsFile {
     pub version: u32,
     pub events: Vec<EventDef>,
@@ -146,6 +166,7 @@ pub struct GameData {
     pub names: Vec<NamesFile>,
     pub balancing: Balancing,
     pub events: Vec<EventDef>,
+    pub agents: Vec<AgentDef>,
     /// Stable fingerprint of the data set; stored in saves.
     pub version: String,
 }
@@ -157,13 +178,16 @@ pub struct RawFiles<'a> {
     pub names: &'a [&'a str],
     pub balancing: &'a str,
     pub events: &'a [&'a str],
+    pub agents: &'a [&'a str],
 }
 
 const EMBEDDED_EVENTS: &[&str] = &[
     include_str!("../../../game-data/events/youth_core.json"),
     include_str!("../../../game-data/events/youth_chains.json"),
     include_str!("../../../game-data/events/youth_life.json"),
+    include_str!("../../../game-data/events/youth_contracts.json"),
 ];
+const EMBEDDED_AGENTS: &[&str] = &[include_str!("../../../game-data/agents/agents.json")];
 const EMBEDDED_NAMES: &[&str] = &[include_str!("../../../game-data/names/fra.json")];
 
 impl GameData {
@@ -183,6 +207,7 @@ impl GameData {
                 names: EMBEDDED_NAMES,
                 balancing: include_str!("../../../game-data/balancing/default.json"),
                 events: EMBEDDED_EVENTS,
+                agents: EMBEDDED_AGENTS,
             })
             .expect("embedded game data must be valid")
         })
@@ -219,6 +244,12 @@ impl GameData {
                 serde_json::from_str(e).map_err(|err| format!("events[{i}]: {err}"))?;
             events.extend(f.events);
         }
+        let mut agents = Vec::new();
+        for (i, a) in raw.agents.iter().enumerate() {
+            let f: AgentsFile =
+                serde_json::from_str(a).map_err(|err| format!("agents[{i}]: {err}"))?;
+            agents.extend(f.agents);
+        }
         let mut fingerprint = Vec::new();
         for s in raw
             .clubs
@@ -228,7 +259,12 @@ impl GameData {
         {
             fingerprint.extend_from_slice(s.as_bytes());
         }
-        for s in raw.names.iter().chain(raw.events.iter()) {
+        for s in raw
+            .names
+            .iter()
+            .chain(raw.events.iter())
+            .chain(raw.agents.iter())
+        {
             fingerprint.extend_from_slice(s.as_bytes());
         }
         let data = GameData {
@@ -238,6 +274,7 @@ impl GameData {
             names,
             balancing,
             events,
+            agents,
             version: format!("data-{:016x}", fnv1a(&fingerprint)),
         };
         let problems = data.validate();
@@ -304,6 +341,35 @@ impl GameData {
             .all(|n| n.first_names.is_empty() || n.last_names.is_empty())
         {
             p.push("names: need at least one non-empty name pool".into());
+        }
+        let mut agent_ids = std::collections::BTreeSet::new();
+        for a in &self.agents {
+            if !agent_ids.insert(&a.id) {
+                p.push(format!("agent '{}' defined twice", a.id));
+            }
+            for (label, v) in [
+                ("network", a.network),
+                ("negotiation", a.negotiation),
+                ("reputation", a.reputation),
+            ] {
+                if v > 100 {
+                    p.push(format!("agent {}: {label} out of range ({v})", a.id));
+                }
+            }
+            if a.fee_percent > 20 {
+                p.push(format!("agent {}: fee above 20 %", a.id));
+            }
+        }
+        for e in &self.events {
+            for c in &e.choices {
+                for eff in &c.effects {
+                    if let crate::narrative::Effect::HireAgent { agent } = eff {
+                        if !self.agents.iter().any(|a| &a.id == agent) {
+                            p.push(format!("event '{}': unknown agent '{agent}'", e.id));
+                        }
+                    }
+                }
+            }
         }
         p.extend(crate::narrative::validate_events(&self.events));
         p

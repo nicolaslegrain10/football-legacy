@@ -9,5 +9,6 @@
   "half_length_minutes": 40,
   "points_win": 3,
   "points_draw": 1,
+  "pro_contracts": true,
   "clubs": ["acad_opale", "acad_vallee_noire", "acad_haut_plateau", "acad_atlantique"]
 }

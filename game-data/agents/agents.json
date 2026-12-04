@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "agents": [
+    {
+      "id": "agent_morel",
+      "name": "Victor Morel",
+      "strategy": "prestige",
+      "network": 85,
+      "negotiation": 60,
+      "reputation": 82,
+      "fee_percent": 10
+    },
+    {
+      "id": "agent_kessler",
+      "name": "Inès Kessler",
+      "strategy": "money",
+      "network": 62,
+      "negotiation": 88,
+      "reputation": 70,
+      "fee_percent": 10
+    },
+    {
+      "id": "agent_baptiste",
+      "name": "Samuel Baptiste",
+      "strategy": "playing_time",
+      "network": 58,
+      "negotiation": 55,
+      "reputation": 55,
+      "fee_percent": 7
+    },
+    {
+      "id": "agent_roux",
+      "name": "Didier Roux",
+      "strategy": "playing_time",
+      "network": 25,
+      "negotiation": 40,
+      "reputation": 20,
+      "fee_percent": 0
+    }
+  ]
+}

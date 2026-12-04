@@ -228,9 +228,10 @@ fn cmd_validate() -> i32 {
     let p = d.validate();
     if p.is_empty() {
         println!(
-            "OK — {} clubs, {} events, {} name pools, data version {}",
+            "OK — {} clubs, {} events, {} agents, {} name pools, data version {}",
             d.clubs.len(),
             d.events.len(),
+            d.agents.len(),
             d.names.len(),
             d.version
         );
@@ -577,6 +578,74 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
         let admit_rate = admitted as f64 / trial.max(1) as f64;
         ok &= check("academy admission rate after a trial", admit_rate, 0.3, 0.8);
         ok &= check("share of careers joining an academy", f(joined), 0.02, 0.45);
+    }
+
+    println!("\n## First professional contract (striker, 6 seasons, autopilot)");
+    {
+        let n = (careers / 2).max(40);
+        let (mut agent, mut offered17, mut offered_any, mut released) = (0u32, 0u32, 0u32, 0u32);
+        let mut first_wage = Acc::default();
+        for i in 0..n {
+            let mut e = new_engine(seed.wrapping_mul(13).wrapping_add(i), Position::St);
+            for season in 0..6u64 {
+                play_season(&mut e, i as u64 * 10 + season, 5000);
+                let v = e.view().expect("view");
+                if let Some(o) = v.contract.offers.first() {
+                    if v.protagonist.age == 17 {
+                        offered17 += 1;
+                    }
+                    if v.contract.current.is_none() {
+                        first_wage.add(o.terms.monthly_wage as f64);
+                        // Autopilot signs the first offer as proposed.
+                        let _ = e.apply(&Command::AnswerOffer {
+                            offer: o.id,
+                            accept: true,
+                        });
+                    }
+                }
+                if season < 5 {
+                    let _ = e.apply(&Command::StartNextSeason);
+                }
+            }
+            let s = e.state.as_ref().expect("state");
+            agent += s.career.agent.is_some() as u32;
+            offered_any += s
+                .career
+                .journal
+                .iter()
+                .any(|j| j.key == "journal.contract_offers") as u32;
+            released += s.career.journal.iter().any(|j| j.key == "journal.released") as u32;
+        }
+        let f = |x: u32| x as f64 / n as f64;
+        println!(
+            "  agent {:.2}, offer at 17 {:.2}, offer by 18 {:.2}, released {:.2}, first wage {:.0}",
+            f(agent),
+            f(offered17),
+            f(offered_any),
+            f(released),
+            first_wage.mean()
+        );
+        ok &= check("share of careers with an agent by 18", f(agent), 0.4, 1.0);
+        ok &= check(
+            "share of careers offered a pro contract by 18",
+            f(offered_any),
+            0.2,
+            0.8,
+        );
+        ok &= check(
+            "share of careers released by an academy",
+            f(released),
+            0.0,
+            0.25,
+        );
+        if offered_any > 0 {
+            ok &= check(
+                "first monthly salary (EUR)",
+                first_wage.mean(),
+                1200.0,
+                6000.0,
+            );
+        }
     }
 
     println!(

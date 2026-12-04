@@ -11,6 +11,7 @@ import type {
   Settings,
 } from '@fl/game-contracts';
 import { useGame } from '../engine/store';
+import { exportSaveAs } from '../engine/client';
 import { useI18n, type Lang } from '../i18n';
 import { clubById, Crest, Meter, signed } from '../ui/components';
 import { LeagueTable } from './MatchDay';
@@ -483,11 +484,15 @@ export function JournalPage({ view }: { view: GameView }) {
   );
 }
 
+function fileName(name: string): string {
+  return name.replace(/[^\p{L}\p{N} ._-]/gu, '_');
+}
+
 function downloadJson(name: string, json: string) {
   const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
   const a = document.createElement('a');
   a.href = url;
-  a.download = name.replace(/[^\p{L}\p{N} ._-]/gu, '_');
+  a.download = name;
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -496,7 +501,7 @@ function downloadJson(name: string, json: string) {
 
 export function SavesPage({ view, onLoaded }: { view: GameView | null; onLoaded?: () => void }) {
   const { t } = useI18n();
-  const { saves, send, busy } = useGame();
+  const { saves, send, busy, notify } = useGame();
   const [label, setLabel] = useState('');
   const canSave = view && view.phase !== 'match';
   return (
@@ -596,8 +601,17 @@ export function SavesPage({ view, onLoaded }: { view: GameView | null; onLoaded?
                     className="btn btn-quiet"
                     disabled={busy}
                     onClick={async () => {
+                      const name = fileName(`${s.label || s.slot}.json`);
+                      try {
+                        const path = await exportSaveAs(s.slot, name);
+                        if (path) notify({ kind: 'info', key: 'notice.exported_to', params: { path } });
+                        if (path !== undefined) return;
+                      } catch (e) {
+                        notify({ kind: 'error', key: 'error.generic', params: { message: String(e) } });
+                        return;
+                      }
                       const r = await send({ type: 'export_save', slot: s.slot });
-                      if (r?.export) downloadJson(`${s.label || s.slot}.json`, r.export);
+                      if (r?.export) downloadJson(name, r.export);
                     }}
                     data-testid={`export-${s.slot}`}
                   >
