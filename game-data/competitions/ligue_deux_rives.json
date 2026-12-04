@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "id": "ligue_deux_rives",
+  "name_key": "competition.ligue_deux_rives",
+  "age_category": "senior",
+  "rounds": 2,
+  "first_match_week": 2,
+  "rest_weeks_after_round": 1,
+  "half_length_minutes": 45,
+  "points_win": 3,
+  "points_draw": 1,
+  "clubs": [
+    "kv_scheldeboord",
+    "rfc_hautes_fagnes",
+    "sk_kempenland",
+    "royal_entre_sambre",
+    "fc_dunes_noires",
+    "union_ardenne"
+  ],
+  "pro_contracts": true,
+  "tier": 1,
+  "promoted": 0,
+  "relegated": 0,
+  "country": "BEL"
+}

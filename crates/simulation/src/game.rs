@@ -298,8 +298,15 @@ pub fn view(s: &GameState) -> GameView {
         settings: s.career.settings.clone(),
         contract: crate::employment::view(s),
         other_leagues: {
+            // The character's country first, then the leagues abroad.
+            let home = crate::pyramid::home_country(s);
             let mut v: Vec<LeagueView> = s.leagues.iter().map(league_view).collect();
-            v.sort_by_key(|l| l.tier);
+            v.sort_by(|a, b| {
+                (a.country != home)
+                    .cmp(&(b.country != home))
+                    .then(a.country.cmp(&b.country))
+                    .then(a.tier.cmp(&b.tier))
+            });
             v
         },
     }
@@ -311,6 +318,7 @@ fn league_view(c: &fl_domain::world::Competition) -> LeagueView {
     LeagueView {
         name_key: c.name_key.clone(),
         tier: d.tier,
+        country: d.country.clone(),
         promoted: d.promoted,
         relegated: d.relegated,
         table: crate::calendar::table(c, d.points_win, d.points_draw),

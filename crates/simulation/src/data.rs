@@ -31,6 +31,16 @@ pub struct ClubDef {
     /// Senior club this youth team belongs to (lot 10).
     #[serde(default)]
     pub parent: Option<String>,
+    /// Country code (lot 11).
+    #[serde(default = "home_country")]
+    pub country: String,
+}
+
+/// Country of the data set's starting league.
+pub const HOME_COUNTRY: &str = "FRA";
+
+fn home_country() -> String {
+    HOME_COUNTRY.to_string()
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -64,6 +74,9 @@ pub struct CompetitionDef {
     /// Clubs going down to the tier below at the end of the season.
     #[serde(default)]
     pub relegated: u8,
+    /// Country code; tiers are counted within a country (lot 11).
+    #[serde(default = "home_country")]
+    pub country: String,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -200,7 +213,11 @@ const EMBEDDED_EVENTS: &[&str] = &[
     include_str!("../../../game-data/events/youth_contracts.json"),
 ];
 const EMBEDDED_AGENTS: &[&str] = &[include_str!("../../../game-data/agents/agents.json")];
-const EMBEDDED_NAMES: &[&str] = &[include_str!("../../../game-data/names/fra.json")];
+const EMBEDDED_NAMES: &[&str] = &[
+    include_str!("../../../game-data/names/fra.json"),
+    include_str!("../../../game-data/names/por.json"),
+    include_str!("../../../game-data/names/bel.json"),
+];
 
 impl GameData {
     pub fn embedded() -> &'static GameData {
@@ -212,6 +229,7 @@ impl GameData {
                     include_str!("../../../game-data/clubs/regional_u14.json"),
                     include_str!("../../../game-data/clubs/academy_u16.json"),
                     include_str!("../../../game-data/clubs/senior.json"),
+                    include_str!("../../../game-data/clubs/abroad.json"),
                 ],
                 competitions: &[
                     include_str!("../../../game-data/competitions/regional_u14.json"),
@@ -219,6 +237,8 @@ impl GameData {
                     include_str!("../../../game-data/competitions/ligue_pro_1.json"),
                     include_str!("../../../game-data/competitions/ligue_pro_2.json"),
                     include_str!("../../../game-data/competitions/national.json"),
+                    include_str!("../../../game-data/competitions/liga_costa_atlantica.json"),
+                    include_str!("../../../game-data/competitions/ligue_deux_rives.json"),
                 ],
                 names: EMBEDDED_NAMES,
                 balancing: include_str!("../../../game-data/balancing/default.json"),
@@ -372,8 +392,34 @@ impl GameData {
             }
         }
         let tiers: Vec<&CompetitionDef> = self.competitions.iter().filter(|c| c.tier > 0).collect();
+        for comp in &self.competitions {
+            for key in &comp.clubs {
+                if let Some(club) = self.clubs.iter().find(|c| &c.key == key) {
+                    if club.country != comp.country {
+                        p.push(format!(
+                            "club '{}' ({}) plays in '{}' ({})",
+                            club.key, club.country, comp.id, comp.country
+                        ));
+                    }
+                }
+            }
+        }
         for c in &tiers {
-            if let Some(below) = tiers.iter().find(|x| x.tier == c.tier + 1) {
+            if tiers
+                .iter()
+                .filter(|x| x.country == c.country && x.tier == c.tier)
+                .count()
+                > 1
+            {
+                p.push(format!(
+                    "two competitions at tier {} in {}",
+                    c.tier, c.country
+                ));
+            }
+            if let Some(below) = tiers
+                .iter()
+                .find(|x| x.country == c.country && x.tier == c.tier + 1)
+            {
                 if c.relegated != below.promoted {
                     p.push(format!(
                         "competitions '{}' and '{}': relegated and promoted counts differ",

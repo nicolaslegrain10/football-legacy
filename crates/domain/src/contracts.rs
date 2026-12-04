@@ -232,6 +232,8 @@ pub struct LeagueView {
     pub name_key: String,
     /// 1 = top of the senior pyramid, 0 = youth league.
     pub tier: u8,
+    /// Country code of the league (lot 11).
+    pub country: String,
     pub promoted: u8,
     pub relegated: u8,
     pub table: Vec<TableRow>,

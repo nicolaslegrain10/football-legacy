@@ -43,3 +43,14 @@ Mesuré par `balance-report` (attaquant, 8 saisons, pilote automatique qui accep
 | Buts par match en Ligue Pro 1 | 2,0 à 3,6 | 3,50 |
 
 Indicatifs (le pilote accepte toute offre) : 34 % des carrières connaissent un prêt, 34 % un transfert, 18 % une montée ou une descente du club.
+
+## Renouvellement du monde (lot 11)
+Mesuré par `balance-report` (6 carrières de 12 saisons) :
+
+| Indicateur | Cible | Mesure (2026-12-04) |
+|---|---|---|
+| Joueurs par club senior après 12 saisons | 16,5 à 18,5 | 17,0 |
+| Âge moyen des effectifs seniors après 12 saisons | 22 à 28 ans | 25,9 |
+| Buts par match à l'étranger (niveau statistique) | 2,2 à 3,4 | 2,83 |
+
+Le renouvellement fait aussi baisser la Ligue Pro 1 de 3,50 à 3,02 buts par match. Une sauvegarde compte environ 650 joueurs après 12 saisons.

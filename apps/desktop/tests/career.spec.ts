@@ -293,7 +293,9 @@ test('first professional contract: offers, negotiation and signature', async ({ 
   await expect(page.getByTestId('journal')).toContainText(/Premier contrat|Contrat signé/);
 });
 
-test('senior divisions: league page shows the pyramid and the zones', async ({ page }) => {
+test('senior divisions: league page shows the pyramid, the zones and the leagues abroad', async ({
+  page,
+}) => {
   test.setTimeout(180_000);
   expect(await driveCareer(page, (v) => v.league.tier > 0, [11])).toBe(true);
   await page.goto('/');
@@ -303,6 +305,8 @@ test('senior divisions: league page shows the pyramid and the zones', async ({ p
   await expect(page.locator('tr.zone-up, tr.zone-down').first()).toBeVisible();
   const others = page.locator('[data-testid^="division-"]');
   await expect(others).toHaveCount(2);
+  // Leagues abroad (statistical simulation level) are listed too.
+  await expect(page.locator('[data-testid^="abroad-"]')).toHaveCount(2);
   await others.first().locator('summary').click();
   await expect(others.first().locator('table')).toBeVisible();
 });

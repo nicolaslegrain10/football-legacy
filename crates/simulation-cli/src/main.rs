@@ -734,6 +734,74 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
         println!("  loans and transfers are reported, not targeted (autopilot accepts any offer)");
     }
 
+    println!("\n## World renewal (12 seasons, autopilot)");
+    {
+        let n = 6u32;
+        let mut age = Acc::default();
+        let mut squad = Acc::default();
+        let mut quick_goals = Acc::default();
+        let mut players_end = Acc::default();
+        for i in 0..n {
+            let mut e = new_engine(seed.wrapping_mul(31).wrapping_add(i), Position::St);
+            for season in 0..12u64 {
+                play_season(&mut e, i as u64 * 10 + season, 5000);
+                let v = e.view().expect("view");
+                for l in v
+                    .other_leagues
+                    .iter()
+                    .filter(|l| l.country != v.league.country)
+                {
+                    let m = l.fixtures.iter().filter(|f| f.result.is_some()).count();
+                    if m > 0 {
+                        let g: u32 = l
+                            .fixtures
+                            .iter()
+                            .filter_map(|f| f.result.as_ref())
+                            .map(|r| (r.home_goals + r.away_goals) as u32)
+                            .sum();
+                        quick_goals.add(g as f64 / m as f64);
+                    }
+                }
+                if season < 11 {
+                    let _ = e.apply(&Command::StartNextSeason);
+                }
+            }
+            let s = e.state.as_ref().expect("state");
+            for c in &s.clubs {
+                if fl_simulation::pyramid::division_of(s, c.id).is_none() {
+                    continue;
+                }
+                squad.add(c.squad.len() as f64);
+                for id in &c.squad {
+                    age.add(s.players[id].age as f64);
+                }
+            }
+            players_end.add(s.players.len() as f64);
+        }
+        println!(
+            "  players in the save after 12 seasons {:.0}",
+            players_end.mean()
+        );
+        ok &= check(
+            "senior squads: players per club after 12 seasons",
+            squad.mean(),
+            16.5,
+            18.5,
+        );
+        ok &= check(
+            "senior squads: average age after 12 seasons",
+            age.mean(),
+            22.0,
+            28.0,
+        );
+        ok &= check(
+            "leagues abroad (statistical level): goals per match",
+            quick_goals.mean(),
+            2.2,
+            3.4,
+        );
+    }
+
     println!(
         "\nRESULT: {}",
         if ok {

@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "id": "liga_costa_atlantica",
+  "name_key": "competition.liga_costa_atlantica",
+  "age_category": "senior",
+  "rounds": 2,
+  "first_match_week": 2,
+  "rest_weeks_after_round": 1,
+  "half_length_minutes": 45,
+  "points_win": 3,
+  "points_draw": 1,
+  "clubs": [
+    "sc_ribeira_funda",
+    "atletico_vale_sado",
+    "uniao_serra_alta",
+    "cd_porto_velho",
+    "gd_cabo_claro",
+    "fc_lagoa_azul"
+  ],
+  "pro_contracts": true,
+  "tier": 1,
+  "promoted": 0,
+  "relegated": 0,
+  "country": "POR"
+}
