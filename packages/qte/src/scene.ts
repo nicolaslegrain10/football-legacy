@@ -2,18 +2,34 @@
 import Phaser from 'phaser';
 import type { QteInput, QteKey, QteSpec } from '@fl/game-contracts';
 import {
+  type Aim,
+  aimFromScreen,
+  chargePower,
   clamp01,
+  clampAim,
+  contactClock,
+  contactError,
+  contactInput,
   type Control,
   controlFor,
+  deadlineMs,
   DEFAULT_KEYMAP,
   directionResult,
   drift,
+  effectiveCharge,
+  effectiveFlight,
   effectivePeriod,
+  flightProgress,
+  type GoalRect,
   type KeyMap,
+  penaltyInput,
   pingPong,
   powerAt,
   powerTolerance,
+  screenFromAim,
   SequenceTracker,
+  StillnessTracker,
+  strikeInput,
   timingError,
 } from './logic';
 
@@ -33,6 +49,12 @@ const PITCH = 0x1d3a2f;
 const PITCH_DARK = 0x16302a;
 const GOOD = 0x9fe2a8;
 const BAD = 0xff8c7a;
+/** Goal on screen for strike/penalty (aim area extends around it). */
+const SHOT_GOAL: GoalRect = { left: 200, top: 70, width: 240, height: 120 };
+/** Goal on screen for contact (ball arriving from a cross). */
+const CONTACT_GOAL: GoalRect = { left: 220, top: 36, width: 200, height: 100 };
+const CONTACT_POINT = { x: 320, y: 232 };
+const AIM_SPEED = 0.9; // goal widths per second with keys / d-pad
 
 function hex(c: string | undefined, fallback: number): number {
   if (!c) return fallback;
@@ -49,6 +71,14 @@ class QteScene extends Phaser.Scene {
   private powerStart: number | null = null;
   private tracker: SequenceTracker;
   private flashes: { idx: number; ok: boolean }[] = [];
+  /** Strike/penalty reticle (player-controlled, before drift), goal units. */
+  private aim: Aim = { x: 0.5, y: 0.5 };
+  private contactAim = 0.5;
+  private stillness = new StillnessTracker();
+  /** Visual follow-through after the measurement (no game rule). */
+  private ballTo: { x: number; y: number; t0: number } | null = null;
+  /** Render clock, keeps running after the measurement (animations only). */
+  private clock = 0;
   private accent: number;
   private keymap: KeyMap;
   private onKeyDown = (e: KeyboardEvent) => this.handleKey(e, true);
@@ -91,9 +121,22 @@ class QteScene extends Phaser.Scene {
   }
 
   private pointerTo(p: Phaser.Input.Pointer): void {
-    if (this.opts.spec.kind !== 'direction') return;
-    this.reticle.x = clamp01((p.x - 160) / 320);
-    this.reticle.y = clamp01((p.y - 60) / 160);
+    if (this.finished) return;
+    switch (this.opts.spec.kind) {
+      case 'direction':
+        this.reticle.x = clamp01((p.x - 160) / 320);
+        this.reticle.y = clamp01((p.y - 60) / 160);
+        break;
+      case 'strike':
+      case 'penalty':
+        this.aim = aimFromScreen(p.x, p.y, SHOT_GOAL);
+        break;
+      case 'contact':
+        this.contactAim = clamp01((p.x - CONTACT_GOAL.left) / CONTACT_GOAL.width);
+        break;
+      default:
+        break;
+    }
   }
 
   private handleKey(e: KeyboardEvent, down: boolean): void {
@@ -140,7 +183,55 @@ class QteScene extends Phaser.Scene {
           this.done({ kind: 'power', power });
         }
         break;
+      case 'strike':
+      case 'penalty':
+        // Hold to charge, release to strike.
+        if (c === 'action' && down && this.powerStart === null) this.powerStart = this.elapsed;
+        if (c === 'action' && !down && this.powerStart !== null) this.strike();
+        break;
+      case 'contact':
+        if (c === 'action' && down) this.meet();
+        break;
     }
+  }
+
+  private currentCharge(): number {
+    if (this.powerStart === null) return 0;
+    return chargePower(this.elapsed - this.powerStart, effectiveCharge(this.opts.spec));
+  }
+
+  /** Strike or penalty: measures aim (with drift), power and stillness. */
+  private strike(): void {
+    const aimed = this.aimedShot();
+    const power = this.currentCharge();
+    const input =
+      this.opts.spec.kind === 'penalty'
+        ? penaltyInput(aimed, power, this.stillness.stillMs(this.elapsed))
+        : strikeInput(aimed, power);
+    this.ballTo = { ...screenFromAim(aimed, SHOT_GOAL), t0: this.clock };
+    this.done(input);
+  }
+
+  /** Contact: timing relative to the ball's arrival, plus the side aimed. */
+  private meet(): void {
+    const spec = this.opts.spec;
+    const flight = effectiveFlight(spec);
+    const t = contactClock(this.elapsed, flight, spec.untimed);
+    this.ballTo = {
+      x: CONTACT_GOAL.left + this.contactAim * CONTACT_GOAL.width,
+      y: CONTACT_GOAL.top + CONTACT_GOAL.height * 0.7,
+      t0: this.clock,
+    };
+    this.done(contactInput(contactError(t, flight), this.contactAim));
+  }
+
+  private aimedShot(): Aim {
+    const d = drift(
+      this.elapsed,
+      this.opts.reducedMotion ? this.opts.spec.drift * 0.5 : this.opts.spec.drift,
+    );
+    // Drift is expressed for the 0..1 direction grid; scale it to the goal.
+    return clampAim({ x: this.aim.x + d.dx * 1.2, y: this.aim.y + d.dy * 1.2 });
   }
 
   private aimed(): { x: number; y: number } {
@@ -158,6 +249,7 @@ class QteScene extends Phaser.Scene {
 
   override update(_time: number, delta: number): void {
     if (!this.finished) this.elapsed += delta;
+    this.clock += delta;
     const spec = this.opts.spec;
     const timed = !spec.untimed;
     // Timeouts: the action resolves anyway; it is never a soft-lock.
@@ -171,6 +263,27 @@ class QteScene extends Phaser.Scene {
       } else if (spec.kind === 'power' && this.powerStart === null && this.elapsed > spec.duration_ms * 2.5) {
         this.done({ kind: 'power', power: 0 });
       }
+    }
+    const deadline = deadlineMs(spec);
+    if (!this.finished && deadline !== null && this.elapsed > deadline) {
+      // Gesture QTEs resolve with whatever was measured: never a soft-lock.
+      if (spec.kind === 'strike' || spec.kind === 'penalty') this.strike();
+      else if (spec.kind === 'contact') this.meet();
+    }
+    if ((spec.kind === 'strike' || spec.kind === 'penalty') && !this.finished) {
+      const v = (delta / 1000) * AIM_SPEED;
+      const a = { ...this.aim };
+      if (this.held.left) a.x -= v;
+      if (this.held.right) a.x += v;
+      if (this.held.up) a.y -= v * 0.6;
+      if (this.held.down) a.y += v * 0.6;
+      this.aim = clampAim(a);
+      this.stillness.update(this.elapsed, this.aim);
+    }
+    if (spec.kind === 'contact' && !this.finished) {
+      const v = (delta / 1000) * AIM_SPEED;
+      if (this.held.left) this.contactAim = clamp01(this.contactAim - v);
+      if (this.held.right) this.contactAim = clamp01(this.contactAim + v);
     }
     if (spec.kind === 'direction' && !this.finished) {
       const v = (delta / 1000) * 0.7;
@@ -201,7 +314,136 @@ class QteScene extends Phaser.Scene {
       case 'power':
         this.drawPower();
         break;
+      case 'strike':
+      case 'penalty':
+        this.drawShot();
+        break;
+      case 'contact':
+        this.drawContact();
+        break;
     }
+  }
+
+  private drawGoal(goal: GoalRect, groundY: number): void {
+    const g = this.g;
+    g.lineStyle(1, CHALK, 0.22);
+    for (let i = 1; i < 6; i++) {
+      const x = goal.left + (goal.width / 6) * i;
+      g.lineBetween(x, goal.top, x, goal.top + goal.height);
+    }
+    for (let i = 1; i < 3; i++) {
+      const y = goal.top + (goal.height / 3) * i;
+      g.lineBetween(goal.left, y, goal.left + goal.width, y);
+    }
+    g.lineStyle(3, CHALK, 0.8).lineBetween(40, groundY, 600, groundY);
+    g.lineStyle(5, CHALK, 1);
+    g.lineBetween(goal.left, goal.top + goal.height, goal.left, goal.top);
+    g.lineBetween(goal.left, goal.top, goal.left + goal.width, goal.top);
+    g.lineBetween(goal.left + goal.width, goal.top, goal.left + goal.width, goal.top + goal.height);
+  }
+
+  private drawKeeper(goal: GoalRect): void {
+    // Neutral stance: the keeper never reveals the dive before the strike.
+    const cx = goal.left + goal.width / 2;
+    const bottom = goal.top + goal.height;
+    this.g
+      .fillStyle(0x0d1a16, 0.85)
+      .fillRoundedRect(cx - 16, bottom - 76, 32, 76, 8)
+      .fillCircle(cx, bottom - 88, 12);
+  }
+
+  private drawBallFlight(fromX: number, fromY: number): void {
+    if (!this.ballTo) return;
+    const k = this.opts.reducedMotion ? 1 : clamp01((this.clock - this.ballTo.t0) / 300);
+    const x = fromX + (this.ballTo.x - fromX) * k;
+    const y = fromY + (this.ballTo.y - fromY) * k;
+    this.g.fillStyle(0xffffff, 1).fillCircle(x, y, 7);
+  }
+
+  private drawShot(): void {
+    const g = this.g;
+    const spec = this.opts.spec;
+    const groundY = SHOT_GOAL.top + SHOT_GOAL.height;
+    this.drawGoal(SHOT_GOAL, groundY);
+    this.drawKeeper(SHOT_GOAL);
+    // Penalty spot / ball.
+    if (!this.ballTo) g.fillStyle(0xffffff, 1).fillCircle(320, 270, 7);
+    this.drawBallFlight(320, 270);
+    if (!this.finished) {
+      const p = screenFromAim(this.aimedShot(), SHOT_GOAL);
+      g.lineStyle(3, this.accent, 1).strokeCircle(p.x, p.y, 13);
+      g.lineBetween(p.x - 20, p.y, p.x - 6, p.y).lineBetween(p.x + 6, p.y, p.x + 20, p.y);
+      g.lineBetween(p.x, p.y - 20, p.x, p.y - 6).lineBetween(p.x, p.y + 6, p.x, p.y + 20);
+    }
+    // Power gauge with the dosing band.
+    const x = 560;
+    const y0 = 250;
+    const h = 180;
+    const tol = powerTolerance(spec);
+    g.lineStyle(3, CHALK, 0.9).strokeRect(x, y0 - h, 28, h);
+    g.fillStyle(GOOD, 0.35).fillRect(x, y0 - (spec.target_power + tol) * h, 28, tol * 2 * h);
+    const pw = this.currentCharge();
+    g.fillStyle(this.accent, 1).fillRect(x + 5, y0 - pw * h, 18, pw * h);
+    if (!spec.untimed) this.timeBar(this.elapsed / (deadlineMs(spec) ?? 1));
+  }
+
+  private drawContact(): void {
+    const g = this.g;
+    const spec = this.opts.spec;
+    const flight = effectiveFlight(spec);
+    const goal = CONTACT_GOAL;
+    this.drawGoal(goal, goal.top + goal.height);
+    this.drawKeeper(goal);
+    // Side aimed, on the goal line.
+    const ax = goal.left + this.contactAim * goal.width;
+    g.lineStyle(2, this.accent, 0.9).lineBetween(
+      CONTACT_POINT.x,
+      CONTACT_POINT.y - 14,
+      ax,
+      goal.top + goal.height - 8,
+    );
+    g.fillStyle(this.accent, 1).fillTriangle(
+      ax - 8,
+      goal.top + goal.height,
+      ax + 8,
+      goal.top + goal.height,
+      ax,
+      goal.top + goal.height - 14,
+    );
+    // Contact ring: lights up while the ball is inside the contact window.
+    const t = contactClock(this.elapsed, flight, spec.untimed);
+    const inWindow = Math.abs(t - flight) <= spec.window_ms;
+    g.lineStyle(inWindow ? 4 : 2, inWindow ? GOOD : CHALK, inWindow ? 1 : 0.7).strokeCircle(
+      CONTACT_POINT.x,
+      CONTACT_POINT.y,
+      18,
+    );
+    if (this.ballTo) {
+      this.drawBallFlight(CONTACT_POINT.x, CONTACT_POINT.y);
+      return;
+    }
+    // Incoming cross: quadratic arc from the wing to the contact point, then beyond.
+    const k = flightProgress(t, flight);
+    const sx = 40;
+    const sy = 70;
+    const cx = 170;
+    const cy = -10;
+    let bx: number;
+    let by: number;
+    if (k <= 1) {
+      const u = 1 - k;
+      bx = u * u * sx + 2 * u * k * cx + k * k * CONTACT_POINT.x;
+      by = u * u * sy + 2 * u * k * cy + k * k * CONTACT_POINT.y;
+    } else {
+      // Missed: the ball carries on along its final direction.
+      const dx = 2 * (CONTACT_POINT.x - cx);
+      const dy = 2 * (CONTACT_POINT.y - cy);
+      bx = CONTACT_POINT.x + dx * (k - 1);
+      by = CONTACT_POINT.y + dy * (k - 1);
+    }
+    g.fillStyle(0x000000, 0.25).fillEllipse(bx, CONTACT_POINT.y + 30, 14, 5);
+    g.fillStyle(0xffffff, 1).fillCircle(bx, by, 7);
+    if (!spec.untimed) this.timeBar(this.elapsed / (deadlineMs(spec) ?? 1));
   }
 
   private drawTiming(): void {
