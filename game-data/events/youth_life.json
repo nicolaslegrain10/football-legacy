@@ -1,0 +1,1188 @@
+{
+  "version": 1,
+  "events": [
+    {
+      "id": "heavy_defeat",
+      "version": 1,
+      "category": "dressing_room",
+      "priority": 40,
+      "weight": 1.0,
+      "cooldown_weeks": 4,
+      "max_occurrences": 3,
+      "conditions": [
+        {
+          "type": "last_match_within",
+          "weeks": 1
+        },
+        {
+          "type": "last_match",
+          "metric": "goal_difference",
+          "op": "le",
+          "value": -3
+        }
+      ],
+      "characters": {},
+      "title_key": "events.heavy_defeat.title",
+      "text_key": "events.heavy_defeat.text",
+      "choices": [
+        {
+          "id": "speak_up",
+          "text_key": "events.heavy_defeat.choices.speak_up",
+          "outcome_key": "events.heavy_defeat.outcomes.speak_up",
+          "effects": [
+            {
+              "type": "attr",
+              "attr": "leadership",
+              "delta": 0.8
+            },
+            {
+              "type": "stat",
+              "stat": "cohesion",
+              "delta": 4
+            },
+            {
+              "type": "stat",
+              "stat": "coach_confidence",
+              "delta": 2
+            }
+          ],
+          "follow_ups": [
+            {
+              "event": "captain_noticed",
+              "in_weeks": 2
+            }
+          ]
+        },
+        {
+          "id": "stay_silent",
+          "text_key": "events.heavy_defeat.choices.stay_silent",
+          "outcome_key": "events.heavy_defeat.outcomes.stay_silent",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "morale",
+              "delta": -3
+            }
+          ]
+        },
+        {
+          "id": "lighten_mood",
+          "text_key": "events.heavy_defeat.choices.lighten_mood",
+          "outcome_key": "events.heavy_defeat.outcomes.lighten_mood",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "cohesion",
+              "delta": 5
+            },
+            {
+              "type": "stat",
+              "stat": "morale",
+              "delta": 3
+            },
+            {
+              "type": "stat",
+              "stat": "coach_confidence",
+              "delta": -1
+            }
+          ]
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "captain_noticed",
+      "version": 1,
+      "category": "staff",
+      "priority": 10,
+      "weight": 1.0,
+      "cooldown_weeks": 8,
+      "follow_up_only": true,
+      "conditions": [],
+      "characters": {},
+      "title_key": "events.captain_noticed.title",
+      "text_key": "events.captain_noticed.text",
+      "choices": [
+        {
+          "id": "accept_role",
+          "text_key": "events.captain_noticed.choices.accept_role",
+          "outcome_key": "events.captain_noticed.outcomes.accept_role",
+          "effects": [
+            {
+              "type": "attr",
+              "attr": "leadership",
+              "delta": 1.0
+            },
+            {
+              "type": "stat",
+              "stat": "coach_confidence",
+              "delta": 4
+            },
+            {
+              "type": "journal",
+              "key": "journal.voice_of_the_group",
+              "importance": 2
+            }
+          ]
+        },
+        {
+          "id": "stay_focused",
+          "text_key": "events.captain_noticed.choices.stay_focused",
+          "outcome_key": "events.captain_noticed.outcomes.stay_focused",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "confidence",
+              "delta": 2
+            }
+          ]
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "decisive_goal",
+      "version": 1,
+      "category": "dressing_room",
+      "priority": 30,
+      "weight": 1.0,
+      "cooldown_weeks": 6,
+      "max_occurrences": 3,
+      "conditions": [
+        {
+          "type": "last_match_within",
+          "weeks": 1
+        },
+        {
+          "type": "last_match",
+          "metric": "won",
+          "op": "eq",
+          "value": 1
+        },
+        {
+          "type": "last_match",
+          "metric": "goals",
+          "op": "ge",
+          "value": 1
+        }
+      ],
+      "characters": {
+        "mate": "best_teammate"
+      },
+      "title_key": "events.decisive_goal.title",
+      "text_key": "events.decisive_goal.text",
+      "choices": [
+        {
+          "id": "thank_passer",
+          "text_key": "events.decisive_goal.choices.thank_passer",
+          "outcome_key": "events.decisive_goal.outcomes.thank_passer",
+          "effects": [
+            {
+              "type": "relationship",
+              "character": "mate",
+              "affinity": 8,
+              "trust": 4,
+              "memory": "memory.decisive_goal"
+            },
+            {
+              "type": "stat",
+              "stat": "cohesion",
+              "delta": 4
+            }
+          ]
+        },
+        {
+          "id": "celebrate_team",
+          "text_key": "events.decisive_goal.choices.celebrate_team",
+          "outcome_key": "events.decisive_goal.outcomes.celebrate_team",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "morale",
+              "delta": 6
+            },
+            {
+              "type": "stat",
+              "stat": "cohesion",
+              "delta": 3
+            }
+          ]
+        },
+        {
+          "id": "stay_humble",
+          "text_key": "events.decisive_goal.choices.stay_humble",
+          "outcome_key": "events.decisive_goal.outcomes.stay_humble",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "coach_confidence",
+              "delta": 3
+            },
+            {
+              "type": "attr",
+              "attr": "professionalism",
+              "delta": 0.4
+            }
+          ]
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "yellow_card_talk",
+      "version": 1,
+      "category": "staff",
+      "priority": 35,
+      "weight": 1.0,
+      "cooldown_weeks": 4,
+      "max_occurrences": 2,
+      "conditions": [
+        {
+          "type": "last_match_within",
+          "weeks": 1
+        },
+        {
+          "type": "last_match",
+          "metric": "yellow_cards",
+          "op": "ge",
+          "value": 1
+        }
+      ],
+      "characters": {},
+      "title_key": "events.yellow_card_talk.title",
+      "text_key": "events.yellow_card_talk.text",
+      "choices": [
+        {
+          "id": "apologise",
+          "text_key": "events.yellow_card_talk.choices.apologise",
+          "outcome_key": "events.yellow_card_talk.outcomes.apologise",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "coach_confidence",
+              "delta": 3
+            },
+            {
+              "type": "attr",
+              "attr": "composure",
+              "delta": 0.4
+            }
+          ]
+        },
+        {
+          "id": "defend_yourself",
+          "text_key": "events.yellow_card_talk.choices.defend_yourself",
+          "outcome_key": "events.yellow_card_talk.outcomes.defend_yourself",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "coach_confidence",
+              "delta": -3
+            },
+            {
+              "type": "stat",
+              "stat": "confidence",
+              "delta": 2
+            }
+          ]
+        },
+        {
+          "id": "ask_advice",
+          "text_key": "events.yellow_card_talk.choices.ask_advice",
+          "outcome_key": "events.yellow_card_talk.outcomes.ask_advice",
+          "effects": [
+            {
+              "type": "attr",
+              "attr": "composure",
+              "delta": 0.6
+            },
+            {
+              "type": "stat",
+              "stat": "coach_confidence",
+              "delta": 1
+            }
+          ]
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "new_boots",
+      "version": 1,
+      "category": "family",
+      "priority": 10,
+      "weight": 1.0,
+      "cooldown_weeks": 30,
+      "max_occurrences": 1,
+      "conditions": [
+        {
+          "type": "age_between",
+          "min": 13,
+          "max": 15
+        }
+      ],
+      "characters": {},
+      "title_key": "events.new_boots.title",
+      "text_key": "events.new_boots.text",
+      "choices": [
+        {
+          "id": "new_boots",
+          "text_key": "events.new_boots.choices.new_boots",
+          "outcome_key": "events.new_boots.outcomes.new_boots",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "confidence",
+              "delta": 4
+            },
+            {
+              "type": "stat",
+              "stat": "family",
+              "delta": -2
+            }
+          ]
+        },
+        {
+          "id": "school_trip",
+          "text_key": "events.new_boots.choices.school_trip",
+          "outcome_key": "events.new_boots.outcomes.school_trip",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "family",
+              "delta": 5
+            },
+            {
+              "type": "stat",
+              "stat": "morale",
+              "delta": 4
+            }
+          ]
+        },
+        {
+          "id": "keep_old",
+          "text_key": "events.new_boots.choices.keep_old",
+          "outcome_key": "events.new_boots.outcomes.keep_old",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "family",
+              "delta": 6
+            },
+            {
+              "type": "attr",
+              "attr": "determination",
+              "delta": 0.3
+            }
+          ]
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "study_group",
+      "version": 1,
+      "category": "school",
+      "priority": 10,
+      "weight": 1.0,
+      "cooldown_weeks": 10,
+      "max_occurrences": 2,
+      "conditions": [
+        {
+          "type": "age_between",
+          "min": 13,
+          "max": 15
+        },
+        {
+          "type": "stat",
+          "stat": "school",
+          "op": "lt",
+          "value": 65
+        }
+      ],
+      "characters": {},
+      "title_key": "events.study_group.title",
+      "text_key": "events.study_group.text",
+      "choices": [
+        {
+          "id": "join",
+          "text_key": "events.study_group.choices.join",
+          "outcome_key": "events.study_group.outcomes.join",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "school",
+              "delta": 6
+            },
+            {
+              "type": "stat",
+              "stat": "morale",
+              "delta": 2
+            }
+          ]
+        },
+        {
+          "id": "decline",
+          "text_key": "events.study_group.choices.decline",
+          "outcome_key": "events.study_group.outcomes.decline",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "school",
+              "delta": -2
+            }
+          ]
+        },
+        {
+          "id": "join_once",
+          "text_key": "events.study_group.choices.join_once",
+          "outcome_key": "events.study_group.outcomes.join_once",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "school",
+              "delta": 3
+            }
+          ]
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "late_night_games",
+      "version": 1,
+      "category": "friends",
+      "priority": 10,
+      "weight": 1.0,
+      "cooldown_weeks": 10,
+      "max_occurrences": 2,
+      "conditions": [
+        {
+          "type": "age_between",
+          "min": 13,
+          "max": 15
+        }
+      ],
+      "characters": {},
+      "title_key": "events.late_night_games.title",
+      "text_key": "events.late_night_games.text",
+      "choices": [
+        {
+          "id": "sleep",
+          "text_key": "events.late_night_games.choices.sleep",
+          "outcome_key": "events.late_night_games.outcomes.sleep",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "fatigue",
+              "delta": -5
+            }
+          ]
+        },
+        {
+          "id": "play_on",
+          "text_key": "events.late_night_games.choices.play_on",
+          "outcome_key": "events.late_night_games.outcomes.play_on",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "morale",
+              "delta": 4
+            },
+            {
+              "type": "stat",
+              "stat": "fatigue",
+              "delta": 8
+            }
+          ]
+        },
+        {
+          "id": "one_more_then_bed",
+          "text_key": "events.late_night_games.choices.one_more_then_bed",
+          "outcome_key": "events.late_night_games.outcomes.one_more_then_bed",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "morale",
+              "delta": 2
+            },
+            {
+              "type": "stat",
+              "stat": "fatigue",
+              "delta": 3
+            }
+          ]
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "injured_teammate",
+      "version": 1,
+      "category": "dressing_room",
+      "priority": 10,
+      "weight": 1.0,
+      "cooldown_weeks": 20,
+      "max_occurrences": 1,
+      "conditions": [],
+      "characters": {
+        "mate": "teammate"
+      },
+      "title_key": "events.injured_teammate.title",
+      "text_key": "events.injured_teammate.text",
+      "choices": [
+        {
+          "id": "visit",
+          "text_key": "events.injured_teammate.choices.visit",
+          "outcome_key": "events.injured_teammate.outcomes.visit",
+          "effects": [
+            {
+              "type": "relationship",
+              "character": "mate",
+              "affinity": 12,
+              "trust": 8,
+              "memory": "memory.visited"
+            },
+            {
+              "type": "stat",
+              "stat": "fatigue",
+              "delta": 2
+            }
+          ]
+        },
+        {
+          "id": "send_message",
+          "text_key": "events.injured_teammate.choices.send_message",
+          "outcome_key": "events.injured_teammate.outcomes.send_message",
+          "effects": [
+            {
+              "type": "relationship",
+              "character": "mate",
+              "affinity": 5,
+              "trust": 3
+            }
+          ]
+        },
+        {
+          "id": "focus_on_place",
+          "text_key": "events.injured_teammate.choices.focus_on_place",
+          "outcome_key": "events.injured_teammate.outcomes.focus_on_place",
+          "effects": [
+            {
+              "type": "relationship",
+              "character": "mate",
+              "affinity": -4,
+              "trust": 0
+            },
+            {
+              "type": "stat",
+              "stat": "motivation",
+              "delta": 3
+            }
+          ]
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "futsal_tournament",
+      "version": 1,
+      "category": "training",
+      "priority": 20,
+      "weight": 1.0,
+      "cooldown_weeks": 30,
+      "max_occurrences": 1,
+      "conditions": [
+        {
+          "type": "week_between",
+          "min": 6,
+          "max": 7
+        }
+      ],
+      "characters": {},
+      "title_key": "events.futsal_tournament.title",
+      "text_key": "events.futsal_tournament.text",
+      "choices": [
+        {
+          "id": "play",
+          "text_key": "events.futsal_tournament.choices.play",
+          "outcome_key": "events.futsal_tournament.outcomes.play",
+          "effects": [
+            {
+              "type": "attr",
+              "attr": "technique",
+              "delta": 0.6
+            },
+            {
+              "type": "attr",
+              "attr": "ball_control",
+              "delta": 0.4
+            },
+            {
+              "type": "stat",
+              "stat": "fatigue",
+              "delta": 6
+            }
+          ]
+        },
+        {
+          "id": "referee_kids",
+          "text_key": "events.futsal_tournament.choices.referee_kids",
+          "outcome_key": "events.futsal_tournament.outcomes.referee_kids",
+          "effects": [
+            {
+              "type": "attr",
+              "attr": "leadership",
+              "delta": 0.6
+            },
+            {
+              "type": "stat",
+              "stat": "cohesion",
+              "delta": 3
+            }
+          ]
+        },
+        {
+          "id": "rest",
+          "text_key": "events.futsal_tournament.choices.rest",
+          "outcome_key": "events.futsal_tournament.outcomes.rest",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "fatigue",
+              "delta": -8
+            }
+          ]
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "referee_controversy",
+      "version": 1,
+      "category": "media",
+      "priority": 10,
+      "weight": 1.0,
+      "cooldown_weeks": 12,
+      "max_occurrences": 2,
+      "conditions": [
+        {
+          "type": "last_match_within",
+          "weeks": 1
+        },
+        {
+          "type": "last_match",
+          "metric": "won",
+          "op": "eq",
+          "value": 0
+        }
+      ],
+      "characters": {},
+      "title_key": "events.referee_controversy.title",
+      "text_key": "events.referee_controversy.text",
+      "choices": [
+        {
+          "id": "complain",
+          "text_key": "events.referee_controversy.choices.complain",
+          "outcome_key": "events.referee_controversy.outcomes.complain",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "reputation_local",
+              "delta": -2
+            },
+            {
+              "type": "stat",
+              "stat": "cohesion",
+              "delta": 2
+            }
+          ]
+        },
+        {
+          "id": "accept",
+          "text_key": "events.referee_controversy.choices.accept",
+          "outcome_key": "events.referee_controversy.outcomes.accept",
+          "effects": [
+            {
+              "type": "attr",
+              "attr": "composure",
+              "delta": 0.4
+            },
+            {
+              "type": "stat",
+              "stat": "coach_confidence",
+              "delta": 2
+            }
+          ]
+        },
+        {
+          "id": "joke",
+          "text_key": "events.referee_controversy.choices.joke",
+          "outcome_key": "events.referee_controversy.outcomes.joke",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "cohesion",
+              "delta": 3
+            }
+          ]
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "rain_training",
+      "version": 1,
+      "category": "training",
+      "priority": 10,
+      "weight": 1.0,
+      "cooldown_weeks": 14,
+      "max_occurrences": 2,
+      "conditions": [],
+      "characters": {},
+      "title_key": "events.rain_training.title",
+      "text_key": "events.rain_training.text",
+      "choices": [
+        {
+          "id": "push_through",
+          "text_key": "events.rain_training.choices.push_through",
+          "outcome_key": "events.rain_training.outcomes.push_through",
+          "effects": [
+            {
+              "type": "attr",
+              "attr": "determination",
+              "delta": 0.6
+            },
+            {
+              "type": "stat",
+              "stat": "fatigue",
+              "delta": 4
+            },
+            {
+              "type": "stat",
+              "stat": "coach_confidence",
+              "delta": 2
+            }
+          ]
+        },
+        {
+          "id": "complain",
+          "text_key": "events.rain_training.choices.complain",
+          "outcome_key": "events.rain_training.outcomes.complain",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "coach_confidence",
+              "delta": -2
+            },
+            {
+              "type": "stat",
+              "stat": "morale",
+              "delta": -1
+            }
+          ]
+        },
+        {
+          "id": "help_equipment",
+          "text_key": "events.rain_training.choices.help_equipment",
+          "outcome_key": "events.rain_training.outcomes.help_equipment",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "coach_confidence",
+              "delta": 4
+            },
+            {
+              "type": "stat",
+              "stat": "cohesion",
+              "delta": 2
+            }
+          ]
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "video_analysis",
+      "version": 1,
+      "category": "staff",
+      "priority": 10,
+      "weight": 1.0,
+      "cooldown_weeks": 10,
+      "max_occurrences": 2,
+      "conditions": [
+        {
+          "type": "last_match_within",
+          "weeks": 1
+        }
+      ],
+      "characters": {},
+      "title_key": "events.video_analysis.title",
+      "text_key": "events.video_analysis.text",
+      "choices": [
+        {
+          "id": "accept",
+          "text_key": "events.video_analysis.choices.accept",
+          "outcome_key": "events.video_analysis.outcomes.accept",
+          "effects": [
+            {
+              "type": "attr",
+              "attr": "anticipation",
+              "delta": 0.6
+            },
+            {
+              "type": "attr",
+              "attr": "positioning",
+              "delta": 0.4
+            }
+          ]
+        },
+        {
+          "id": "defensive",
+          "text_key": "events.video_analysis.choices.defensive",
+          "outcome_key": "events.video_analysis.outcomes.defensive",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "coach_confidence",
+              "delta": -3
+            }
+          ]
+        },
+        {
+          "id": "ask_extra",
+          "text_key": "events.video_analysis.choices.ask_extra",
+          "outcome_key": "events.video_analysis.outcomes.ask_extra",
+          "effects": [
+            {
+              "type": "training_bonus",
+              "multiplier": 1.25
+            },
+            {
+              "type": "stat",
+              "stat": "coach_confidence",
+              "delta": 3
+            }
+          ]
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "coach_the_kids",
+      "version": 1,
+      "category": "dressing_room",
+      "priority": 10,
+      "weight": 1.0,
+      "cooldown_weeks": 30,
+      "max_occurrences": 1,
+      "conditions": [
+        {
+          "type": "age_between",
+          "min": 13,
+          "max": 15
+        }
+      ],
+      "characters": {},
+      "title_key": "events.coach_the_kids.title",
+      "text_key": "events.coach_the_kids.text",
+      "choices": [
+        {
+          "id": "accept",
+          "text_key": "events.coach_the_kids.choices.accept",
+          "outcome_key": "events.coach_the_kids.outcomes.accept",
+          "effects": [
+            {
+              "type": "attr",
+              "attr": "leadership",
+              "delta": 0.8
+            },
+            {
+              "type": "stat",
+              "stat": "school",
+              "delta": -2
+            },
+            {
+              "type": "stat",
+              "stat": "reputation_local",
+              "delta": 2
+            }
+          ]
+        },
+        {
+          "id": "decline",
+          "text_key": "events.coach_the_kids.choices.decline",
+          "outcome_key": "events.coach_the_kids.outcomes.decline"
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "derby_hype",
+      "version": 1,
+      "category": "competition",
+      "priority": 10,
+      "weight": 1.0,
+      "cooldown_weeks": 12,
+      "max_occurrences": 1,
+      "conditions": [
+        {
+          "type": "week_between",
+          "min": 3,
+          "max": 9
+        }
+      ],
+      "characters": {},
+      "title_key": "events.derby_hype.title",
+      "text_key": "events.derby_hype.text",
+      "choices": [
+        {
+          "id": "stay_focused",
+          "text_key": "events.derby_hype.choices.stay_focused",
+          "outcome_key": "events.derby_hype.outcomes.stay_focused",
+          "effects": [
+            {
+              "type": "attr",
+              "attr": "concentration",
+              "delta": 0.4
+            },
+            {
+              "type": "stat",
+              "stat": "coach_confidence",
+              "delta": 1
+            }
+          ]
+        },
+        {
+          "id": "join_hype",
+          "text_key": "events.derby_hype.choices.join_hype",
+          "outcome_key": "events.derby_hype.outcomes.join_hype",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "motivation",
+              "delta": 8
+            },
+            {
+              "type": "stat",
+              "stat": "cohesion",
+              "delta": 4
+            },
+            {
+              "type": "stat",
+              "stat": "fatigue",
+              "delta": 2
+            }
+          ]
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "grandparents_visit",
+      "version": 1,
+      "category": "family",
+      "priority": 10,
+      "weight": 1.0,
+      "cooldown_weeks": 30,
+      "max_occurrences": 1,
+      "conditions": [
+        {
+          "type": "age_between",
+          "min": 13,
+          "max": 15
+        }
+      ],
+      "characters": {},
+      "title_key": "events.grandparents_visit.title",
+      "text_key": "events.grandparents_visit.text",
+      "choices": [
+        {
+          "id": "invite",
+          "text_key": "events.grandparents_visit.choices.invite",
+          "outcome_key": "events.grandparents_visit.outcomes.invite",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "family",
+              "delta": 8
+            },
+            {
+              "type": "stat",
+              "stat": "motivation",
+              "delta": 4
+            }
+          ]
+        },
+        {
+          "id": "later",
+          "text_key": "events.grandparents_visit.choices.later",
+          "outcome_key": "events.grandparents_visit.outcomes.later",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "family",
+              "delta": -2
+            }
+          ]
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "older_player_advice",
+      "version": 1,
+      "category": "training",
+      "priority": 10,
+      "weight": 0.8,
+      "cooldown_weeks": 30,
+      "max_occurrences": 1,
+      "conditions": [],
+      "characters": {},
+      "title_key": "events.older_player_advice.title",
+      "text_key": "events.older_player_advice.text",
+      "choices": [
+        {
+          "id": "listen",
+          "text_key": "events.older_player_advice.choices.listen",
+          "outcome_key": "events.older_player_advice.outcomes.listen",
+          "effects": [
+            {
+              "type": "attr",
+              "attr": "anticipation",
+              "delta": 0.4
+            },
+            {
+              "type": "set_flag",
+              "flag": "has_mentor"
+            }
+          ],
+          "follow_ups": [
+            {
+              "event": "mentor_session",
+              "in_weeks": 3
+            }
+          ]
+        },
+        {
+          "id": "thanks_but_no",
+          "text_key": "events.older_player_advice.choices.thanks_but_no",
+          "outcome_key": "events.older_player_advice.outcomes.thanks_but_no",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "confidence",
+              "delta": 1
+            }
+          ]
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "mentor_session",
+      "version": 1,
+      "category": "training",
+      "priority": 10,
+      "weight": 1.0,
+      "cooldown_weeks": 8,
+      "follow_up_only": true,
+      "conditions": [],
+      "characters": {},
+      "title_key": "events.mentor_session.title",
+      "text_key": "events.mentor_session.text",
+      "choices": [
+        {
+          "id": "work_together",
+          "text_key": "events.mentor_session.choices.work_together",
+          "outcome_key": "events.mentor_session.outcomes.work_together",
+          "effects": [
+            {
+              "type": "attr",
+              "attr": "finishing",
+              "delta": 0.6
+            },
+            {
+              "type": "attr",
+              "attr": "composure",
+              "delta": 0.6
+            },
+            {
+              "type": "potential",
+              "delta": 0.8
+            }
+          ],
+          "follow_ups": [
+            {
+              "event": "mentor_farewell",
+              "in_weeks": 4
+            }
+          ]
+        },
+        {
+          "id": "skip",
+          "text_key": "events.mentor_session.choices.skip",
+          "outcome_key": "events.mentor_session.outcomes.skip",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "fatigue",
+              "delta": -4
+            }
+          ]
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "mentor_farewell",
+      "version": 1,
+      "category": "training",
+      "priority": 10,
+      "weight": 1.0,
+      "cooldown_weeks": 8,
+      "follow_up_only": true,
+      "conditions": [],
+      "characters": {},
+      "title_key": "events.mentor_farewell.title",
+      "text_key": "events.mentor_farewell.text",
+      "choices": [
+        {
+          "id": "thank",
+          "text_key": "events.mentor_farewell.choices.thank",
+          "outcome_key": "events.mentor_farewell.outcomes.thank",
+          "effects": [
+            {
+              "type": "journal",
+              "key": "journal.mentor_farewell",
+              "importance": 2
+            },
+            {
+              "type": "stat",
+              "stat": "motivation",
+              "delta": 6
+            }
+          ]
+        },
+        {
+          "id": "promise",
+          "text_key": "events.mentor_farewell.choices.promise",
+          "outcome_key": "events.mentor_farewell.outcomes.promise",
+          "effects": [
+            {
+              "type": "attr",
+              "attr": "determination",
+              "delta": 1.0
+            },
+            {
+              "type": "journal",
+              "key": "journal.mentor_promise",
+              "importance": 3
+            }
+          ]
+        }
+      ],
+      "tags": []
+    }
+  ]
+}

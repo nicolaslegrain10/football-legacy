@@ -675,3 +675,52 @@ fn advance_until_season_end_plays_everything_and_stops_on_events() {
         })
         .is_err());
 }
+
+#[test]
+fn match_reactive_events_respect_their_conditions() {
+    // Whenever a match-reactive event fires, its trigger must be the match just played.
+    let mut seen = 0;
+    for seed in 0..60u32 {
+        let mut e = engine(seed);
+        for _ in 0..400 {
+            let v = e.view().unwrap();
+            if let Some(ev) = &v.pending_event {
+                if matches!(
+                    ev.id.as_str(),
+                    "heavy_defeat" | "decisive_goal" | "yellow_card_talk"
+                ) {
+                    seen += 1;
+                    let s = e.state.as_ref().unwrap();
+                    let r = s.last_report.as_ref().expect("a match was played");
+                    assert!(s.date.week - r.week <= 1, "{} fired too late", ev.id);
+                    let home = r.home == s.club;
+                    let gd = if home {
+                        r.home_goals as i32 - r.away_goals as i32
+                    } else {
+                        r.away_goals as i32 - r.home_goals as i32
+                    };
+                    let me = r.lines.iter().find(|l| l.player == s.career.player);
+                    match ev.id.as_str() {
+                        "heavy_defeat" => assert!(gd <= -3),
+                        "decisive_goal" => assert!(gd > 0 && me.map(|l| l.goals).unwrap_or(0) >= 1),
+                        _ => assert!(me.map(|l| l.yellow_cards).unwrap_or(0) >= 1),
+                    }
+                }
+            }
+            let cmd = match v.phase {
+                Phase::Week => match &v.pending_event {
+                    Some(ev) => Command::ResolveEvent {
+                        choice: ev.choices.iter().find(|c| c.available).unwrap().id.clone(),
+                    },
+                    None => Command::AdvanceWeek,
+                },
+                Phase::PreMatch => Command::StartMatch,
+                Phase::Match => Command::MatchSimulateRest,
+                Phase::PostMatch => Command::FinishMatch,
+                _ => break,
+            };
+            e.apply(&cmd).unwrap();
+        }
+    }
+    assert!(seen > 0, "no match-reactive event observed");
+}

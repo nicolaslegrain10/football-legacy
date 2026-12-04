@@ -158,6 +158,7 @@ pub struct RawFiles<'a> {
 const EMBEDDED_EVENTS: &[&str] = &[
     include_str!("../../../game-data/events/youth_core.json"),
     include_str!("../../../game-data/events/youth_chains.json"),
+    include_str!("../../../game-data/events/youth_life.json"),
 ];
 const EMBEDDED_NAMES: &[&str] = &[include_str!("../../../game-data/names/fra.json")];
 

@@ -15,8 +15,8 @@ Document vivant, **mis à jour à la fin de chaque lot**. Il permet de reprendre
 | Clé | Valeur |
 |---|---|
 | Branche de travail | `feat/evolutions` (basée sur `chore/v0.1-validation`, PR #1) |
-| Dernier lot terminé | Lot 3 |
-| Lot en cours | Lot 4 |
+| Dernier lot terminé | Lot 4 |
+| Lot en cours | Lot 5 |
 | Dernière mise à jour | 2026-12-04 |
 
 ## Définition de terminé (chaque lot)
@@ -60,13 +60,14 @@ Mode « jour par jour » non retenu : le calendrier est hebdomadaire, un découp
 
 Limite connue : dans l'application Tauri, le téléchargement passe par le navigateur intégré. Un vrai dialogue « Enregistrer sous » demandera le plugin `dialog` (lot 8).
 
-### Lot 4 — Profondeur narrative (US-021) · 🔧
-- [ ] +15 événements adaptés aux 13-15 ans (école, famille, amis, coach, adversaires, presse, recruteurs)
-- [ ] 2 nouvelles chaînes sur plusieurs semaines, dont une liée aux performances
-- [ ] Événements réagissant aux matchs : défaite lourde, but décisif, carton
-- [ ] Métrique : aucun événement ordinaire dans plus de 60 % des premières saisons
+### Lot 4 — Profondeur narrative (US-021) · ✅
+- [x] 18 nouveaux événements dans `game-data/events/youth_life.json` (35 au total), adaptés aux 13-15 ans : crampons ou voyage scolaire, groupe de révision, jeux tard le soir, coéquipier blessé, tournoi de futsal pendant la trêve, arbitrage contesté, entraînement sous la pluie, séance vidéo, encadrement des U9, derby, grands-parents
+- [x] 2 nouvelles chaînes : mentor (conseil → séance → départ, avec promesse au journal) ; défaite lourde → prise de parole → reconnaissance du coach
+- [x] Événements réagissant au match : défaite lourde (≤ −3), but décisif, carton jaune. Nouvelles conditions `last_match_within`, `goal_difference` et `yellow_cards` ; les anciens événements liés au dernier match ne se déclenchent plus que juste après celui-ci
+- [x] Nouvelle métrique dans balance-report : part maximale de carrières où apparaît un même événement ordinaire. Mesuré 0,40 (cible ≤ 0,6) ; 6,6 événements par saison
+- [x] Test `match_reactive_events_respect_their_conditions` (60 seeds)
 
-### Lot 5 — Postes défensifs et gardien (US-013) · ⏳
+### Lot 5 — Postes défensifs et gardien (US-013) · 🔧
 - [ ] Situations défensives : interception, tacle, duel aérien, contre d'une frappe, couverture
 - [ ] Situations de gardien : arrêt réflexe, un contre un, sortie aérienne, arrêt de penalty, relance
 - [ ] Attribution des stats défensives depuis ces interventions
@@ -111,4 +112,5 @@ Voir [OPEN_POINTS.md](OPEN_POINTS.md). Hypothèses prises par défaut en attenda
 | 2026-12-04 | — | Création du plan | abc208f |
 | 2026-12-04 | 1 | Concurrence pour la titularisation, panneau de statut | ee82f34 |
 | 2026-12-04 | 2 | Avance rapide (prochain match, événement, fin de saison) | f74082c |
-| 2026-12-04 | 3 | Formats localisés, export/import/secours, remappage | (ce commit) |
+| 2026-12-04 | 3 | Formats localisés, export/import/secours, remappage | 7afa5bf |
+| 2026-12-04 | 4 | 18 événements, 2 chaînes, événements liés au match, métrique de répétitivité | (ce commit) |

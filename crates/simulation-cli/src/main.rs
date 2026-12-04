@@ -478,6 +478,19 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
     ok &= check("overall gain over a season", ovr_gain.mean(), 1.5, 6.0);
     ok &= check("narrative events per season", events_seen.mean(), 3.0, 9.0);
     println!("  event frequency: {:?}", distinct_events);
+    // Repetition: no ordinary (non scripted, non follow-up) event in more than 60% of first seasons.
+    let data = GameData::embedded();
+    let max_share = distinct_events
+        .iter()
+        .filter(|(k, _)| data.events.iter().any(|e| &e.id == *k && !e.follow_up_only))
+        .map(|(_, c)| *c as f64 / careers.max(1) as f64)
+        .fold(0.0, f64::max);
+    ok &= check(
+        "max share of careers with a given event",
+        max_share,
+        0.0,
+        0.6,
+    );
     println!(
         "  timing: {:.1} ms per simulated season",
         dt.as_secs_f64() * 1000.0 / careers.max(1) as f64

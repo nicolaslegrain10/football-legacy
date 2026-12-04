@@ -38,5 +38,5 @@ flowchart LR
 ## Anti-répétition
 Cooldown par événement, nombre maximal d'occurrences, cooldown de catégorie (2 semaines), au plus un événement par semaine.
 
-## Contenu V0.1
-17 événements dont 2 chaînes (coéquipier en difficulté → remerciement / retour en concurrent ; chambrage d'un rival → face-à-face) et une accroche vers V0.2 (essai en centre de formation). Tous adaptés à des joueurs de 13 à 15 ans : école, famille, amis, vestiaire, coach, presse locale, recruteurs.
+## Contenu
+35 événements (lot 4) dont 4 chaînes. Historique : V0.1 avec 17 événements dont 2 chaînes (coéquipier en difficulté → remerciement / retour en concurrent ; chambrage d'un rival → face-à-face) et une accroche vers V0.2 (essai en centre de formation). Tous adaptés à des joueurs de 13 à 15 ans : école, famille, amis, vestiaire, coach, presse locale, recruteurs.
