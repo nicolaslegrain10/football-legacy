@@ -25,4 +25,8 @@ export type GameView = { phase: Phase, date: GameDate, weeks_in_season: number, 
 /**
  * Contract, agent and offers (lot 9).
  */
-contract: ContractView, };
+contract: ContractView, 
+/**
+ * The other divisions of the senior pyramid, top first (lot 10).
+ */
+other_leagues: Array<LeagueView>, };

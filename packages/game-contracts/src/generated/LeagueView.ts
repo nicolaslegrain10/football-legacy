@@ -2,4 +2,8 @@
 import type { Fixture } from "./Fixture";
 import type { TableRow } from "./TableRow";
 
-export type LeagueView = { name_key: string, table: Array<TableRow>, fixtures: Array<Fixture>, };
+export type LeagueView = { name_key: string, 
+/**
+ * 1 = top of the senior pyramid, 0 = youth league.
+ */
+tier: number, promoted: number, relegated: number, table: Array<TableRow>, fixtures: Array<Fixture>, };

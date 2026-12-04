@@ -34,5 +34,8 @@ stateDiagram-v2
 ## Premier contrat (dès 17 ans)
 Vers 16-17 ans, des agents proposent leurs services (prestige, temps de jeu ou salaire). Au bilan de saison, le club formateur et les clubs atteints par le réseau de l'agent font des offres : rôle promis, durée, salaire, clause de prolongation. Le joueur négocie en 2 ou 3 tours ; le club accepte, contre-propose ou se retire. Signer ferme les autres offres ; le transfert a lieu au début de la saison suivante, et le temps de jeu promis est vérifié en fin de saison.
 
+## Football senior (dès 18 ans)
+Trois divisions fictives : Ligue Pro 1, Ligue Pro 2 et National amateur, avec une montée et une descente entre chaque. Un joueur sous contrat avec un centre rejoint l'équipe première du club parent ; sans contrat, il joue en National. Au bilan de saison, un jeune pro qui ne joue pas peut partir en prêt, un joueur qui domine reçoit des offres de transfert de clubs plus réputés, et un joueur en fin de contrat négocie son renouvellement ou devient libre.
+
 ## Progression temporelle
 V0.1 : semaine par semaine et « simuler la fin du match ». Les autres modes (jour par jour, jusqu'au prochain événement, saison) sont au backlog (US-012).

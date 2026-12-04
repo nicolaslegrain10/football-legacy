@@ -109,10 +109,41 @@ pub struct NegotiationRound {
     pub message_key: String,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum OfferKind {
+    /// New contract (first contract or renewal).
+    #[default]
+    Contract,
+    /// Another club buys the player's contract and offers him a new one.
+    Transfer,
+    /// One season at another club; the contract with the parent club goes on.
+    Loan,
+}
+
+/// A season-long loan (lot 10).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Loan {
+    pub parent: ClubId,
+    pub club: ClubId,
+    pub club_name: String,
+    pub season: u16,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct ContractOffer {
     pub id: u32,
+    #[serde(default)]
+    pub kind: OfferKind,
+    /// Fictional transfer fee paid to the current club (transfers only).
+    #[serde(default)]
+    pub transfer_fee: Option<u32>,
+    /// Localisation key of the club's league, if it plays in the senior pyramid.
+    #[serde(default)]
+    pub division_key: Option<String>,
     pub club: ClubId,
     pub club_name: String,
     pub club_color: String,
@@ -151,6 +182,8 @@ pub struct ContractView {
     pub agent: Option<AgentView>,
     pub offers: Vec<ContractOffer>,
     pub history: Vec<PlayerContract>,
+    /// Current or announced loan.
+    pub loan: Option<Loan>,
     /// Share of the team's league minutes played this season (0..1).
     pub season_minutes_share: f32,
     /// Share promised by the current contract (0..1).

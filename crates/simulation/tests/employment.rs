@@ -245,14 +245,19 @@ fn signing_elsewhere_moves_the_character_at_the_new_season() {
     .unwrap();
     e.apply(&Command::StartNextSeason).unwrap();
     let s = e.state.as_ref().unwrap();
-    assert_eq!(s.club, o.club);
+    // At 18, a contract signed with an academy is taken over by its senior club.
+    let c = s.career.contract.clone().unwrap();
+    assert_eq!(s.club, c.club);
+    if c.club != o.club {
+        assert!(journal_has(&e, "journal.first_team"));
+    }
     assert!(s.club_ref().squad.contains(&s.career.player));
-    assert!(s.competition.clubs.contains(&o.club));
+    assert!(s.competition.clubs.contains(&s.club));
     assert!(s
         .clubs
         .iter()
-        .filter(|c| c.id != o.club)
-        .all(|c| !c.squad.contains(&s.career.player)));
+        .filter(|x| x.id != s.club)
+        .all(|x| !x.squad.contains(&s.career.player)));
     assert!(s.offers.is_empty());
     assert!(journal_has(&e, "journal.joined_club"));
     // The promised role sets a minimum of trust from the coach.
@@ -262,29 +267,28 @@ fn signing_elsewhere_moves_the_character_at_the_new_season() {
 #[test]
 fn unanswered_offers_expire_with_the_new_season() {
     let mut e = review_at(3, Position::St, 17, 64.0, Some("agent_morel"));
-    let club = e.state.as_ref().unwrap().club;
     e.apply(&Command::StartNextSeason).unwrap();
     let s = e.state.as_ref().unwrap();
     assert!(s.career.contract.is_none());
-    assert_eq!(s.club, club);
     assert!(s.offers.is_empty());
+    // Unsigned at 18: the youth player moves up to his club's senior team.
+    assert_eq!(s.club_ref().name, "Bellerive Athletic");
+    assert!(journal_has(&e, "journal.senior_football"));
 }
 
 #[test]
 fn an_academy_releases_a_player_far_below_its_level() {
     let mut e = review_at(3, Position::St, 17, 64.0, Some("agent_morel"));
-    let o = offers(&e)[0].clone();
-    e.apply(&Command::AnswerOffer {
-        offer: o.id,
-        accept: true,
-    })
-    .unwrap();
-    e.apply(&Command::StartNextSeason).unwrap();
-    // Two seasons later, the contract (3 years) still runs: no new offers.
     let s = e.state.as_mut().unwrap();
-    s.career.contract = None;
-    s.phase = Phase::SeasonEnd;
-    set_level(s, 18, 30.0);
+    let academy = s
+        .clubs
+        .iter()
+        .find(|c| c.name == "Académie Racing Côte-d'Opale")
+        .unwrap()
+        .id;
+    let mut rng = fl_simulation::rng::Rng::stream(1, "test", &[]);
+    fl_simulation::career::transfer_protagonist(s, academy, &mut rng);
+    set_level(s, 17, 30.0);
     employment::season_end(s);
     assert!(offers(&e).is_empty());
     assert!(journal_has(&e, "journal.released"));
@@ -311,7 +315,7 @@ fn the_extension_clause_is_triggered_when_the_player_is_still_wanted() {
     let s = e.state.as_mut().unwrap();
     s.date.season = signed.end_season;
     s.phase = Phase::SeasonEnd;
-    set_level(s, 19, 70.0);
+    set_level(s, 19, 90.0);
     employment::season_end(s);
     let c = e.view().unwrap().contract.current.unwrap();
     assert_eq!(c.end_season, signed.end_season + 1);

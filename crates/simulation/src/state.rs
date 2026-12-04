@@ -45,6 +45,9 @@ pub struct GameState {
     /// Contract offers of the current season review, with the clubs' hidden limits (lot 9).
     #[serde(default)]
     pub offers: Vec<crate::employment::OfferState>,
+    /// Senior divisions simulated in the background (lot 10).
+    #[serde(default)]
+    pub leagues: Vec<Competition>,
     /// Gameplay commands applied since the career started (replay log).
     pub command_log: Vec<Command>,
 }

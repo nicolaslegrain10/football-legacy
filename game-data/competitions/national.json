@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "id": "national",
+  "name_key": "competition.national",
+  "age_category": "senior",
+  "rounds": 2,
+  "first_match_week": 2,
+  "rest_weeks_after_round": 1,
+  "half_length_minutes": 45,
+  "points_win": 3,
+  "points_draw": 1,
+  "clubs": [
+    "bellerive_athletic",
+    "rochebrune_olympique",
+    "val_aure_sports",
+    "saint_clair_etoile",
+    "as_mirabel",
+    "entente_trois_rivieres"
+  ],
+  "pro_contracts": false,
+  "tier": 3,
+  "promoted": 1,
+  "relegated": 0
+}

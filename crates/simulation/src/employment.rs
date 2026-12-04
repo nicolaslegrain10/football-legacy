@@ -6,10 +6,12 @@
 
 use crate::career::{ensure_competition_clubs, journal, transfer_protagonist};
 use crate::data::{AgentDef, ClubDef, CompetitionDef, GameData};
+use crate::pyramid;
 use crate::rng::Rng;
 use crate::state::GameState;
 use fl_domain::contracts::Phase;
 use fl_domain::employment::*;
+use fl_domain::ClubId;
 use serde::{Deserialize, Serialize};
 
 /// Youngest age at which a professional contract can be offered.
@@ -53,8 +55,53 @@ fn pro_competitions() -> impl Iterator<Item = &'static CompetitionDef> {
         .filter(|c| c.pro_contracts)
 }
 
-fn competition_of(club_key: &str) -> Option<&'static CompetitionDef> {
-    pro_competitions().find(|c| c.clubs.iter().any(|k| k == club_key))
+/// Competition a club plays in: its senior division if any, else its youth league.
+pub fn club_competition(s: &GameState, club: ClubId) -> Option<&'static CompetitionDef> {
+    if let Some(d) = pyramid::division_of(s, club) {
+        return Some(d);
+    }
+    let name = &s.clubs.iter().find(|c| c.id == club)?.name;
+    let key = &club_def(name)?.key;
+    GameData::embedded()
+        .competitions
+        .iter()
+        .find(|c| c.tier == 0 && c.clubs.iter().any(|k| k == key))
+}
+
+fn makes_offers(s: &GameState, club: ClubId) -> bool {
+    club_competition(s, club)
+        .map(|c| c.pro_contracts)
+        .unwrap_or(false)
+}
+
+fn club_id_by_key(s: &GameState, key: &str) -> Option<ClubId> {
+    let name = &GameData::embedded()
+        .clubs
+        .iter()
+        .find(|c| c.key == key)?
+        .name;
+    s.clubs.iter().find(|c| &c.name == name).map(|c| c.id)
+}
+
+/// Where a player without a professional club lands: the strongest club of the
+/// lowest senior division.
+fn amateur_landing(s: &GameState) -> Option<ClubId> {
+    let lowest = pyramid::tier_defs().into_iter().last()?;
+    s.clubs
+        .iter()
+        .filter(|c| pyramid::division_of(s, c.id).map(|d| d.id == lowest.id) == Some(true))
+        .filter_map(|c| club_def(&c.name).map(|d| (c.id, d.squad_level)))
+        .max_by(|a, b| a.1.total_cmp(&b.1).then(b.0.cmp(&a.0)))
+        .map(|x| x.0)
+}
+
+/// Senior clubs pay more than academies.
+fn wage_scale(s: &GameState, club: ClubId) -> f32 {
+    match pyramid::division_of(s, club).map(|d| d.tier) {
+        Some(1) => 2.0,
+        Some(2) => 1.3,
+        _ => 1.0,
+    }
 }
 
 /// Level the club expects from a new professional.
@@ -99,7 +146,7 @@ fn negotiation_skill(s: &GameState) -> u8 {
         .unwrap_or(SOLO_NEGOTIATION)
 }
 
-fn limits_for(s: &GameState, c: &ClubDef, margin: f32, best: SquadRole) -> OfferLimits {
+fn limits_for(s: &GameState, c: &ClubDef, scale: f32, margin: f32, best: SquadRole) -> OfferLimits {
     let strategy = agent_def(s).map(|a| a.strategy);
     let money = if strategy == Some(AgentStrategy::Money) {
         1.1
@@ -109,7 +156,10 @@ fn limits_for(s: &GameState, c: &ClubDef, margin: f32, best: SquadRole) -> Offer
     let role_mult = [1.0, 1.3, 1.7];
     let base = |r: SquadRole| {
         round50(
-            (900.0 + margin.max(0.0) * 120.0 + c.reputation * 10.0) * role_mult[r.index()] * money,
+            (900.0 + margin.max(0.0) * 120.0 + c.reputation * 10.0)
+                * role_mult[r.index()]
+                * money
+                * scale,
         )
     };
     let push = 1.12 + negotiation_skill(s) as f32 / 100.0 * 0.25;
@@ -152,27 +202,53 @@ pub fn season_end(s: &mut GameState) {
     s.offers.clear();
     check_promise(s);
     let season = s.date.season;
-    if let Some(c) = s.career.contract.clone() {
-        if c.end_season > season {
-            return;
-        }
-        let current = club_def(&s.club_ref().name);
-        let still_wanted = current
-            .map(|d| evaluation(s, d) >= club_threshold(d))
-            .unwrap_or(false);
-        if c.terms.extension_clause && still_wanted && c.club == s.club {
-            let mut ext = c.clone();
-            ext.end_season += 1;
-            ext.terms.extension_clause = false;
-            s.career.contract = Some(ext);
-            let club = c.club_name.clone();
-            journal(s, "journal.clause_extended", &[("club", club)], 2);
-            return;
-        }
-    } else if s.protagonist().age < MIN_PRO_AGE {
+    if s.protagonist().age < MIN_PRO_AGE {
         return;
     }
-    generate_offers(s);
+    ensure_offer_clubs(s);
+    let on_loan = s.career.loan.as_ref().map(|l| l.season == season) == Some(true);
+    match s.career.contract.clone() {
+        Some(c) if c.end_season > season => {
+            if !on_loan {
+                transfer_offers(s, &c);
+                loan_offer(s, &c);
+            }
+        }
+        Some(c) => {
+            let current = club_def(&s.club_ref().name);
+            let still_wanted = current
+                .map(|d| evaluation(s, d) >= club_threshold(d))
+                .unwrap_or(false);
+            if c.terms.extension_clause && still_wanted && c.club == s.club {
+                let mut ext = c.clone();
+                ext.end_season += 1;
+                ext.terms.extension_clause = false;
+                s.career.contract = Some(ext);
+                let club = c.club_name.clone();
+                journal(s, "journal.clause_extended", &[("club", club)], 2);
+                return;
+            }
+            contract_offers(s);
+        }
+        None => contract_offers(s),
+    }
+    if !s.offers.is_empty() {
+        journal(
+            s,
+            "journal.contract_offers",
+            &[("count", s.offers.len().to_string())],
+            2,
+        );
+    }
+}
+
+/// Every club that could make an offer exists in the world.
+fn ensure_offer_clubs(s: &mut GameState) {
+    let mut rng = Rng::stream(s.seed, "contract-clubs", &[s.date.season as u64]);
+    for def in pro_competitions() {
+        ensure_competition_clubs(s, def, &mut rng);
+    }
+    pyramid::ensure_clubs(s);
 }
 
 fn check_promise(s: &mut GameState) {
@@ -210,15 +286,19 @@ pub fn minutes_share(s: &GameState) -> f32 {
     (s.protagonist().season.minutes as f32 / total).min(1.0)
 }
 
-fn generate_offers(s: &mut GameState) {
-    let data = GameData::embedded();
-    let mut rng = Rng::stream(s.seed, "contract-clubs", &[s.date.season as u64]);
-    // Make sure every club that could make an offer exists in the world.
-    for def in pro_competitions() {
-        ensure_competition_clubs(s, def, &mut rng);
-    }
-    let my_name = s.club_ref().name.clone();
-    let current_def = club_def(&my_name).filter(|d| competition_of(&d.key).is_some());
+struct Candidate {
+    club: ClubId,
+    def: &'static ClubDef,
+    margin: f32,
+    effective: f32,
+}
+
+/// Outside clubs able to sign the character, as the agent would pitch them.
+fn outside_candidates(
+    s: &GameState,
+    min_effective: f32,
+    filter: impl Fn(&Candidate) -> bool,
+) -> Vec<Candidate> {
     let leniency = match agent_def(s).map(|a| a.strategy) {
         Some(AgentStrategy::PlayingTime) => 3.0,
         _ => 0.0,
@@ -226,95 +306,194 @@ fn generate_offers(s: &mut GameState) {
     let network_bonus = agent_def(s)
         .map(|a| a.network as f32 / 100.0 * 3.0)
         .unwrap_or(0.0);
-
-    let mut candidates: Vec<(&'static ClubDef, bool)> = Vec::new();
-    if let Some(d) = current_def {
-        candidates.push((d, true));
-    }
-    let mut outside: Vec<&'static ClubDef> = pro_competitions()
-        .flat_map(|c| c.clubs.iter())
-        .filter_map(|k| data.clubs.iter().find(|c| &c.key == k))
-        .filter(|c| c.name != my_name)
+    let mut v: Vec<Candidate> = s
+        .clubs
+        .iter()
+        .filter(|c| c.id != s.club && makes_offers(s, c.id))
+        .filter_map(|c| {
+            let def = club_def(&c.name)?;
+            let margin = evaluation(s, def) - club_threshold(def) + leniency;
+            Some(Candidate {
+                club: c.id,
+                def,
+                margin,
+                effective: margin + network_bonus,
+            })
+        })
+        .filter(|c| c.effective >= min_effective && filter(c))
         .collect();
     match agent_def(s).map(|a| a.strategy) {
-        Some(AgentStrategy::PlayingTime) => outside.sort_by(|a, b| {
-            a.squad_level
-                .total_cmp(&b.squad_level)
-                .then(a.key.cmp(&b.key))
+        Some(AgentStrategy::PlayingTime) => v.sort_by(|a, b| {
+            b.margin
+                .total_cmp(&a.margin)
+                .then(a.def.key.cmp(&b.def.key))
         }),
-        _ => outside.sort_by(|a, b| {
-            b.reputation
-                .total_cmp(&a.reputation)
-                .then(a.key.cmp(&b.key))
+        _ => v.sort_by(|a, b| {
+            b.def
+                .reputation
+                .total_cmp(&a.def.reputation)
+                .then(a.def.key.cmp(&b.def.key))
         }),
     }
-    candidates.extend(outside.into_iter().take(reach(s)).map(|c| (c, false)));
+    v.truncate(reach(s));
+    v
+}
 
-    let mut next_id = 1;
+fn push_offer(
+    s: &mut GameState,
+    club: ClubId,
+    kind: OfferKind,
+    terms: ContractTerms,
+    limits: OfferLimits,
+    fee: Option<u32>,
+    from_current: bool,
+) {
+    let id = s.offers.len() as u32 + 1;
+    let c = s.club_by_id(club);
+    let division_key = pyramid::division_of(s, club).map(|d| d.name_key.clone());
+    let max_rounds = if kind == OfferKind::Loan {
+        0
+    } else {
+        2 + (negotiation_skill(s) >= 60) as u8
+    };
+    let message_key = match (kind, from_current) {
+        (OfferKind::Loan, _) => "offer.message.loan",
+        (OfferKind::Transfer, _) => "offer.message.transfer",
+        (_, true) => "offer.message.current",
+        (_, false) => "offer.message.outside",
+    };
+    let offer = ContractOffer {
+        id,
+        kind,
+        transfer_fee: fee,
+        division_key,
+        club,
+        club_name: c.name.clone(),
+        club_color: c.primary_color.clone(),
+        from_current_club: from_current,
+        terms,
+        rounds_used: 0,
+        max_rounds,
+        final_offer: kind == OfferKind::Loan,
+        status: OfferStatus::Open,
+        message_key: message_key.into(),
+        history: vec![],
+    };
+    s.offers.push(OfferState { offer, limits });
+}
+
+fn contract_offers(s: &mut GameState) {
+    let my_name = s.club_ref().name.clone();
+    let my_club = s.club;
     let mut current_offered = false;
-    for (def, is_current) in candidates {
-        let margin = evaluation(s, def) - club_threshold(def) + leniency;
-        let effective = if is_current {
-            margin
-        } else {
-            margin + network_bonus
-        };
-        let Some(best) = role_for_margin(effective) else {
+    if makes_offers(s, my_club) {
+        if let Some(d) = club_def(&my_name) {
+            let margin = evaluation(s, d) - club_threshold(d);
+            if let Some(best) = role_for_margin(margin) {
+                let limits = limits_for(s, d, wage_scale(s, my_club), margin, best);
+                let terms = opening_terms(&limits);
+                push_offer(s, my_club, OfferKind::Contract, terms, limits, None, true);
+                current_offered = true;
+            }
+        }
+    }
+    for c in outside_candidates(s, 0.0, |_| true) {
+        let Some(best) = role_for_margin(c.effective) else {
             continue;
         };
-        let limits = limits_for(s, def, margin, best);
-        let club = s
-            .clubs
-            .iter()
-            .find(|c| c.name == def.name)
-            .expect("created above");
-        let max_rounds = 2 + (negotiation_skill(s) >= 60) as u8;
-        let offer = ContractOffer {
-            id: next_id,
-            club: club.id,
-            club_name: club.name.clone(),
-            club_color: club.primary_color.clone(),
-            from_current_club: is_current,
-            terms: opening_terms(&limits),
-            rounds_used: 0,
-            max_rounds,
-            final_offer: false,
-            status: OfferStatus::Open,
-            message_key: if is_current {
-                "offer.message.current"
-            } else {
-                "offer.message.outside"
-            }
-            .into(),
-            history: vec![],
-        };
-        next_id += 1;
-        current_offered |= is_current;
-        s.offers.push(OfferState { offer, limits });
+        let limits = limits_for(s, c.def, wage_scale(s, c.club), c.margin, best);
+        let terms = opening_terms(&limits);
+        push_offer(s, c.club, OfferKind::Contract, terms, limits, None, false);
     }
-
-    if let Some(d) = current_def {
-        if !current_offered && s.career.contract.is_none() {
+    // An academy that does not keep its player says so.
+    let academy = club_competition(s, my_club)
+        .map(|c| c.tier == 0 && c.pro_contracts)
+        .unwrap_or(false);
+    if academy && !current_offered && s.career.contract.is_none() {
+        if let Some(d) = club_def(&my_name) {
             let margin = evaluation(s, d) - club_threshold(d);
             let key = if margin >= -4.0 {
                 "journal.academy_extension"
             } else {
+                s.career.set_flag("released");
                 "journal.released"
             };
-            if key == "journal.released" {
-                s.career.set_flag("released");
-            }
             journal(s, key, &[("club", my_name.clone())], 3);
         }
     }
-    if !s.offers.is_empty() {
-        journal(
+}
+
+/// Clubs above the current one bid for a player who stands out.
+fn transfer_offers(s: &mut GameState, c: &PlayerContract) {
+    if !makes_offers(s, s.club) || c.club != s.club {
+        return;
+    }
+    let my_rep = club_def(&s.club_ref().name)
+        .map(|d| d.reputation)
+        .unwrap_or(0.0);
+    let years_left = (c.end_season - s.date.season) as f32;
+    for cand in outside_candidates(s, 2.0, |x| x.def.reputation > my_rep) {
+        let Some(best) = role_for_margin(cand.effective) else {
+            continue;
+        };
+        let eval = evaluation(s, cand.def);
+        let fee = ((eval - 45.0).max(3.0).powi(2) * 1000.0 * (0.6 + 0.2 * years_left) / 10_000.0)
+            .round() as u32
+            * 10_000;
+        let limits = limits_for(s, cand.def, wage_scale(s, cand.club), cand.margin, best);
+        let terms = opening_terms(&limits);
+        push_offer(
             s,
-            "journal.contract_offers",
-            &[("count", s.offers.len().to_string())],
-            2,
+            cand.club,
+            OfferKind::Transfer,
+            terms,
+            limits,
+            Some(fee.max(10_000)),
+            false,
         );
     }
+}
+
+/// A young player who hardly plays is offered a season-long loan one level below.
+fn loan_offer(s: &mut GameState, c: &PlayerContract) {
+    let season = s.date.season;
+    let Some(div) = pyramid::division_of(s, s.club) else {
+        return;
+    };
+    if s.protagonist().age > 21
+        || c.club != s.club
+        || c.end_season <= season + 1
+        || !(1..=2).contains(&div.tier)
+        || minutes_share(s) >= 0.25
+    {
+        return;
+    }
+    // The parent club keeps paying: the host, one or two levels below, only
+    // needs a usable player. The highest level that wants him is chosen.
+    let host = s
+        .clubs
+        .iter()
+        .filter_map(|x| {
+            let tier = pyramid::division_of(s, x.id)?.tier;
+            let d = club_def(&x.name)?;
+            (tier > div.tier).then(|| (x.id, tier, evaluation(s, d) - club_threshold(d)))
+        })
+        .filter(|(_, _, margin)| *margin >= -10.0)
+        .min_by(|a, b| a.1.cmp(&b.1).then(b.2.total_cmp(&a.2)).then(a.0.cmp(&b.0)));
+    let Some((host, _, margin)) = host else {
+        return;
+    };
+    let d = club_def(&s.club_by_id(host).name).expect("data club");
+    let limits = limits_for(s, d, 1.0, margin, SquadRole::Prospect);
+    push_offer(
+        s,
+        host,
+        OfferKind::Loan,
+        c.terms.clone(),
+        limits,
+        None,
+        false,
+    );
 }
 
 fn offer_mut(s: &mut GameState, id: u32) -> Result<&mut OfferState, String> {
@@ -345,6 +524,9 @@ pub fn negotiate(s: &mut GameState, id: u32, asked: &ContractTerms) -> Result<()
         return Err("invalid terms".into());
     }
     let o = offer_mut(s, id)?;
+    if o.offer.kind == OfferKind::Loan {
+        return Err("a loan is not negotiable".into());
+    }
     if o.offer.final_offer {
         return Err("final offer: accept or decline".into());
     }
@@ -437,6 +619,8 @@ fn sign(s: &mut GameState, id: u32) -> Result<(), String> {
     o.offer.status = OfferStatus::Signed;
     o.offer.message_key = "negotiation.agreed".into();
     let terms = o.offer.terms.clone();
+    let kind = o.offer.kind;
+    let (club, club_name) = (o.offer.club, o.offer.club_name.clone());
     let contract = PlayerContract {
         club: o.offer.club,
         club_name: o.offer.club_name.clone(),
@@ -453,9 +637,20 @@ fn sign(s: &mut GameState, id: u32) -> Result<(), String> {
             other.offer.message_key = "offer.message.superseded".into();
         }
     }
+    if kind == OfferKind::Loan {
+        s.career.loan = Some(Loan {
+            parent: s.club,
+            club,
+            club_name: club_name.clone(),
+            season: season + 1,
+        });
+        journal(s, "journal.loan_agreed", &[("club", club_name)], 2);
+        return Ok(());
+    }
     if let Some(old) = s.career.contract.take() {
         s.career.contract_history.push(old);
     }
+    s.career.loan = None;
     s.career.contract = Some(contract.clone());
     s.career.clear_flag("released");
     let key = match terms.role {
@@ -472,43 +667,89 @@ fn sign(s: &mut GameState, id: u32) -> Result<(), String> {
         ],
         3,
     );
+    if kind == OfferKind::Transfer {
+        journal(s, "journal.transfer_agreed", &[("club", club_name)], 3);
+    }
     Ok(())
 }
 
-/// Start of a new season: unanswered offers expire, a contract with another
-/// club moves the character, and the promised role sets the coach's trust.
-/// Returns true if the character changed club.
-pub fn new_season(s: &mut GameState, first_fixture_id: fl_domain::FixtureId) -> bool {
-    for o in s.offers.iter_mut() {
-        if o.offer.status == OfferStatus::Open {
-            o.offer.status = OfferStatus::Expired;
-        }
-    }
+/// Start of a new season (ages already increased): unanswered offers expire,
+/// loans start or end, a contract with another club moves the character, an
+/// ended contract makes him a free agent, and at 18 a youth player moves up to
+/// senior football. Competitions are rebuilt afterwards by the caller.
+pub fn new_season(s: &mut GameState) {
     s.offers.clear();
     let season = s.date.season + 1;
-    let Some(c) = s.career.contract.clone() else {
-        return false;
-    };
-    if c.start_season != season {
-        return false;
+    let age = s.protagonist().age;
+    if age < pyramid::PYRAMID_AGE && s.career.contract.is_none() {
+        return;
     }
-    let mut moved = false;
-    if c.club != s.club {
-        let name = c.club_name.clone();
-        if let Some(def) = club_def(&name).and_then(|d| competition_of(&d.key)) {
-            let mut rng = Rng::stream(s.seed, "contract-move", &[season as u64]);
-            let ids = ensure_competition_clubs(s, def, &mut rng);
-            transfer_protagonist(s, c.club, def, &ids, first_fixture_id, &mut rng);
-            s.career.set_flag("academy_joined");
-            s.career.clear_flag("academy_join");
-            journal(s, "journal.joined_club", &[("club", name)], 3);
-            moved = true;
+    pyramid::ensure_clubs(s);
+    let mut rng = Rng::stream(s.seed, "contract-move", &[season as u64]);
+    let mut go = |s: &mut GameState, target: ClubId, key: &str| {
+        if target == s.club {
+            return;
+        }
+        transfer_protagonist(s, target, &mut rng);
+        let name = s.club_ref().name.clone();
+        journal(s, key, &[("club", name)], 3);
+    };
+
+    if let Some(l) = s.career.loan.clone() {
+        if l.season == season {
+            go(s, l.club, "journal.loan_start");
+        } else if l.season < season {
+            s.career.loan = None;
+            if s.career.contract.as_ref().map(|c| c.club) == Some(l.parent) {
+                go(s, l.parent, "journal.loan_end");
+            }
         }
     }
-    let floor = [42.0, 55.0, 66.0][c.terms.role.index()];
-    let p = s.protagonist_mut();
-    p.state.coach_confidence = p.state.coach_confidence.max(floor);
-    moved
+    let mut floor_role = None;
+    if let Some(c) = s.career.contract.clone() {
+        if c.start_season == season {
+            go(s, c.club, "journal.joined_club");
+            floor_role = Some(c.terms.role);
+        }
+        if c.end_season < season {
+            s.career.contract_history.push(c);
+            s.career.contract = None;
+            journal(s, "journal.contract_ended", &[], 2);
+            if makes_offers(s, s.club) {
+                if let Some(t) = amateur_landing(s) {
+                    go(s, t, "journal.free_agent");
+                }
+            }
+        }
+    }
+    if age >= 18 && club_competition(s, s.club).map(|c| c.tier) == Some(0) {
+        let parent = club_def(&s.club_ref().name)
+            .and_then(|d| d.parent.clone())
+            .and_then(|k| club_id_by_key(s, &k));
+        let academy = makes_offers(s, s.club);
+        let contracted_here = s.career.contract.as_ref().map(|c| c.club) == Some(s.club);
+        if contracted_here {
+            if let Some(p) = parent {
+                let name = s.club_by_id(p).name.clone();
+                if let Some(c) = s.career.contract.as_mut() {
+                    c.club = p;
+                    c.club_name = name;
+                    floor_role = Some(c.terms.role);
+                }
+                go(s, p, "journal.first_team");
+            }
+        } else if s.career.contract.is_none() {
+            let target = if academy { None } else { parent }.or_else(|| amateur_landing(s));
+            if let Some(t) = target {
+                go(s, t, "journal.senior_football");
+            }
+        }
+    }
+    if let Some(role) = floor_role {
+        let floor = [42.0, 55.0, 66.0][role.index()];
+        let p = s.protagonist_mut();
+        p.state.coach_confidence = p.state.coach_confidence.max(floor);
+    }
 }
 
 pub fn view(s: &GameState) -> ContractView {
@@ -525,6 +766,7 @@ pub fn view(s: &GameState) -> ContractView {
         }),
         offers: s.offers.iter().map(|o| o.offer.clone()).collect(),
         history: s.career.contract_history.clone(),
+        loan: s.career.loan.clone(),
         season_minutes_share: minutes_share(s),
         promised_minutes_share: s
             .career

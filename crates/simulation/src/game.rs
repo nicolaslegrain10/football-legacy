@@ -182,7 +182,6 @@ fn potential_estimate(s: &GameState) -> PotentialEstimate {
 }
 
 pub fn view(s: &GameState) -> GameView {
-    let data = GameData::embedded();
     let p = s.protagonist();
     let club_view = |c: &fl_domain::world::Club| ClubView {
         id: c.id,
@@ -282,15 +281,7 @@ pub fn view(s: &GameState) -> GameView {
         clubs: s.clubs.iter().map(club_view).collect(),
         squad,
         players: names,
-        league: LeagueView {
-            name_key: s.competition.name_key.clone(),
-            table: crate::calendar::table(
-                &s.competition,
-                data.competition_def(&s.competition.id).points_win,
-                data.competition_def(&s.competition.id).points_draw,
-            ),
-            fixtures: s.competition.fixtures.clone(),
-        },
+        league: league_view(&s.competition),
         plan: s.career.plan.clone(),
         last_training: s.last_training.clone(),
         pending_event: crate::narrative::view(s),
@@ -306,6 +297,24 @@ pub fn view(s: &GameState) -> GameView {
         season_summary: s.season_summary.clone(),
         settings: s.career.settings.clone(),
         contract: crate::employment::view(s),
+        other_leagues: {
+            let mut v: Vec<LeagueView> = s.leagues.iter().map(league_view).collect();
+            v.sort_by_key(|l| l.tier);
+            v
+        },
+    }
+}
+
+fn league_view(c: &fl_domain::world::Competition) -> LeagueView {
+    let data = GameData::embedded();
+    let d = data.competition_def(&c.id);
+    LeagueView {
+        name_key: c.name_key.clone(),
+        tier: d.tier,
+        promoted: d.promoted,
+        relegated: d.relegated,
+        table: crate::calendar::table(c, d.points_win, d.points_draw),
+        fixtures: c.fixtures.clone(),
     }
 }
 

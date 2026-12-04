@@ -206,23 +206,23 @@ test('a goalkeeper career gets goalkeeper interventions', async ({ page }) => {
   expect(keeperActions).toBeGreaterThan(0);
 });
 
-test('first professional contract: offers, negotiation and signature', async ({ page }) => {
-  test.setTimeout(180_000);
-  type View = {
-    phase: string;
-    protagonist: { age: number };
-    pending_event: { choices: { id: string; available: boolean }[] } | null;
-    contract: { offers: { id: number; status: string }[] };
-  };
+type View = {
+  phase: string;
+  protagonist: { age: number };
+  pending_event: { choices: { id: string; available: boolean }[] } | null;
+  contract: { offers: { id: number; status: string }[] };
+  league: { tier: number };
+};
+
+/** Drives the engine through the bridge (fast) until `done` holds at a season review. */
+async function driveCareer(page: Page, done: (v: View) => boolean, seeds: number[]): Promise<boolean> {
   const cmd = async (body: object): Promise<View> => {
     const r = await page.request.post('/api/command', { data: body });
     const env = (await r.json()) as { ok: boolean; response?: { view: View }; error?: unknown };
     if (!env.ok) throw new Error(JSON.stringify(env.error));
     return env.response!.view;
   };
-  // Drive the engine quickly to the season review at 17 with at least one offer.
-  let found = false;
-  for (const seed of [11, 21, 31, 41, 51, 61]) {
+  for (const seed of seeds) {
     let v = await cmd({
       type: 'new_career',
       input: {
@@ -249,13 +249,10 @@ test('first professional contract: offers, negotiation and signature', async ({ 
         },
       },
     });
-    for (let i = 0; i < 400; i++) {
+    for (let i = 0; i < 500; i++) {
       if (v.phase === 'season_end') {
-        if (v.protagonist.age >= 17 && v.contract.offers.some((o) => o.status === 'open')) {
-          found = true;
-          break;
-        }
-        if (v.protagonist.age >= 18) break;
+        if (done(v)) return true;
+        if (v.protagonist.age >= 20) break;
         v = await cmd({ type: 'start_next_season' });
       } else if (v.pending_event) {
         const c = v.pending_event.choices.find((x) => x.available)!;
@@ -264,8 +261,17 @@ test('first professional contract: offers, negotiation and signature', async ({ 
         v = await cmd({ type: 'advance_until', target: 'season_end' });
       }
     }
-    if (found) break;
   }
+  return false;
+}
+
+test('first professional contract: offers, negotiation and signature', async ({ page }) => {
+  test.setTimeout(180_000);
+  const found = await driveCareer(
+    page,
+    (v) => v.protagonist.age >= 17 && v.contract.offers.some((o) => o.status === 'open'),
+    [11, 21, 31, 41, 51, 61],
+  );
   expect(found).toBe(true);
 
   await page.goto('/');
@@ -285,4 +291,18 @@ test('first professional contract: offers, negotiation and signature', async ({ 
   await expect(page.getByTestId('current-contract')).toBeVisible();
   await page.getByTestId('nav-journal').click();
   await expect(page.getByTestId('journal')).toContainText(/Premier contrat|Contrat signé/);
+});
+
+test('senior divisions: league page shows the pyramid and the zones', async ({ page }) => {
+  test.setTimeout(180_000);
+  expect(await driveCareer(page, (v) => v.league.tier > 0, [11])).toBe(true);
+  await page.goto('/');
+  await page.getByTestId('continue').click();
+  await idle(page);
+  await page.getByTestId('nav-league').click();
+  await expect(page.locator('tr.zone-up, tr.zone-down').first()).toBeVisible();
+  const others = page.locator('[data-testid^="division-"]');
+  await expect(others).toHaveCount(2);
+  await others.first().locator('summary').click();
+  await expect(others.first().locator('table')).toBeVisible();
 });

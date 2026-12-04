@@ -14,6 +14,7 @@ pub mod game;
 pub mod intervention;
 pub mod match_engine;
 pub mod narrative;
+pub mod pyramid;
 pub mod rng;
 pub mod state;
 pub mod training;

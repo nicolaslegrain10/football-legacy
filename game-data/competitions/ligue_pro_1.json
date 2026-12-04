@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "id": "ligue_pro_1",
+  "name_key": "competition.ligue_pro_1",
+  "age_category": "senior",
+  "rounds": 2,
+  "first_match_week": 2,
+  "rest_weeks_after_round": 1,
+  "half_length_minutes": 45,
+  "points_win": 3,
+  "points_draw": 1,
+  "clubs": [
+    "racing_opale",
+    "fc_vallee_noire",
+    "olympique_port_galet",
+    "stade_rivecourt",
+    "as_monts_argent",
+    "union_ferrandiere"
+  ],
+  "pro_contracts": true,
+  "tier": 1,
+  "promoted": 0,
+  "relegated": 1
+}

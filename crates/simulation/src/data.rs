@@ -28,6 +28,9 @@ pub struct ClubDef {
     pub facilities: f32,
     pub squad_level: f32,
     pub coach: CoachDef,
+    /// Senior club this youth team belongs to (lot 10).
+    #[serde(default)]
+    pub parent: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -52,6 +55,15 @@ pub struct CompetitionDef {
     /// Clubs of this competition can offer professional contracts (lot 9).
     #[serde(default)]
     pub pro_contracts: bool,
+    /// Level in the senior pyramid (1 = top); 0 for youth competitions (lot 10).
+    #[serde(default)]
+    pub tier: u8,
+    /// Clubs going up to the tier above at the end of the season.
+    #[serde(default)]
+    pub promoted: u8,
+    /// Clubs going down to the tier below at the end of the season.
+    #[serde(default)]
+    pub relegated: u8,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -199,10 +211,14 @@ impl GameData {
                 clubs: &[
                     include_str!("../../../game-data/clubs/regional_u14.json"),
                     include_str!("../../../game-data/clubs/academy_u16.json"),
+                    include_str!("../../../game-data/clubs/senior.json"),
                 ],
                 competitions: &[
                     include_str!("../../../game-data/competitions/regional_u14.json"),
                     include_str!("../../../game-data/competitions/academy_u16.json"),
+                    include_str!("../../../game-data/competitions/ligue_pro_1.json"),
+                    include_str!("../../../game-data/competitions/ligue_pro_2.json"),
+                    include_str!("../../../game-data/competitions/national.json"),
                 ],
                 names: EMBEDDED_NAMES,
                 balancing: include_str!("../../../game-data/balancing/default.json"),
@@ -341,6 +357,41 @@ impl GameData {
             .all(|n| n.first_names.is_empty() || n.last_names.is_empty())
         {
             p.push("names: need at least one non-empty name pool".into());
+        }
+        for c in &self.clubs {
+            if let Some(parent) = &c.parent {
+                if !self.clubs.iter().any(|x| &x.key == parent) {
+                    p.push(format!("club '{}': unknown parent '{parent}'", c.key));
+                }
+            }
+        }
+        let mut names = std::collections::BTreeSet::new();
+        for c in &self.clubs {
+            if !names.insert(&c.name) {
+                p.push(format!("club name '{}' used twice", c.name));
+            }
+        }
+        let tiers: Vec<&CompetitionDef> = self.competitions.iter().filter(|c| c.tier > 0).collect();
+        for c in &tiers {
+            if let Some(below) = tiers.iter().find(|x| x.tier == c.tier + 1) {
+                if c.relegated != below.promoted {
+                    p.push(format!(
+                        "competitions '{}' and '{}': relegated and promoted counts differ",
+                        c.id, below.id
+                    ));
+                }
+            } else if c.relegated > 0 {
+                p.push(format!("competition '{}' relegates into nothing", c.id));
+            }
+            if c.tier == 1 && c.promoted > 0 {
+                p.push(format!(
+                    "competition '{}' promotes above the top tier",
+                    c.id
+                ));
+            }
+            if (c.promoted + c.relegated) as usize >= c.clubs.len() {
+                p.push(format!("competition '{}': too many moving clubs", c.id));
+            }
         }
         let mut agent_ids = std::collections::BTreeSet::new();
         for a in &self.agents {
