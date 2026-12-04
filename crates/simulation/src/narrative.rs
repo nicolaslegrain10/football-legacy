@@ -160,6 +160,12 @@ pub enum Effect {
     Rest {
         weeks: u8,
     },
+    /// Academy trial day: the engine evaluates the character and sets
+    /// `academy_admitted` or `academy_rejected`.
+    AcademyTrial {
+        #[serde(default)]
+        bonus: f32,
+    },
 }
 
 fn one_u8() -> u8 {
@@ -761,6 +767,14 @@ fn apply_effect(
             let p = s.protagonist_mut();
             p.state.injury_weeks = p.state.injury_weeks.max(*weeks);
             summary.push("rest".into());
+        }
+        Effect::AcademyTrial { bonus } => {
+            let admitted = crate::career::academy_trial(s, *bonus);
+            summary.push(if admitted {
+                "academy:+".into()
+            } else {
+                "academy:-".into()
+            });
         }
     }
 }

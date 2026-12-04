@@ -355,6 +355,223 @@
         }
       ],
       "tags": []
+    },
+    {
+      "id": "academy_trial_day",
+      "version": 1,
+      "category": "detection",
+      "priority": 60,
+      "weight": 1,
+      "cooldown_weeks": 0,
+      "follow_up_only": true,
+      "conditions": [],
+      "characters": {},
+      "title_key": "events.academy_trial_day.title",
+      "text_key": "events.academy_trial_day.text",
+      "choices": [
+        {
+          "id": "give_everything",
+          "text_key": "events.academy_trial_day.choices.give_everything",
+          "outcome_key": "events.academy_trial_day.outcomes.give_everything",
+          "effects": [
+            {
+              "type": "academy_trial",
+              "bonus": 2.0
+            },
+            {
+              "type": "stat",
+              "stat": "fatigue",
+              "delta": 12
+            }
+          ],
+          "follow_ups": [
+            {
+              "event": "academy_verdict_yes",
+              "in_weeks": 1
+            },
+            {
+              "event": "academy_verdict_no",
+              "in_weeks": 1
+            }
+          ]
+        },
+        {
+          "id": "play_your_game",
+          "text_key": "events.academy_trial_day.choices.play_your_game",
+          "outcome_key": "events.academy_trial_day.outcomes.play_your_game",
+          "effects": [
+            {
+              "type": "academy_trial",
+              "bonus": 0.5
+            },
+            {
+              "type": "attr",
+              "attr": "composure",
+              "delta": 0.4
+            }
+          ],
+          "follow_ups": [
+            {
+              "event": "academy_verdict_yes",
+              "in_weeks": 1
+            },
+            {
+              "event": "academy_verdict_no",
+              "in_weeks": 1
+            }
+          ]
+        },
+        {
+          "id": "show_leadership",
+          "text_key": "events.academy_trial_day.choices.show_leadership",
+          "outcome_key": "events.academy_trial_day.outcomes.show_leadership",
+          "effects": [
+            {
+              "type": "academy_trial",
+              "bonus": 1.0
+            },
+            {
+              "type": "attr",
+              "attr": "leadership",
+              "delta": 0.5
+            }
+          ],
+          "follow_ups": [
+            {
+              "event": "academy_verdict_yes",
+              "in_weeks": 1
+            },
+            {
+              "event": "academy_verdict_no",
+              "in_weeks": 1
+            }
+          ]
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "academy_verdict_yes",
+      "version": 1,
+      "category": "detection",
+      "priority": 60,
+      "weight": 1,
+      "cooldown_weeks": 0,
+      "follow_up_only": true,
+      "conditions": [
+        {
+          "type": "flag",
+          "flag": "academy_admitted"
+        }
+      ],
+      "characters": {},
+      "title_key": "events.academy_verdict_yes.title",
+      "text_key": "events.academy_verdict_yes.text",
+      "choices": [
+        {
+          "id": "sign",
+          "text_key": "events.academy_verdict_yes.choices.sign",
+          "outcome_key": "events.academy_verdict_yes.outcomes.sign",
+          "effects": [
+            {
+              "type": "set_flag",
+              "flag": "academy_join"
+            },
+            {
+              "type": "stat",
+              "stat": "motivation",
+              "delta": 10
+            },
+            {
+              "type": "journal",
+              "key": "journal.academy_signed",
+              "importance": 3
+            }
+          ]
+        },
+        {
+          "id": "stay_loyal",
+          "text_key": "events.academy_verdict_yes.choices.stay_loyal",
+          "outcome_key": "events.academy_verdict_yes.outcomes.stay_loyal",
+          "effects": [
+            {
+              "type": "set_flag",
+              "flag": "academy_declined_offer"
+            },
+            {
+              "type": "stat",
+              "stat": "cohesion",
+              "delta": 8
+            },
+            {
+              "type": "stat",
+              "stat": "family",
+              "delta": 5
+            },
+            {
+              "type": "journal",
+              "key": "journal.academy_declined",
+              "importance": 3
+            }
+          ]
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "academy_verdict_no",
+      "version": 1,
+      "category": "detection",
+      "priority": 60,
+      "weight": 1,
+      "cooldown_weeks": 0,
+      "follow_up_only": true,
+      "conditions": [
+        {
+          "type": "flag",
+          "flag": "academy_rejected"
+        }
+      ],
+      "characters": {},
+      "title_key": "events.academy_verdict_no.title",
+      "text_key": "events.academy_verdict_no.text",
+      "choices": [
+        {
+          "id": "bounce_back",
+          "text_key": "events.academy_verdict_no.choices.bounce_back",
+          "outcome_key": "events.academy_verdict_no.outcomes.bounce_back",
+          "effects": [
+            {
+              "type": "attr",
+              "attr": "determination",
+              "delta": 1.0
+            },
+            {
+              "type": "stat",
+              "stat": "motivation",
+              "delta": 6
+            }
+          ]
+        },
+        {
+          "id": "doubt",
+          "text_key": "events.academy_verdict_no.choices.doubt",
+          "outcome_key": "events.academy_verdict_no.outcomes.doubt",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "morale",
+              "delta": -8
+            },
+            {
+              "type": "stat",
+              "stat": "confidence",
+              "delta": -5
+            }
+          ]
+        }
+      ],
+      "tags": []
     }
   ]
 }

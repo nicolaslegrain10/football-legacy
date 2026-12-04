@@ -15,8 +15,8 @@ Document vivant, **mis à jour à la fin de chaque lot**. Il permet de reprendre
 | Clé | Valeur |
 |---|---|
 | Branche de travail | `feat/evolutions` (basée sur `chore/v0.1-validation`, PR #1) |
-| Dernier lot terminé | Lot 5 |
-| Lot en cours | Lot 6 |
+| Dernier lot terminé | Lot 6 |
+| Lot en cours | Lot 7 |
 | Dernière mise à jour | 2026-12-04 |
 
 ## Définition de terminé (chaque lot)
@@ -76,14 +76,18 @@ Limite connue : dans l'application Tauri, le téléchargement passe par le navig
 - [x] balance-report par poste (ailier, milieu, défenseur central, gardien) : apparitions 4,6 à 5,9 sur 6, notes de 6,1 à 6,5, de 2,5 à 5,9 interventions par match. ALL WITHIN TARGETS
 - [x] Tests : `defenders_and_keepers_get_coherent_interventions`, `a_benched_outfield_character_never_goes_in_goal` (non-régression d'un bug trouvé par le rapport d'équilibrage) ; E2E carrière de gardien
 
-### Lot 6 — Carrière junior : détection et centre de formation (US-017, V0.2) · 🔧
-- [ ] Catégories d'âge U14 → U15 → U16 (nom de compétition selon l'âge)
-- [ ] Essai en centre de formation (journée d'essai jouée : mini-match + évaluation)
-- [ ] Admission ou refus ; nouveau club (centre) avec sa propre ligue U16-U17
-- [ ] Possibilité de ne pas être détecté et de rester au club amateur
-- [ ] Sauvegardes : migration du format d'état (state_format 2)
+### Lot 6 — Carrière junior : détection et centre de formation (US-017, V0.2) · ✅
+- [x] Catégories d'âge : le nom de la compétition suit l'âge (U14, U15, U16…)
+- [x] Détection : l'intérêt des recruteurs (≥ 35 en fin de saison) déclenche une invitation, au maximum 3 dans une carrière. Ne pas être détecté reste possible (40 % des carrières détectées en 3 saisons)
+- [x] Journée d'essai jouée sous forme d'événement : trois approches, chacune avec son bonus. Évaluation par le moteur (niveau, forme, intérêt des recruteurs, effort, part d'aléa) contre un seuil de 53
+- [x] Réponse : admis (signer, ou rester fidèle à son club) ou refusé (rebondir ou douter). Après un refus, une nouvelle invitation reste possible plus tard
+- [x] Signature → à la saison suivante, arrivée dans un des 4 centres de formation fictifs (`game-data/clubs/academy_u16.json`) et dans le championnat national U16 (2 × 40 min). Effectifs générés à l'âge du joueur, nouvelles relations, journal
+- [x] Données : plusieurs compétitions et fichiers de clubs, validation des clés en double
+- [x] Pas de changement de `state_format` : le format d'état n'avait pas besoin d'évoluer, les anciennes sauvegardes restent lisibles
+- [x] Mesures (4 saisons, choix aléatoires) : 40 % détectés, 21 % passent un essai, 71 % des essais réussis, 4 % rejoignent un centre
+- [x] Tests `joining_an_academy_moves_the_character_to_a_new_league` et `academy_trial_depends_on_the_player`
 
-### Lot 7 — Lisibilité de la progression (US-023) et performance front (US-024) · ⏳
+### Lot 7 — Lisibilité de la progression (US-023) et performance front (US-024) · 🔧
 - [ ] Historique hebdomadaire des attributs clés et graphiques dans le profil
 - [ ] Phaser chargé à la demande (chunk initial < 500 ko)
 
@@ -116,4 +120,5 @@ Voir [OPEN_POINTS.md](OPEN_POINTS.md). Hypothèses prises par défaut en attenda
 | 2026-12-04 | 2 | Avance rapide (prochain match, événement, fin de saison) | f74082c |
 | 2026-12-04 | 3 | Formats localisés, export/import/secours, remappage | 7afa5bf |
 | 2026-12-04 | 4 | 18 événements, 2 chaînes, événements liés au match, métrique de répétitivité | 90a51da |
-| 2026-12-04 | 5 | Défenseurs et gardiens jouables, stats et objectifs par poste | (ce commit) |
+| 2026-12-04 | 5 | Défenseurs et gardiens jouables, stats et objectifs par poste | 4de77c6 |
+| 2026-12-04 | 6 | Détection, essai, centres de formation et championnat U16 | (ce commit) |

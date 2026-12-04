@@ -823,3 +823,78 @@ fn a_benched_outfield_character_never_goes_in_goal() {
         }
     }
 }
+
+#[test]
+fn joining_an_academy_moves_the_character_to_a_new_league() {
+    let mut e = engine(42);
+    play_season(&mut e, 1, 5000);
+    let old_club = e.state.as_ref().unwrap().club;
+    e.state.as_mut().unwrap().career.set_flag("academy_join");
+    e.apply(&Command::StartNextSeason).unwrap();
+    let s = e.state.as_ref().unwrap();
+    assert_ne!(s.club, old_club);
+    assert_eq!(s.competition.id, "academy_u16");
+    assert_eq!(s.competition.half_length_minutes, 40);
+    assert_eq!(s.clubs.len(), 8);
+    assert!(s.career.has_flag("academy_joined"));
+    assert!(s.club_ref().squad.contains(&s.career.player));
+    assert!(!s.club_by_id(old_club).squad.contains(&s.career.player));
+    for p in s.players.values() {
+        assert_eq!(
+            s.clubs.iter().filter(|c| c.squad.contains(&p.id)).count(),
+            1,
+            "player {} in several squads",
+            p.id
+        );
+    }
+    // The new season is fully playable and coherent.
+    play_season(&mut e, 2, 5000);
+    let s = e.state.as_ref().unwrap();
+    assert_eq!(s.phase, Phase::SeasonEnd);
+    assert!(s.competition.fixtures.iter().all(|f| f.result.is_some()));
+    let league_goals: u32 = s
+        .competition
+        .fixtures
+        .iter()
+        .map(|f| {
+            f.result
+                .as_ref()
+                .map(|r| (r.home_goals + r.away_goals) as u32)
+                .unwrap_or(0)
+        })
+        .sum();
+    let player_goals: u32 = s
+        .players
+        .values()
+        .filter(|p| {
+            p.club
+                .map(|c| s.competition.clubs.contains(&c))
+                .unwrap_or(false)
+        })
+        .map(|p| p.season.goals)
+        .sum();
+    assert_eq!(league_goals, player_goals);
+    // Next season stays in the academy league.
+    e.apply(&Command::StartNextSeason).unwrap();
+    assert_eq!(e.state.as_ref().unwrap().competition.id, "academy_u16");
+    let st = e.state.clone().unwrap();
+    let mut flags = st.career.flags.clone();
+    flags.sort();
+    assert_eq!(flags.iter().filter(|f| *f == "academy_joined").count(), 1);
+}
+
+#[test]
+fn academy_trial_depends_on_the_player() {
+    let base = engine(5).state.unwrap();
+    let mut strong = base.clone();
+    let mut weak = base;
+    let me = strong.career.player;
+    for a in fl_domain::Attr::ALL {
+        strong.players.get_mut(&me).unwrap().attributes.set(a, 80.0);
+        weak.players.get_mut(&me).unwrap().attributes.set(a, 25.0);
+    }
+    assert!(fl_simulation::career::academy_trial(&mut strong, 0.0));
+    assert!(strong.career.has_flag("academy_admitted"));
+    assert!(!fl_simulation::career::academy_trial(&mut weak, 2.0));
+    assert!(weak.career.has_flag("academy_rejected"));
+}

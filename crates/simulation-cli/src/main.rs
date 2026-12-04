@@ -536,6 +536,49 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
         );
     }
 
+    println!("\n## Youth pathway (striker, 4 seasons, autopilot with random choices)");
+    {
+        let n = careers.max(50);
+        let (mut interest, mut trial, mut admitted, mut joined) = (0u32, 0u32, 0u32, 0u32);
+        for i in 0..n {
+            let mut e = new_engine(seed.wrapping_mul(7).wrapping_add(i), Position::St);
+            for season in 0..4u64 {
+                play_season(&mut e, i as u64 * 10 + season, 5000);
+                if season < 3 {
+                    let _ = e.apply(&Command::StartNextSeason);
+                }
+            }
+            let s = e.state.as_ref().expect("state");
+            let j = |k: &str| s.career.journal.iter().any(|x| x.key == k);
+            interest += s
+                .career
+                .journal
+                .iter()
+                .any(|x| x.key == "journal.scout_interest" && x.season <= 3)
+                as u32;
+            trial += j("journal.academy_trial") as u32;
+            admitted += j("journal.academy_admitted") as u32;
+            joined += j("journal.joined_academy") as u32;
+        }
+        let f = |x: u32| x as f64 / n as f64;
+        println!(
+            "  scouted {:.2}, trial {:.2}, admitted {:.2}, joined {:.2}",
+            f(interest),
+            f(trial),
+            f(admitted),
+            f(joined)
+        );
+        ok &= check(
+            "share of careers scouted in 3 seasons",
+            f(interest),
+            0.3,
+            0.9,
+        );
+        let admit_rate = admitted as f64 / trial.max(1) as f64;
+        ok &= check("academy admission rate after a trial", admit_rate, 0.3, 0.8);
+        ok &= check("share of careers joining an academy", f(joined), 0.02, 0.45);
+    }
+
     println!(
         "\nRESULT: {}",
         if ok {

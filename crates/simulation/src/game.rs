@@ -282,8 +282,8 @@ pub fn view(s: &GameState) -> GameView {
             name_key: s.competition.name_key.clone(),
             table: crate::calendar::table(
                 &s.competition,
-                data.competition.points_win,
-                data.competition.points_draw,
+                data.competition_def(&s.competition.id).points_win,
+                data.competition_def(&s.competition.id).points_draw,
             ),
             fixtures: s.competition.fixtures.clone(),
         },

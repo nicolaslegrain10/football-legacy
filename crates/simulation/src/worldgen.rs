@@ -12,7 +12,7 @@ use fl_domain::{Attr, Attributes, ClubId, PlayerId};
 use std::collections::BTreeMap;
 
 /// Squad template per club (position, count).
-const SQUAD_TEMPLATE: &[(Position, u8)] = &[
+pub const SQUAD_TEMPLATE: &[(Position, u8)] = &[
     (Position::Gk, 2),
     (Position::Cb, 3),
     (Position::Fb, 3),
@@ -290,7 +290,12 @@ pub fn new_career(input: &NewCareerInput) -> Result<GameState, String> {
     let my_club: ClubId = 1;
     let my_id = next_id;
     next_id += 1;
-    let level = data.clubs[0].squad_level;
+    let level = data
+        .clubs
+        .iter()
+        .find(|c| c.key == data.competition.clubs[0])
+        .expect("validated")
+        .squad_level;
     let mut me = gen_player(
         &mut rng,
         data,

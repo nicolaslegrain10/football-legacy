@@ -360,8 +360,8 @@ fn season_end(s: &mut GameState) {
     let data = GameData::embedded();
     let table = calendar::table(
         &s.competition,
-        data.competition.points_win,
-        data.competition.points_draw,
+        data.competition_def(&s.competition.id).points_win,
+        data.competition_def(&s.competition.id).points_draw,
     );
     let champion = table[0].club;
     let position = table
@@ -513,7 +513,12 @@ pub fn start_next_season(s: &mut GameState) -> Result<(), String> {
         .max()
         .unwrap_or(0)
         + 1;
-    s.competition = calendar::generate(&data.competition, &s.competition.clubs.clone(), first_id);
+    if s.career.has_flag("academy_join") && !s.career.has_flag("academy_joined") {
+        join_academy(s, first_id);
+    } else {
+        let def = data.competition_def(&s.competition.id).clone();
+        s.competition = calendar::generate(&def, &s.competition.clubs.clone(), first_id);
+    }
     s.date.season += 1;
     s.date.week = 1;
     s.season_summary = None;
@@ -691,4 +696,145 @@ pub fn advance_until(s: &mut GameState, target: AdvanceTarget) -> Result<(), Str
         }
     }
     Ok(())
+}
+
+/// Trial day evaluation. Deterministic for a given state; returns admission.
+pub fn academy_trial(s: &mut GameState, bonus: f32) -> bool {
+    let mut rng = Rng::stream(
+        s.seed,
+        "academy-trial",
+        &[s.date.season as u64, s.date.week as u64],
+    );
+    let p = s.protagonist();
+    let score = p.overall()
+        + (p.state.form - 50.0) * 0.12
+        + s.career.scout_interest * 0.08
+        + bonus
+        + rng.normal() * 3.0;
+    let admitted = score >= ACADEMY_THRESHOLD;
+    s.career.clear_flag("academy_trial_pending");
+    s.career.clear_flag("academy_admitted");
+    s.career.clear_flag("academy_rejected");
+    s.career.set_flag(if admitted {
+        "academy_admitted"
+    } else {
+        "academy_rejected"
+    });
+    s.career.scout_interest = if admitted {
+        s.career.scout_interest
+    } else {
+        10.0
+    };
+    let key = if admitted {
+        "journal.academy_admitted"
+    } else {
+        "journal.academy_rejected"
+    };
+    journal(s, key, &[], 3);
+    admitted
+}
+
+/// Minimum trial score (character overall ± form, scouting, effort, luck).
+pub const ACADEMY_THRESHOLD: f32 = 53.0;
+
+/// Moves the character to an academy and its league for the new season.
+fn join_academy(s: &mut GameState, first_fixture_id: fl_domain::FixtureId) {
+    let data = GameData::embedded();
+    let Some(def) = data
+        .competitions
+        .iter()
+        .find(|c| c.id == "academy_u16")
+        .cloned()
+    else {
+        return;
+    };
+    let mut rng = Rng::stream(s.seed, "academy-join", &[s.date.season as u64]);
+    let age = s.protagonist().age;
+    let mut ids = Vec::new();
+    for key in &def.clubs {
+        let cdef = data
+            .clubs
+            .iter()
+            .find(|c| &c.key == key)
+            .expect("validated");
+        let existing = s.clubs.iter().find(|c| c.name == cdef.name).map(|c| c.id);
+        let id = existing.unwrap_or_else(|| {
+            let id = s.clubs.iter().map(|c| c.id).max().unwrap_or(0) + 1;
+            let mut squad = Vec::new();
+            let mut shirt = 1u8;
+            for (pos, n) in crate::worldgen::SQUAD_TEMPLATE {
+                for _ in 0..*n {
+                    let pid = s.next_player_id;
+                    s.next_player_id += 1;
+                    let p = crate::worldgen::gen_player(
+                        &mut rng,
+                        data,
+                        pid,
+                        *pos,
+                        cdef.squad_level,
+                        age,
+                        Some(id),
+                        shirt,
+                    );
+                    s.players.insert(pid, p);
+                    squad.push(pid);
+                    shirt += 1;
+                }
+            }
+            s.clubs.push(fl_domain::world::Club {
+                id,
+                name: cdef.name.clone(),
+                short_name: cdef.short_name.clone(),
+                city: cdef.city.clone(),
+                primary_color: cdef.primary_color.clone(),
+                secondary_color: cdef.secondary_color.clone(),
+                reputation: cdef.reputation,
+                facilities: cdef.facilities,
+                coach: fl_domain::world::Coach {
+                    name: cdef.coach.name.clone(),
+                    philosophy: cdef.coach.philosophy,
+                    formation: cdef.coach.formation,
+                    quality: cdef.coach.quality,
+                    youth_trust: cdef.coach.youth_trust,
+                },
+                squad,
+            });
+            id
+        });
+        ids.push(id);
+    }
+    let target = ids[rng.range_u32(0, ids.len() as u32 - 1) as usize];
+    let me = s.career.player;
+    let old = s.club;
+    s.club_by_id_mut(old).squad.retain(|id| *id != me);
+    s.club_by_id_mut(target).squad.push(me);
+    {
+        let p = s.protagonist_mut();
+        p.club = Some(target);
+        p.state.coach_confidence = 45.0;
+        p.state.cohesion = 25.0;
+    }
+    let mates: Vec<fl_domain::PlayerId> = s
+        .club_by_id(target)
+        .squad
+        .iter()
+        .copied()
+        .filter(|id| *id != me)
+        .collect();
+    for m in mates {
+        s.career
+            .relationships
+            .entry(m)
+            .or_insert(fl_domain::career::Relationship {
+                affinity: rng.range_f32(-5.0, 10.0),
+                trust: 15.0,
+                memories: vec![],
+            });
+    }
+    s.club = target;
+    s.competition = calendar::generate(&def, &ids, first_fixture_id);
+    s.career.set_flag("academy_joined");
+    s.career.clear_flag("academy_join");
+    let name = s.club_ref().name.clone();
+    journal(s, "journal.joined_academy", &[("club", name)], 3);
 }
