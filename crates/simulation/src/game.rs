@@ -11,10 +11,30 @@ use fl_domain::contracts::*;
 use fl_domain::player::Player;
 use fl_domain::world::GameDate;
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
-#[derive(Debug, Default, Clone)]
+/// The engine works on the game data it is given (FOO-20). `Engine::new()`
+/// keeps building an engine on the embedded data set; `Engine::with_data`
+/// injects another one (data pack, test data).
+#[derive(Clone)]
 pub struct Engine {
     pub state: Option<GameState>,
+    data: Arc<GameData>,
+}
+
+impl Default for Engine {
+    fn default() -> Self {
+        Self::with_data(GameData::shared())
+    }
+}
+
+impl std::fmt::Debug for Engine {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Engine")
+            .field("state", &self.state)
+            .field("data_version", &self.data.version)
+            .finish()
+    }
 }
 
 fn err(code: &str, msg: impl Into<String>) -> ApiError {
@@ -22,20 +42,69 @@ fn err(code: &str, msg: impl Into<String>) -> ApiError {
 }
 
 impl Engine {
+    /// Engine on the embedded data set.
     pub fn new() -> Self {
         Self::default()
     }
 
+    /// Engine on an injected data set (FOO-20).
+    pub fn with_data(data: Arc<GameData>) -> Self {
+        Self { state: None, data }
+    }
+
+    /// Resume a career on the embedded data set.
     pub fn from_state(state: GameState) -> Self {
-        Self { state: Some(state) }
+        Self::from_state_with_data(state, GameData::shared())
+    }
+
+    /// Resume a career on an injected data set.
+    pub fn from_state_with_data(state: GameState, data: Arc<GameData>) -> Self {
+        Self {
+            state: Some(state),
+            data,
+        }
+    }
+
+    /// Game data used by this engine.
+    pub fn data(&self) -> &GameData {
+        &self.data
+    }
+
+    /// Shared handle on this engine's game data (to resume a career on it).
+    pub fn shared_data(&self) -> Arc<GameData> {
+        Arc::clone(&self.data)
+    }
+
+    /// Reference data for the UI (nationalities, archetypes per position),
+    /// available without a career (FOO-20).
+    pub fn catalog(&self) -> Catalog {
+        Catalog {
+            countries: self
+                .data
+                .countries
+                .iter()
+                .map(|c| CountryView {
+                    code: c.code.clone(),
+                    name_key: c.name_key.clone(),
+                })
+                .collect(),
+            archetypes: worldgen::POSITIONS
+                .iter()
+                .map(|&position| PositionArchetypes {
+                    position,
+                    archetypes: worldgen::archetypes_for(position).to_vec(),
+                })
+                .collect(),
+        }
     }
 
     /// Apply a gameplay command. Persistence commands are handled by the API layer.
     pub fn apply(&mut self, cmd: &Command) -> Result<(), ApiError> {
         match cmd {
-            Command::GetView => return Ok(()),
+            Command::GetView | Command::GetCatalog => return Ok(()),
             Command::NewCareer { input } => {
-                let s = worldgen::new_career(input).map_err(|e| err("invalid_input", e))?;
+                let s =
+                    worldgen::new_career(input, &self.data).map_err(|e| err("invalid_input", e))?;
                 self.state = Some(s);
                 return Ok(());
             }
@@ -117,7 +186,7 @@ impl Engine {
     }
 
     pub fn view(&self) -> Option<GameView> {
-        self.state.as_ref().map(view)
+        self.state.as_ref().map(|s| view_with(s, &self.data))
     }
 }
 
@@ -188,7 +257,13 @@ fn potential_estimate(s: &GameState) -> PotentialEstimate {
     }
 }
 
+/// View of a state on the embedded data set.
 pub fn view(s: &GameState) -> GameView {
+    view_with(s, GameData::embedded())
+}
+
+/// View of a state on the given data set.
+pub fn view_with(s: &GameState, data: &GameData) -> GameView {
     let p = s.protagonist();
     let club_view = |c: &fl_domain::world::Club| ClubView {
         id: c.id,
@@ -288,7 +363,7 @@ pub fn view(s: &GameState) -> GameView {
         clubs: s.clubs.iter().map(club_view).collect(),
         squad,
         players: names,
-        league: league_view(&s.competition),
+        league: league_view(&s.competition, data),
         plan: s.career.plan.clone(),
         last_training: s.last_training.clone(),
         pending_event: crate::narrative::view(s),
@@ -320,7 +395,7 @@ pub fn view(s: &GameState) -> GameView {
         other_leagues: {
             // The character's country first, then the leagues abroad.
             let home = crate::pyramid::home_country(s);
-            let mut v: Vec<LeagueView> = s.leagues.iter().map(league_view).collect();
+            let mut v: Vec<LeagueView> = s.leagues.iter().map(|c| league_view(c, data)).collect();
             v.sort_by(|a, b| {
                 (a.country != home)
                     .cmp(&(b.country != home))
@@ -332,8 +407,7 @@ pub fn view(s: &GameState) -> GameView {
     }
 }
 
-fn league_view(c: &fl_domain::world::Competition) -> LeagueView {
-    let data = GameData::embedded();
+fn league_view(c: &fl_domain::world::Competition, data: &GameData) -> LeagueView {
     let d = data.competition_def(&c.id);
     LeagueView {
         name_key: c.name_key.clone(),

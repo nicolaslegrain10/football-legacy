@@ -32,8 +32,10 @@ impl GameApi {
         let mut saves = None;
         let mut export = None;
         let mut hall_of_fame = None;
+        let mut catalog = None;
         match &cmd {
             Command::ListSaves => saves = Some(self.store.list().map_err(save_err)?),
+            Command::GetCatalog => catalog = Some(self.engine.catalog()),
             Command::ListHallOfFame => {
                 hall_of_fame = Some(self.store.hall_of_fame().map_err(save_err)?)
             }
@@ -52,10 +54,11 @@ impl GameApi {
             }
             Command::Load { slot } => {
                 let s = self.store.load(slot).map_err(save_err)?;
-                if s.data_version != fl_simulation::data::GameData::embedded().version {
+                let data = self.engine.shared_data();
+                if s.data_version != data.version {
                     notice = Some("notice.data_version_changed".to_string());
                 }
-                self.engine = Engine::from_state(s);
+                self.engine = Engine::from_state_with_data(s, data);
             }
             Command::ExportSave { slot } => {
                 export = Some(self.store.export(slot).map_err(save_err)?);
@@ -67,7 +70,7 @@ impl GameApi {
             }
             Command::RestoreBackup { slot } => {
                 let s = self.store.latest_backup(slot).map_err(save_err)?;
-                self.engine = Engine::from_state(s);
+                self.engine = Engine::from_state_with_data(s, self.engine.shared_data());
                 notice = Some("notice.backup_restored".to_string());
             }
             Command::DeleteSave { slot } => {
@@ -116,6 +119,7 @@ impl GameApi {
             notice,
             export,
             hall_of_fame,
+            catalog,
         })
     }
 
