@@ -451,11 +451,7 @@ impl MatchSession {
             if o.slot == Position::Gk || o.entered > 0 {
                 continue;
             }
-            let rating_bias = self
-                .lines
-                .get(&o.id)
-                .map(live_rating_hint)
-                .unwrap_or(6.0);
+            let rating_bias = self.lines.get(&o.id).map(live_rating_hint).unwrap_or(6.0);
             let score = o.fatigue - (rating_bias - 6.0) * 12.0;
             if worst.map(|w| score > w.1).unwrap_or(true) {
                 worst = Some((i, score));

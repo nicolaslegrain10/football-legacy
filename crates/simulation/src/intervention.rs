@@ -436,6 +436,15 @@ pub fn make_qte(s: &mut MatchSession, kind: QteKind, skill: f32, pressure: f32) 
 
 /// Convert a raw UI measurement into an execution quality 0..1.
 pub fn quality(spec: &QteSpec, input: &QteInput) -> Result<f32, String> {
+    // Reject non-finite measurements: NaN would poison results and saves.
+    let finite = match input {
+        QteInput::Direction { offset, .. } => offset.is_finite(),
+        QteInput::Power { power } => power.is_finite(),
+        _ => true,
+    };
+    if !finite {
+        return Err("non-finite QTE measurement".into());
+    }
     let w = spec.window_ms.max(1) as f32;
     let q = match (spec.kind, input) {
         (QteKind::Timing, QteInput::Timing { error_ms }) => {
@@ -654,22 +663,19 @@ fn resolve(s: &mut MatchSession, action: ActionKind, q: f32, zone: Option<u8>, p
         });
         let before = s.events.len();
         let goal = s.record_shot(side, me, assist, xg, p_goal, origin, true);
-        // A poorly executed shot is never a save-worthy effort: downgrade.
-        let kind = s.events[before..]
+        // The displayed outcome must always match the recorded event/stats.
+        let last = s.events[before..]
             .iter()
             .rev()
             .find(|e| e.player == Some(me))
-            .map(|e| e.kind);
+            .cloned();
         let out = if goal {
             OutcomeKind::Goal
         } else {
-            match kind {
-                Some(MatchEventKind::ShotSaved) | Some(MatchEventKind::PenaltyMissed)
-                    if q >= 0.2 =>
-                {
-                    OutcomeKind::Saved
-                }
-                Some(MatchEventKind::ShotBlocked) => OutcomeKind::Blocked,
+            match last.map(|e| (e.kind, e.secondary.is_some())) {
+                Some((MatchEventKind::ShotSaved, _))
+                | Some((MatchEventKind::PenaltyMissed, true)) => OutcomeKind::Saved,
+                Some((MatchEventKind::ShotBlocked, _)) => OutcomeKind::Blocked,
                 _ => OutcomeKind::Wide,
             }
         };

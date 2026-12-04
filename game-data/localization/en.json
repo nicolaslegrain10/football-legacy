@@ -108,6 +108,7 @@
  "create.difficulty": "Difficulty",
  "create.errors.invalid_name": "Enter a first and last name (30 characters max).",
  "create.errors.invalid_shirt_number": "Pick a number between 1 and 99.",
+ "create.errors.invalid_text_length": "Hometown or favourite club too long (40 characters max).",
  "create.errors.secondary_equals_primary": "The secondary position must differ from the main one.",
  "create.family": "Family",
  "create.favourite": "Favourite club",

@@ -327,6 +327,30 @@ fn qte_quality_is_monotonic_and_bounded() {
         last = q;
     }
     assert!(quality(&spec, &QteInput::Power { power: 0.5 }).is_err());
+    // Regression: NaN measurements must be rejected (they made saves unreadable).
+    let dir = QteSpec {
+        kind: QteKind::Direction,
+        ..spec.clone()
+    };
+    assert!(quality(
+        &dir,
+        &QteInput::Direction {
+            zone: 1,
+            offset: f32::NAN
+        }
+    )
+    .is_err());
+    let pow = QteSpec {
+        kind: QteKind::Power,
+        ..spec
+    };
+    assert!(quality(
+        &pow,
+        &QteInput::Power {
+            power: f32::INFINITY
+        }
+    )
+    .is_err());
 }
 
 /// A perfect execution never guarantees a goal and a failed one is not
@@ -376,6 +400,20 @@ fn qte_outcomes_are_nuanced() {
         let err = if i % 2 == 0 { 0 } else { 5000 };
         intervention::submit(&mut m, &QteInput::Timing { error_ms: err }, &s.players).unwrap();
         let r = m.last_result.clone().unwrap();
+        // Regression: the outcome shown to the player must match the recorded event.
+        let ev = m
+            .events
+            .iter()
+            .rev()
+            .find(|e| e.player == Some(s.career.player) && e.by_protagonist)
+            .unwrap();
+        let expected = match ev.kind {
+            MatchEventKind::Goal => OutcomeKind::Goal,
+            MatchEventKind::ShotSaved => OutcomeKind::Saved,
+            MatchEventKind::ShotBlocked => OutcomeKind::Blocked,
+            _ => OutcomeKind::Wide,
+        };
+        assert_eq!(r.outcome, expected, "outcome/event mismatch");
         if err == 0 {
             perfect_total += 1;
             perfect_goals += (r.outcome == OutcomeKind::Goal) as u32;
@@ -426,6 +464,9 @@ fn invalid_career_input_rejected() {
     assert!(Engine::new().apply(&Command::NewCareer { input }).is_err());
     let mut input = default_input(1, Position::St);
     input.secondary_position = Some(Position::St);
+    assert!(Engine::new().apply(&Command::NewCareer { input }).is_err());
+    let mut input = default_input(1, Position::St);
+    input.hometown = "x".repeat(500);
     assert!(Engine::new().apply(&Command::NewCareer { input }).is_err());
 }
 

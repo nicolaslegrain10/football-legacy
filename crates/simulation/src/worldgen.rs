@@ -214,6 +214,12 @@ pub fn validate_input(input: &NewCareerInput) -> Result<(), String> {
     if !ok_name(&input.first_name) || !ok_name(&input.last_name) {
         return Err("invalid_name".into());
     }
+    if input.hometown.chars().count() > 40
+        || input.favourite_club.chars().count() > 40
+        || input.nationality.chars().count() > 8
+    {
+        return Err("invalid_text_length".into());
+    }
     if !(1..=99).contains(&input.shirt_number) {
         return Err("invalid_shirt_number".into());
     }

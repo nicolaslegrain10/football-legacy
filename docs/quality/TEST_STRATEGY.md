@@ -1,0 +1,20 @@
+# Stratégie de tests
+
+| Niveau | Outil | Où | Ce qui est couvert |
+|---|---|---|---|
+| Unitaires Rust | cargo test | `crates/*/src` | RNG, attributs, calendrier, table, progression, sauvegardes, API |
+| Intégration Rust | cargo test | `crates/simulation/tests/engine.rs` | déterminisme, replay, invariants de saison, 3 saisons, effet de l'entraînement, conséquences narratives, chaînes, flux d'intervention, QTE nuancés, phases invalides, entrées invalides |
+| Property-based | proptest | idem | 48 matchs aléatoires : tirs cadrés ≤ tirs, buts = événements = lignes individuelles, notes 3-10, minutes ≤ 70, aucun joueur dans les deux équipes |
+| Simulation statistique | `balance-report` | CLI | 15 métriques de match + 6 de carrière vs cibles, 0 incohérence buts/événements |
+| Déterminisme | `replay-check` | CLI | état identique après rejeu du journal de commandes |
+| Unitaires front | Vitest | `packages/qte`, `apps/desktop` | mesures QTE, clavier AZERTY/QWERTY, i18n (parité des clés et des placeholders fr/en), composants |
+| E2E web | Playwright | `apps/desktop/tests` | création → événement → entraînement → match avec QTE réels → résumé → sauvegarde → rechargement → journal ; mode accessibilité |
+| Smoke natif | `tools/smoke-native.sh` | Linux (Xvfb) | le binaire Tauri démarre et affiche l'écran titre via IPC |
+
+Les E2E web testent le **vrai moteur Rust** via le pont HTTP, mais pas le runtime Tauri : c'est le rôle du smoke natif (Windows : US-020).
+
+## Règles
+- Aucun test supprimé pour faire passer la CI.
+- Bug corrigé ⇒ test de non-régression (ex. `ratings_are_clamped`).
+- Les tests automatisés ne remplacent pas les tests de jeu humains.
+- Couverture : objectif 85 % sur les modules métier critiques ; mesure (`cargo llvm-cov`) à ajouter en CI.
