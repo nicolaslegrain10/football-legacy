@@ -126,3 +126,97 @@ export function controlFor(code: string, map: KeyMap): Control | null {
   }
   return null;
 }
+
+// ---------------------------------------------------------------------------
+// Field-player gesture QTEs (dribble, pass, control). The engine sends a
+// `GestureCue` describing what to read; the UI stages it and returns raw
+// measurements expressed in engine time (untimed mode only slows the staging).
+// ---------------------------------------------------------------------------
+
+/** Staging slow-down: untimed mode plays the scene 2.5× slower. */
+export function timeScale(spec: QteSpec): number {
+  return spec.untimed ? 2.5 : 1;
+}
+
+/** Converts scene time (ms) into engine time (ms). */
+export function engineMs(sceneMs: number, spec: QteSpec): number {
+  return sceneMs / timeScale(spec);
+}
+
+export type GestureSide = -1 | 0 | 1;
+
+type Cue<K extends string> = Extract<NonNullable<QteSpec['cue']>, { kind: K }>;
+
+export function cueOf<K extends 'dribble' | 'pass' | 'control'>(spec: QteSpec, kind: K): Cue<K> | null {
+  const c = spec.cue;
+  return c && c.kind === kind ? (c as Cue<K>) : null;
+}
+
+/** Dribble: how far the defender has committed to his side, 0..1. */
+export function defenderLean(engineTimeMs: number, commitMs: number): number {
+  if (engineTimeMs < commitMs) return 0;
+  return clamp01((engineTimeMs - commitMs) / 250);
+}
+
+/** Dribble: escape side and reaction time relative to the defender's commitment. */
+export function dribbleInput(side: GestureSide, engineTimeMs: number, commitMs: number): QteInput {
+  return { kind: 'dribble', side, reaction_ms: Math.round(engineTimeMs - commitMs) };
+}
+
+/** Pass: teammate position on his run (0..1). */
+export function matePosition(mateFrom: number, mateSpeed: number, engineTimeMs: number): number {
+  return Math.min(1, mateFrom + (mateSpeed * engineTimeMs) / 1000);
+}
+
+/**
+ * Pass: ball flight duration used to animate the pass only. Mirrors the
+ * engine's `pass_travel_ms`; the engine alone decides what the pass is worth.
+ */
+export function passFlightMs(power: number): number {
+  return 1100 - 700 * clamp01(power);
+}
+
+export function passInput(aim: number, power: number, releaseEngineMs: number): QteInput {
+  return {
+    kind: 'pass',
+    aim: clamp01(aim),
+    power: clamp01(power),
+    release_ms: Math.max(0, Math.round(releaseEngineMs)),
+  };
+}
+
+/** Control: incoming ball progress 0 (far) .. 1 (at the feet). */
+export function ballProgress(engineTimeMs: number, arrivalMs: number): number {
+  return clamp01(engineTimeMs / Math.max(1, arrivalMs));
+}
+
+/** Control: ball height on screen along its arc (0 = ground), for a height 0..1. */
+export function ballArc(progress: number, height: number): number {
+  return Math.sin(Math.PI * clamp01(progress)) * clamp01(height);
+}
+
+/** Control: cushion grows while the touch is held (full after 700 ms of engine time). */
+export function cushionAt(heldEngineMs: number): number {
+  return clamp01(heldEngineMs / 700);
+}
+
+export function controlInput(
+  touchEngineMs: number,
+  arrivalMs: number,
+  cushion: number,
+  turn: GestureSide,
+): QteInput {
+  return {
+    kind: 'control',
+    error_ms: Math.round(touchEngineMs - arrivalMs),
+    cushion: clamp01(cushion),
+    turn,
+  };
+}
+
+/** Orientation from held keys: up = -1, down = 1, none/both = 0. */
+export function sideFromKeys(up: boolean | undefined, down: boolean | undefined): GestureSide {
+  if (up && !down) return -1;
+  if (down && !up) return 1;
+  return 0;
+}
