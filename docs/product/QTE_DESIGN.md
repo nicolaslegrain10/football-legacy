@@ -32,15 +32,33 @@ Les **tags** (défenseur qui arrive, coéquipier qui appelle, gardien avancé, a
 ## Situations défensives et de gardien (lot 5)
 | Situation | Choix (QTE) |
 |---|---|
-| Attaquant qui fonce | Tacle debout (séquence), Tacle glissé (timing, risque de faute), Temporiser |
-| Passe en profondeur | Couper (timing), Suivre l'attaquant |
-| Duel aérien | Dégager de la tête (timing), Marquer l'attaquant |
+| Attaquant qui fonce | Tacle debout (tacle), Tacle glissé (tacle, faute si tardif), Temporiser |
+| Passe en profondeur | Couper (interception), Suivre l'attaquant |
+| Duel aérien | Dégager de la tête (duel aérien), Marquer l'attaquant |
 | Frappe à contrer | Contrer (timing), Fermer l'angle |
-| Frappe au but (gardien) | Plonger (direction : lire la zone), Rester au centre |
-| Un contre un | Sortir (timing), Plonger (direction) |
+| Frappe au but (gardien) | Plonger (arrêt), Rester au centre |
+| Un contre un | Sortir (sortie), Plonger (arrêt) |
 | Centre (gardien) | Capter (timing), Boxer (timing) |
-| Penalty contre | Plonger (direction) |
-| Relance | Rapide (puissance), Longue (puissance), Calmer le jeu |
+| Penalty contre | Plonger (arrêt, deviner) |
+| Relance | Rapide (relance à la main), Longue (relance au pied), Calmer le jeu |
+
+## QTE gestuels défensifs et de gardien (FOO-8)
+Le moteur tire un **indice** (`QteSpec.defence`, type `DefenceCue`) avec le RNG du match ; l'UI le met en scène et renvoie des **mesures brutes** en temps moteur (le mode sans contrainte de temps ne fait que ralentir la scène ×2,5). Le moteur (`crates/simulation/src/defensive_qte.rs`) en tire une qualité et, si le geste l'a rendu inévitable, un **verdict imposé** : faute ou échec. Une bonne exécution n'est jamais une réussite garantie : `defending.rs` tire toujours les dés avec la qualité, les compétences et l'adversaire. Fenêtre `f` = `window_ms` (ms), tolérance spatiale `f/1000`.
+
+| Geste | Ce que le joueur lit | Mesure envoyée | Faute imposée | Échec imposé |
+|---|---|---|---|---|
+| **Tacle** | l'attaquant pousse son ballon d'un côté ; il s'éloigne du pied à `exposed_ms` | erreur signée (ms) + côté du tacle | trop tôt (< −2f) : à travers l'homme ; glissé tardif (> 2f) : par derrière | mauvais côté ; debout tardif (> 3f) ; aucun engagement (≥ 900 ms) |
+| **Interception** | la passe part à `pass_ms`, croise la ligne du défenseur à `cross_ms` | position sur la ligne au croisement + instant du premier mouvement | — | parti avant la passe (le passeur change de côté) ; hors de portée (> 2 × allonge) |
+| **Duel aérien** | point de chute, attaquant, ballon à hauteur de tête à `peak_ms` | position au saut + erreur de saut signée | saut tôt (< −f) collé à l'attaquant | saut tardif (> 3f) ; loin du point de chute |
+| **Arrêt** | élan du tireur, puis trajectoire du ballon vers le point visé | point de plongeon (unités de but) + départ du plongeon / frappe | — | plongeon trop tard pour arriver ; parti avant la frappe hors penalty ; trop loin |
+| **Sortie** | l'attaquant approche ; touche longue à `touch_ms` ; angle vers les poteaux | écart à la ligne ballon → centre du but + erreur de sortie | sortie tardive (> 3f) : penalty | sortie trop tôt (lob, contournement) ; premier poteau ouvert ; jamais sorti |
+| **Relance** | trois partenaires, distance, marquage | cible choisie + puissance | — | partenaire marqué ; ballon trop court |
+
+Qualité : courbes partagées (1 au geste parfait, 0,85 au bord de la tolérance, puis décroissance) sur le temps et la distance ; l'arrêt mesure en mètres réels (but 7,32 × 2,44 m) avec une allonge qui diminue si le plongeon part tard. Les positions impossibles à atteindre (vitesse de l'indice) et les mesures non finies sont refusées.
+
+Résolution (`defending.rs`) : faute imposée → faute comptée, carton éventuel, penalty si dans la surface (sortie fautive : toujours penalty) ; échec imposé → le duel est perdu ou la relance interceptée, sans tirage ; un gardien battu n'est jamais crédité d'un arrêt (le tir est but s'il est cadré, sinon à côté). Sans verdict, la formule existante s'applique ; pour le plongeon, l'arrêt vaut `(0,2 + 0,72·q) × (0,6 + 0,6·compétence)` et la zone de frappe est celle montrée au joueur.
+
+Contrepartie : la simulation automatique (`auto_resolve`) et « laisser mon joueur exécuter » ne passent pas par ces gestes ; le `balance-report` n'est pas modifié.
 
 ## Les 4 QTE
 | Type | Mesure envoyée | Qualité calculée par le moteur |

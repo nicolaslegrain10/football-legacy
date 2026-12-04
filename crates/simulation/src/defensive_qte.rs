@@ -46,6 +46,9 @@ pub const AERIAL_START: f32 = 0.5;
 pub const SAVE_MIN_DIVE_MS: i32 = 120;
 /// Grace (ms) before the pass during which an interceptor may already move.
 pub const INTERCEPT_GRACE_MS: u32 = 150;
+/// A gesture this late (ms) is no commitment at all: the defender or the
+/// keeper never went, so the attacker simply carries on (beaten, no foul).
+pub const NO_COMMIT_MS: i32 = 900;
 /// Slack (track fraction) accepted when checking a reported position.
 const POSITION_SLACK: f32 = 0.05;
 
@@ -288,7 +291,8 @@ pub fn reading(spec: &QteSpec, input: &QteInput) -> Result<Option<DefenceReading
                 (0.1, Foul)
             } else if e > late_limit {
                 // He is gone: a sliding tackle catches him from behind.
-                (0.1, if *sliding { Foul } else { Beaten })
+                let from_behind = *sliding && *error_ms < NO_COMMIT_MS;
+                (0.1, if from_behind { Foul } else { Beaten })
             } else if *side == -*attacker_side {
                 // Committed to the wrong side: he pushes the ball past.
                 (0.15, Beaten)
@@ -394,9 +398,12 @@ pub fn reading(spec: &QteSpec, input: &QteInput) -> Result<Option<DefenceReading
             let atol = 0.15 + tol;
             let e = *error_ms as f32;
             let q = 0.5 * distance(*offset, atol, 2.0) + 0.5 * timing(e, 1.5 * w);
-            if e > 3.0 * w {
+            if e > 3.0 * w && *error_ms < NO_COMMIT_MS {
                 // Arrives after the attacker has the ball back: takes the man.
                 (q.min(0.2), Foul)
+            } else if e > 3.0 * w {
+                // Never came out: the attacker finishes.
+                (q.min(0.2), Beaten)
             } else if e < -2.5 * w || offset.abs() > 3.0 * atol {
                 // Left too early (chipped / rounded) or near post left open.
                 (q.min(0.2), Beaten)

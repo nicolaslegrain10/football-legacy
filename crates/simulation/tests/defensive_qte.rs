@@ -255,6 +255,8 @@ fn tackle_reads_the_ball_contact_window() {
         },
     );
     assert_eq!(t(&sliding, 200, 1).1, Verdict::Foul);
+    // Never committed (QTE timed out): no foul, the attacker is through.
+    assert_eq!(t(&sliding, 1500, 0).1, Verdict::Beaten);
     assert_eq!(t(&sliding, 0, 1).1, Verdict::Play);
 }
 
@@ -375,6 +377,7 @@ fn rush_out_closes_the_angle() {
     assert!(q > 0.95 && v == Verdict::Play);
     assert!(r(0.3, 0).0 < q, "angle half open");
     assert_eq!(r(0.0, 300).1, Verdict::Foul, "late: takes the man");
+    assert_eq!(r(0.0, 1500).1, Verdict::Beaten, "never came out");
     assert_eq!(r(0.0, -260).1, Verdict::Beaten, "early: chipped or rounded");
     assert_eq!(r(0.9, 0).1, Verdict::Beaten, "near post open");
 }
@@ -702,9 +705,9 @@ fn rush_out_and_distribution_outcomes_follow_the_gesture() {
         SituationKind::KeeperOneOnOne,
         ActionKind::RushOut,
         120,
-        |_| QteInput::RushOut {
+        |sp| QteInput::RushOut {
             offset: 0.0,
-            error_ms: 2000,
+            error_ms: 4 * sp.window_ms as i32,
         },
         |m, _| {
             assert_eq!(team_stats(m).fouls, 1);

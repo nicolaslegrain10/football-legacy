@@ -16,6 +16,7 @@ import {
   SequenceTracker,
   timingError,
 } from './logic';
+import { DefenceScene } from './defence-scene';
 
 export interface QteMountOptions {
   spec: QteSpec;
@@ -310,7 +311,8 @@ export function mountQte(parent: HTMLElement, opts: QteMountOptions): () => void
     input: { gamepad: true },
     audio: { noAudio: true },
     banner: false,
-    scene: new QteScene(opts),
+    // Defensive and goalkeeper gestures have their own staging (FOO-8).
+    scene: opts.spec.defence ? new DefenceScene(opts) : new QteScene(opts),
   });
   return () => game.destroy(true);
 }

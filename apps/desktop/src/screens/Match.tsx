@@ -181,7 +181,7 @@ function QteHost({
   return (
     <div className="stack" data-testid={`qte-${spec.kind}`}>
       <h3>{t(`action.${inter.chosen}`)}</h3>
-      <p>{t(inter.chosen === 'dive' ? 'qte.direction_dive' : `qte.${spec.kind}`)}</p>
+      <p>{t(`qte.${spec.kind}`)}</p>
       {spec.untimed && <p className="dim">{t('qte.untimed')}</p>}
       <div className="qte-host" ref={host} />
       <div>
