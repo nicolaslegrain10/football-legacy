@@ -1,4 +1,6 @@
-# État du projet — V0.1 (2026-12-04)
+# État du projet — V0.1 + lots 1 à 8 (2026-12-04)
+
+Les évolutions postérieures à la V0.1 sont suivies dans [EVOLUTION_PLAN.md](EVOLUTION_PLAN.md). Ce document décrit la V0.1 ; plusieurs limitations ci-dessous ont été levées depuis (concurrence, avance rapide, tous les postes, centres de formation).
 
 ## Ce qui fonctionne réellement
 - Création d'une carrière (13 ans, US Bellerive), monde fictif généré de façon déterministe à partir de la seed.

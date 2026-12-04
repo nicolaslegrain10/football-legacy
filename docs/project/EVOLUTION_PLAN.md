@@ -14,9 +14,9 @@ Document vivant, **mis à jour à la fin de chaque lot**. Il permet de reprendre
 ## État courant
 | Clé | Valeur |
 |---|---|
-| Branche de travail | `feat/evolutions` (basée sur `chore/v0.1-validation`, PR #1) |
-| Dernier lot terminé | Lot 7 |
-| Lot en cours | Lot 8 |
+| Branche de travail | `feat/evolutions` (PR #2, basée sur `chore/v0.1-validation` = PR #1) |
+| Dernier lot terminé | Lot 8 |
+| Lot en cours | Lot 9 (à démarrer) |
 | Dernière mise à jour | 2026-12-04 |
 
 ## Définition de terminé (chaque lot)
@@ -94,16 +94,24 @@ Limite connue : dans l'application Tauri, le téléchargement passe par le navig
 - [x] Nombres signés et estimations du potentiel formatés selon la langue (+0,7 en français)
 - [x] Test `weekly_progress_is_recorded_for_charts`
 
-### Lot 8 — Qualité continue · 🔧
+### Lot 8 — Qualité continue · ✅
 - [x] Smoke test natif dans la CI Linux (`native-smoke` : binaire Tauri sous Xvfb, capture d'écran en artefact). Script `tools/smoke-native.sh` corrigé (plus de fonction exportée)
 - [x] Couverture Rust mesurée en CI (`cargo llvm-cov`) : 92,9 % des lignes, 93,6 % des fonctions ; seuil bloquant à 85 %
 - [x] Actions GitHub `checkout` et `setup-node` passées en v5 (Node 24)
 - [ ] Reporté : dialogue « Enregistrer sous » natif dans Tauri pour l'export (plugin `dialog`) → lot 9
 
+### Lot 9 — Premier contrat et agent (V0.3, début) · ⏳
+- [ ] Domaine `Contract` (club, durée, salaire fictif, statut : espoir / rotation / titulaire, temps de jeu promis, clause de prolongation), stocké dans la carrière (champ rétrocompatible)
+- [ ] Agents fictifs (`game-data/agents/*.json`) : réseau, réputation, qualité de négociation, stratégie (prestige, temps de jeu, argent)
+- [ ] Choix d'un agent vers 16-17 ans (événement) ; l'agent influence les offres reçues
+- [ ] Proposition de premier contrat pro par le centre de formation à 17-18 ans selon le niveau et la confiance du coach ; possibilité d'être libéré
+- [ ] Négociation en 2-3 tours, sur des éléments compréhensibles (rôle, durée, salaire) ; le moteur décide de l'acceptation (déterministe)
+- [ ] Écran « Contrat » ; journal ; tests (offres cohérentes avec l'âge, le niveau et le poste ; pas deux contrats incompatibles)
+- [ ] Dialogue natif « Enregistrer sous » pour l'export dans Tauri (reporté du lot 8)
+
 ### Lots suivants (V0.3 et plus), à détailler au fur et à mesure
 | Lot | Contenu | Version |
 |---|---|---|
-| 9 | Premier contrat pro, agents, négociation | V0.3 |
 | 10 | Championnats pros à divisions, promotions/relégations, prêts, transferts | V0.3 |
 | 11 | Monde multi-pays, simulation à 3 niveaux, génération/retraite des joueurs | V0.4 |
 | 12 | Sélections jeunes puis A, compétitions continentales et Coupe du monde fictives | V0.5 |
@@ -126,4 +134,5 @@ Voir [OPEN_POINTS.md](OPEN_POINTS.md). Hypothèses prises par défaut en attenda
 | 2026-12-04 | 4 | 18 événements, 2 chaînes, événements liés au match, métrique de répétitivité | 90a51da |
 | 2026-12-04 | 5 | Défenseurs et gardiens jouables, stats et objectifs par poste | 4de77c6 |
 | 2026-12-04 | 6 | Détection, essai, centres de formation et championnat U16 | 79048d5 |
-| 2026-12-04 | 7 | Courbes de progression, Phaser à la demande, formats localisés | (ce commit) |
+| 2026-12-04 | 7 | Courbes de progression, Phaser à la demande, formats localisés | 824664e |
+| 2026-12-04 | 8 | Smoke natif et couverture (92,9 %) en CI, actions en Node 24 ; CI de la PR #2 entièrement verte | (ce commit) |
