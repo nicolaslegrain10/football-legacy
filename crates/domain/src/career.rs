@@ -255,6 +255,12 @@ pub struct Career {
     pub sponsor_offers: Vec<crate::employment::SponsorOffer>,
     #[serde(default)]
     pub finances: crate::employment::Finances,
+    /// Titles and awards (lot 14).
+    #[serde(default)]
+    pub honours: Vec<crate::employment::Honour>,
+    /// Season the character retired (lot 14).
+    #[serde(default)]
+    pub retired_season: Option<u16>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]

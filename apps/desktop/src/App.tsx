@@ -10,6 +10,7 @@ import { Hub } from './screens/Hub';
 import { Match } from './screens/Match';
 import { ContractPage } from './screens/Contract';
 import { LifePage } from './screens/Life';
+import { HallOfFamePage, RetiredScreen } from './screens/Legacy';
 import { PostMatch, PreMatch, SeasonEnd } from './screens/MatchDay';
 import {
   ClubPage,
@@ -45,10 +46,12 @@ function Shell({
   view,
   prefs,
   setPrefs,
+  onExit,
 }: {
   view: GameView;
   prefs: UiPrefs;
   setPrefs: (p: UiPrefs) => void;
+  onExit: () => void;
 }) {
   const { t } = useI18n();
   const [tab, setTab] = useState<Tab>('hub');
@@ -66,7 +69,8 @@ function Shell({
     r.setProperty('--club-2', view.club.secondary_color);
   }, [view.club.primary_color, view.club.secondary_color]);
 
-  // Full-screen match flow.
+  // Full-screen match flow and end of career.
+  if (phase === 'retired') return <RetiredScreen view={view} onExit={onExit} />;
   if (phase === 'pre_match') return <PreMatch view={view} />;
   if (phase === 'match' || (phase === 'post_match' && !reportOpen)) {
     return (
@@ -148,15 +152,25 @@ function Shell({
 
 function Root({ prefs, setPrefs }: { prefs: UiPrefs; setPrefs: (p: UiPrefs) => void }) {
   const { view } = useGame();
-  const [screen, setScreen] = useState<'title' | 'create' | 'load' | 'settings'>('title');
+  const [screen, setScreen] = useState<'title' | 'create' | 'load' | 'settings' | 'hof'>('title');
   // The engine may already hold a career (dev bridge, hot reload): the title
   // screen is still shown first and offers to continue it.
   const [entered, setEntered] = useState(false);
   const enter = () => setEntered(true);
   if (entered && view && view.phase !== 'title')
-    return <Shell view={view} prefs={prefs} setPrefs={setPrefs} />;
+    return (
+      <Shell
+        view={view}
+        prefs={prefs}
+        setPrefs={setPrefs}
+        onExit={() => {
+          setEntered(false);
+          setScreen('title');
+        }}
+      />
+    );
   if (screen === 'create') return <CreateCareer onCancel={() => setScreen('title')} onCreated={enter} />;
-  if (screen === 'load' || screen === 'settings') {
+  if (screen === 'load' || screen === 'settings' || screen === 'hof') {
     return (
       <main className="content" style={{ maxWidth: 1100, margin: '0 auto' }}>
         <button className="btn btn-quiet" onClick={() => setScreen('title')} style={{ marginBottom: 16 }}>
@@ -164,6 +178,8 @@ function Root({ prefs, setPrefs }: { prefs: UiPrefs; setPrefs: (p: UiPrefs) => v
         </button>
         {screen === 'load' ? (
           <SavesPage view={null} onLoaded={enter} />
+        ) : screen === 'hof' ? (
+          <HallOfFamePage />
         ) : (
           <SettingsPage view={null} prefs={prefs} setPrefs={setPrefs} />
         )}
@@ -175,6 +191,7 @@ function Root({ prefs, setPrefs }: { prefs: UiPrefs; setPrefs: (p: UiPrefs) => v
       onNew={() => setScreen('create')}
       onLoad={() => setScreen('load')}
       onSettings={() => setScreen('settings')}
+      onHallOfFame={() => setScreen('hof')}
       onEnter={enter}
     />
   );

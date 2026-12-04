@@ -31,8 +31,12 @@ impl GameApi {
         let mut notice = None;
         let mut saves = None;
         let mut export = None;
+        let mut hall_of_fame = None;
         match &cmd {
             Command::ListSaves => saves = Some(self.store.list().map_err(save_err)?),
+            Command::ListHallOfFame => {
+                hall_of_fame = Some(self.store.hall_of_fame().map_err(save_err)?)
+            }
             Command::Save { slot, label } => {
                 let s = self
                     .engine
@@ -72,6 +76,17 @@ impl GameApi {
             }
             other => {
                 self.engine.apply(other)?;
+                if matches!(other, Command::Retire) {
+                    if let Some(entry) = self
+                        .engine
+                        .state
+                        .as_ref()
+                        .and_then(fl_simulation::legacy::hall_of_fame_entry)
+                    {
+                        self.store.add_to_hall_of_fame(&entry).map_err(save_err)?;
+                    }
+                    hall_of_fame = Some(self.store.hall_of_fame().map_err(save_err)?);
+                }
                 let autosave = matches!(
                     other,
                     Command::NewCareer { .. }
@@ -80,10 +95,11 @@ impl GameApi {
                         | Command::FinishMatch
                         | Command::StartNextSeason
                         | Command::AnswerOffer { .. }
+                        | Command::Retire
                 );
                 if autosave {
                     if let Some(s) = &self.engine.state {
-                        if matches!(s.phase, Phase::Week | Phase::SeasonEnd) {
+                        if matches!(s.phase, Phase::Week | Phase::SeasonEnd | Phase::Retired) {
                             if let Err(e) = self.store.save(AUTOSAVE_SLOT, "Autosave", s) {
                                 // An autosave failure must not break the game, but is surfaced.
                                 notice = Some(format!("notice.autosave_failed:{}", e.code()));
@@ -99,6 +115,7 @@ impl GameApi {
             saves,
             notice,
             export,
+            hall_of_fame,
         })
     }
 
@@ -197,5 +214,42 @@ mod tests {
         assert!(out.contains("bad_request"));
         let out = api.handle_json(r#"{"type":"load","slot":"missing"}"#);
         assert!(out.contains("save_not_found"));
+    }
+
+    #[test]
+    fn retiring_records_the_career_in_the_hall_of_fame() {
+        let mut api = GameApi::new(SaveStore::open_in_memory().unwrap());
+        api.handle(Command::NewCareer {
+            input: default_input(3, fl_domain::player::Position::St),
+        })
+        .unwrap();
+        let r = api.handle(Command::ListHallOfFame).unwrap();
+        assert_eq!(r.hall_of_fame.unwrap().len(), 0);
+        // Fast-forward to a season review, then make the character a veteran.
+        for _ in 0..40 {
+            let v = api.handle(Command::GetView).unwrap().view.unwrap();
+            if v.phase == Phase::SeasonEnd {
+                break;
+            }
+            let cmd = match &v.pending_event {
+                Some(ev) => Command::ResolveEvent {
+                    choice: ev.choices.iter().find(|c| c.available).unwrap().id.clone(),
+                },
+                None => Command::AdvanceUntil {
+                    target: fl_domain::contracts::AdvanceTarget::SeasonEnd,
+                },
+            };
+            api.handle(cmd).unwrap();
+        }
+        assert!(api.handle(Command::Retire).is_err(), "too young");
+        api.engine.state.as_mut().unwrap().protagonist_mut().age = 34;
+        let r = api.handle(Command::Retire).unwrap();
+        assert_eq!(r.view.unwrap().phase, Phase::Retired);
+        let hof = r.hall_of_fame.unwrap();
+        assert_eq!(hof.len(), 1);
+        assert_eq!(hof[0].retired_age, 34);
+        // Autosaved as retired.
+        let saved = api.store.load(AUTOSAVE_SLOT).unwrap();
+        assert_eq!(saved.phase, Phase::Retired);
     }
 }

@@ -86,6 +86,14 @@ pub enum Command {
     SetLifestyle {
         lifestyle: crate::employment::Lifestyle,
     },
+    /// Play at another position (weekly hub or season review).
+    ChangePosition {
+        position: Position,
+    },
+    /// Hang up the boots (season review, from 30).
+    Retire,
+    /// Hall of Fame of every retired career (all saves).
+    ListHallOfFame,
     /// Load the most recent backup copy of a slot (after corruption or deletion).
     RestoreBackup {
         slot: String,
@@ -152,6 +160,9 @@ pub struct Response {
     /// Exported save (JSON) for `export_save`.
     #[serde(default)]
     pub export: Option<String>,
+    /// Hall of Fame (lot 14), for `list_hall_of_fame` and `retire`.
+    #[serde(default)]
+    pub hall_of_fame: Option<Vec<crate::employment::HallOfFameEntry>>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -170,6 +181,8 @@ pub enum Phase {
     PostMatch,
     /// Season over, summary available.
     SeasonEnd,
+    /// The character has retired: biography and Hall of Fame.
+    Retired,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -399,4 +412,8 @@ pub struct GameView {
     pub match_team: Option<ClubId>,
     /// Rival, press, sponsors and money (lot 13).
     pub life: crate::employment::LifeView,
+    /// Career story so far (lot 14).
+    pub biography: crate::employment::Biography,
+    pub position_options: Vec<crate::employment::PositionOption>,
+    pub retirement: crate::employment::RetirementView,
 }

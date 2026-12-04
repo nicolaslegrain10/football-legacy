@@ -441,6 +441,8 @@ pub fn new_career(input: &NewCareerInput) -> Result<GameState, String> {
             sponsors: vec![],
             sponsor_offers: vec![],
             finances: Default::default(),
+            honours: vec![],
+            retired_season: None,
         },
         narrative: NarrativeState::default(),
         lineup: None,

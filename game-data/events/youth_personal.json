@@ -490,6 +490,64 @@
       "tags": [
         "personal"
       ]
+    },
+    {
+      "id": "retirement_thoughts",
+      "version": 1,
+      "category": "personal",
+      "priority": 20,
+      "weight": 1,
+      "max_occurrences": 2,
+      "cooldown_weeks": 20,
+      "conditions": [
+        {
+          "type": "age_between",
+          "min": 33,
+          "max": 39
+        }
+      ],
+      "characters": {},
+      "title_key": "events.retirement_thoughts.title",
+      "text_key": "events.retirement_thoughts.text",
+      "choices": [
+        {
+          "id": "one_more",
+          "text_key": "events.retirement_thoughts.choices.one_more",
+          "outcome_key": "events.retirement_thoughts.outcomes.one_more",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "motivation",
+              "delta": 6
+            }
+          ]
+        },
+        {
+          "id": "prepare",
+          "text_key": "events.retirement_thoughts.choices.prepare",
+          "outcome_key": "events.retirement_thoughts.outcomes.prepare",
+          "effects": [
+            {
+              "type": "set_flag",
+              "flag": "thinking_retirement"
+            },
+            {
+              "type": "stat",
+              "stat": "family",
+              "delta": 5
+            },
+            {
+              "type": "journal",
+              "key": "journal.retirement_thoughts",
+              "importance": 2
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "personal",
+        "retirement"
+      ]
     }
   ]
 }

@@ -18,7 +18,13 @@ export function translate(lang: Lang, key: string, params?: Params): string {
   }
   if (s === undefined) s = tables.fr[key] ?? key;
   if (params) {
-    s = s.replace(/\{(\w+)\}/g, (m, p: string) => (params[p] !== undefined ? String(params[p]) : m));
+    // Parameters named `*_key` are localisation keys themselves.
+    const values: Params = { ...params };
+    for (const [k, v] of Object.entries(params)) {
+      if (k.endsWith('_key') && typeof v === 'string')
+        values[k] = translate(lang, v, { ...params, [k]: undefined });
+    }
+    s = s.replace(/\{(\w+)\}/g, (m, p: string) => (values[p] !== undefined ? String(values[p]) : m));
   }
   return s;
 }

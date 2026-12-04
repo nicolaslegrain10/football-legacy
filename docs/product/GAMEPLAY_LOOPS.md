@@ -43,5 +43,8 @@ Chaque saison, la semaine 7 est une fenêtre internationale : si le sélectionne
 ## Vie, rival et médias
 Un rival de ta génération te suit de championnat en championnat ; chaque duel s'inscrit au face-à-face. La presse réagit à tes matchs et à ta carrière ; quand l'attention monte, des marques te proposent des partenariats (avec une clause d'image ou de performance). Dès 18 ans, ton salaire et tes sponsors alimentent tes économies, et ton train de vie joue sur le moral, la fatigue et l'attention.
 
+## Fin de carrière
+Dès 30 ans, le corps décline (d'abord la vitesse, puis la finesse) ; un changement de poste vers un poste voisin peut prolonger la carrière. À chaque bilan dès 30 ans tu peux prendre ta retraite (obligatoire à 40 ans) : la biographie retrace tes clubs, tes moments marquants et ton palmarès, et ton score d'héritage entre au Hall of Fame commun à toutes tes parties.
+
 ## Progression temporelle
 V0.1 : semaine par semaine et « simuler la fin du match ». Les autres modes (jour par jour, jusqu'au prochain événement, saison) sont au backlog (US-012).

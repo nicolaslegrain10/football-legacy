@@ -8,6 +8,18 @@ describe('i18n', () => {
     expect(translate('fr', 'common.season_week', { season: 2, week: 5 })).toBe('Saison 2, semaine 5');
     expect(translate('en', 'common.season_week', { season: 2, week: 5 })).toBe('Season 2, week 5');
   });
+  it('translates parameters that are keys themselves', () => {
+    expect(
+      translate('fr', 'honour.league_title', {
+        club: 'US Bellerive',
+        competition_key: 'competition.regional_u14',
+        age: 14,
+      }),
+    ).toBe('Champion avec US Bellerive (Ligue régionale U14)');
+    expect(translate('en', 'honour.promotion', { club: 'Bellerive Athletic' })).toBe(
+      'Promotion with Bellerive Athletic',
+    );
+  });
   it('falls back to the key when missing', () => {
     expect(translate('en', 'does.not.exist')).toBe('does.not.exist');
   });

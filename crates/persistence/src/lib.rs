@@ -7,12 +7,13 @@
 //! * Incompatible saves are detected and never silently overwritten.
 
 use fl_domain::contracts::SaveSlotInfo;
+use fl_domain::employment::HallOfFameEntry;
 use fl_simulation::{GameState, STATE_FORMAT};
 use rusqlite::{params, Connection, OptionalExtension};
 use sha2::{Digest, Sha256};
 use std::path::Path;
 
-pub const SCHEMA_VERSION: i64 = 1;
+pub const SCHEMA_VERSION: i64 = 2;
 pub const BACKUPS_PER_SLOT: i64 = 3;
 pub const AUTOSAVE_SLOT: &str = "autosave";
 
@@ -91,6 +92,15 @@ const MIGRATIONS: &[&str] = &[
         backed_up_at TEXT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS idx_backups_slot ON save_backups(slot, id);
+    "#,
+    // v2 (lot 14): Hall of Fame, shared by every save.
+    r#"
+    CREATE TABLE IF NOT EXISTS hall_of_fame (
+        career_id TEXT PRIMARY KEY,
+        legacy REAL NOT NULL,
+        entry TEXT NOT NULL,
+        recorded_at TEXT NOT NULL
+    );
     "#,
 ];
 
@@ -310,6 +320,34 @@ impl SaveStore {
         self.save(slot, label, &s)
     }
 
+    /// Records (or replaces) a retired career in the Hall of Fame.
+    pub fn add_to_hall_of_fame(&mut self, entry: &HallOfFameEntry) -> Result<()> {
+        let json = serde_json::to_string(entry).map_err(|e| SaveError::Invalid(e.to_string()))?;
+        self.conn.execute(
+            "INSERT INTO hall_of_fame (career_id, legacy, entry, recorded_at) VALUES (?1, ?2, ?3, datetime('now'))
+             ON CONFLICT(career_id) DO UPDATE SET legacy=excluded.legacy, entry=excluded.entry, recorded_at=excluded.recorded_at",
+            params![entry.career_id, entry.legacy as f64, json],
+        )?;
+        Ok(())
+    }
+
+    /// Hall of Fame, best legacy first.
+    pub fn hall_of_fame(&self) -> Result<Vec<HallOfFameEntry>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT entry, recorded_at FROM hall_of_fame ORDER BY legacy DESC, career_id ASC LIMIT 100",
+        )?;
+        let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
+        let mut out = Vec::new();
+        for row in rows {
+            let (json, at) = row?;
+            let mut e: HallOfFameEntry =
+                serde_json::from_str(&json).map_err(|e| SaveError::Corrupted(e.to_string()))?;
+            e.recorded_at = at;
+            out.push(e);
+        }
+        Ok(out)
+    }
+
     /// Test helper: tamper with a stored blob.
     #[doc(hidden)]
     pub fn corrupt_for_tests(&mut self, slot: &str) -> Result<()> {
@@ -443,5 +481,56 @@ mod tests {
         let store = SaveStore::open(&path).unwrap();
         assert_eq!(store.load("p").unwrap(), s);
         std::fs::remove_dir_all(dir).ok();
+    }
+
+    fn entry(id: &str, legacy: f32) -> HallOfFameEntry {
+        HallOfFameEntry {
+            career_id: id.into(),
+            name: format!("Player {id}"),
+            nationality: "FRA".into(),
+            position: fl_domain::player::Position::St,
+            retired_season: 20,
+            retired_age: 33,
+            seasons: 20,
+            clubs: vec!["US Bellerive".into()],
+            appearances: 300,
+            goals: 120,
+            assists: 40,
+            caps: 10,
+            honours: 3,
+            legacy,
+            recorded_at: String::new(),
+        }
+    }
+
+    #[test]
+    fn hall_of_fame_is_sorted_by_legacy_and_upserted_by_career() {
+        let mut store = SaveStore::open_in_memory().unwrap();
+        assert!(store.hall_of_fame().unwrap().is_empty());
+        store.add_to_hall_of_fame(&entry("a", 100.0)).unwrap();
+        store.add_to_hall_of_fame(&entry("b", 250.0)).unwrap();
+        store.add_to_hall_of_fame(&entry("a", 300.0)).unwrap();
+        let hof = store.hall_of_fame().unwrap();
+        assert_eq!(hof.len(), 2);
+        assert_eq!(hof[0].career_id, "a");
+        assert_eq!(hof[0].legacy, 300.0);
+        assert!(!hof[0].recorded_at.is_empty());
+    }
+
+    #[test]
+    fn a_version_1_database_is_migrated_to_the_hall_of_fame_schema() {
+        let dir = std::env::temp_dir().join(format!("fl-hof-{}", std::process::id()));
+        let path = dir.join("v1.sqlite");
+        let _ = std::fs::remove_file(&path);
+        std::fs::create_dir_all(&dir).unwrap();
+        {
+            let conn = Connection::open(&path).unwrap();
+            conn.execute_batch(MIGRATIONS[0]).unwrap();
+            conn.pragma_update(None, "user_version", 1).unwrap();
+        }
+        let mut store = SaveStore::open(&path).unwrap();
+        assert_eq!(store.schema_version().unwrap(), 2);
+        store.add_to_hall_of_fame(&entry("x", 1.0)).unwrap();
+        assert_eq!(store.hall_of_fame().unwrap().len(), 1);
     }
 }

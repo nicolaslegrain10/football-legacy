@@ -8,11 +8,13 @@ export function Title({
   onLoad,
   onSettings,
   onEnter,
+  onHallOfFame,
 }: {
   onNew: () => void;
   onLoad: () => void;
   onSettings: () => void;
   onEnter: () => void;
+  onHallOfFame: () => void;
 }) {
   const { t } = useI18n();
   const { send, saves, reachable, busy, view } = useGame();
@@ -77,6 +79,14 @@ export function Title({
         </button>
         <button className="btn" onClick={onLoad} disabled={reachable === false || saves.length === 0}>
           {t('title.load')}
+        </button>
+        <button
+          className="btn btn-quiet"
+          onClick={onHallOfFame}
+          disabled={reachable === false}
+          data-testid="hall-of-fame-button"
+        >
+          {t('title.hall_of_fame')}
         </button>
         <button className="btn btn-quiet" onClick={onSettings}>
           {t('title.settings')}
