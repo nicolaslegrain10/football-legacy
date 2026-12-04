@@ -252,4 +252,111 @@ mod tests {
         let saved = api.store.load(AUTOSAVE_SLOT).unwrap();
         assert_eq!(saved.phase, Phase::Retired);
     }
+
+    // FOO-16: incoherent saves are refused and the API stays usable.
+
+    fn ten_season_export() -> (String, fl_simulation::GameState) {
+        use fl_simulation::autoplay::play_season;
+        let mut e = Engine::new();
+        e.apply(&Command::NewCareer {
+            input: default_input(5, fl_domain::player::Position::St),
+        })
+        .unwrap();
+        for season in 0..10 {
+            play_season(&mut e, season, 5000);
+            e.apply(&Command::StartNextSeason).unwrap();
+        }
+        let s = e.state.unwrap();
+        assert!(s.date.season >= 10);
+        (serde_json::to_string(&s).unwrap(), s)
+    }
+
+    /// Like the Tauri shell: the API lives behind a mutex.
+    fn locked_api() -> std::sync::Mutex<GameApi> {
+        std::sync::Mutex::new(GameApi::new(SaveStore::open_in_memory().unwrap()))
+    }
+
+    fn call(api: &std::sync::Mutex<GameApi>, cmd: Command) -> Result<Response, ApiError> {
+        api.lock().expect("engine lock not poisoned").handle(cmd)
+    }
+
+    #[test]
+    fn a_ten_season_export_imports_and_resumes_identically() {
+        let (json, state) = ten_season_export();
+        let api = locked_api();
+        let r = call(
+            &api,
+            Command::ImportSave {
+                slot: "imp".into(),
+                label: "Dix saisons".into(),
+                json,
+            },
+        )
+        .unwrap();
+        assert!(r.saves.unwrap().iter().any(|s| s.slot == "imp"));
+        call(&api, Command::Load { slot: "imp".into() }).unwrap();
+        assert_eq!(api.lock().unwrap().engine().state.as_ref(), Some(&state));
+    }
+
+    #[test]
+    fn importing_a_save_with_an_unknown_club_is_refused_and_api_stays_usable() {
+        let (json, _) = ten_season_export();
+        let mut v: serde_json::Value = serde_json::from_str(&json).unwrap();
+        v["club"] = serde_json::json!(65000);
+        let api = locked_api();
+        let err = call(
+            &api,
+            Command::ImportSave {
+                slot: "bad".into(),
+                label: "bad".into(),
+                json: v.to_string(),
+            },
+        )
+        .unwrap_err();
+        assert_eq!(err.code, "save_corrupted");
+        let saves = call(&api, Command::ListSaves).unwrap().saves.unwrap();
+        assert!(saves.is_empty(), "no slot created");
+        assert!(!api.is_poisoned());
+    }
+
+    #[test]
+    fn loading_an_incoherent_stored_save_is_refused_and_api_stays_usable() {
+        let (json, s) = ten_season_export();
+        let mut v: serde_json::Value = serde_json::from_str(&json).unwrap();
+        v["players"]
+            .as_object_mut()
+            .unwrap()
+            .remove(&s.career.player.to_string());
+        let api = locked_api();
+        api.lock()
+            .unwrap()
+            .store
+            .store_unchecked_for_tests("old", &v.to_string())
+            .unwrap();
+        let err = call(&api, Command::Load { slot: "old".into() }).unwrap_err();
+        assert_eq!(err.code, "save_corrupted");
+        let r = call(&api, Command::GetView).unwrap();
+        assert!(r.view.is_none(), "no career loaded");
+        assert!(!api.is_poisoned());
+    }
+
+    #[test]
+    fn an_oversized_import_is_refused_with_a_typed_error() {
+        let api = locked_api();
+        let err = call(
+            &api,
+            Command::ImportSave {
+                slot: "big".into(),
+                label: "big".into(),
+                json: " ".repeat(fl_persistence::MAX_IMPORT_BYTES + 1),
+            },
+        )
+        .unwrap_err();
+        assert_eq!(err.code, "save_too_large");
+        assert!(call(&api, Command::ListSaves)
+            .unwrap()
+            .saves
+            .unwrap()
+            .is_empty());
+    }
 }
