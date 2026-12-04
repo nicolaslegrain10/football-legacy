@@ -634,13 +634,31 @@ table.data tr.mine td {
   display: grid;
   align-content: end;
   gap: 24px;
+  align-content: center;
+  /* Matches the night sky at the edges of the title artwork. */
   background:
-    radial-gradient(ellipse at 20% -10%, rgba(255, 210, 122, 0.22), transparent 55%),
-    repeating-linear-gradient(90deg, #143a2f 0 80px, #12342a 80px 160px);
+    radial-gradient(ellipse at 80% 85%, rgba(255, 210, 122, 0.12), transparent 55%),
+    linear-gradient(180deg, #091426 0%, #13233c 55%, #1f2e4a 100%);
 }
 .title-screen h1 {
-  font-size: 6.5rem;
-  line-height: 0.88;
+  margin: 0;
+  line-height: 0;
+}
+.title-logo {
+  display: block;
+  width: 100%;
+  max-width: 760px;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  /* Feather the artwork's edges into the hero background. */
+  -webkit-mask-image:
+    linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent),
+    linear-gradient(180deg, transparent, #000 8%, #000 90%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent),
+    linear-gradient(180deg, transparent, #000 8%, #000 90%, transparent);
+  mask-composite: intersect;
 }
 .title-screen .menu {
   padding: 72px 64px;
