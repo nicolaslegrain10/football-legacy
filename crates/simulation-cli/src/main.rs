@@ -433,6 +433,7 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
 
     println!("\n## Careers (character on autopilot, 1 season each)");
     let mut apps = Acc::default();
+    let mut starts = Acc::default();
     let mut c_goals = Acc::default();
     let mut c_rating = Acc::default();
     let mut c_inter = Acc::default();
@@ -447,6 +448,7 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
         let s = e.state.as_ref().expect("state");
         let v = e.view().expect("view");
         apps.add(v.protagonist.season.appearances as f64);
+        starts.add(v.protagonist.season.starts as f64);
         c_goals.add(v.protagonist.season.goals as f64);
         if v.protagonist.season.appearances > 0 {
             c_rating.add(v.protagonist.season.avg_rating() as f64);
@@ -468,17 +470,115 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
         }
     }
     let dt = t0.elapsed();
-    ok &= check("character appearances / 6", apps.mean(), 3.0, 6.0);
+    ok &= check("character appearances / 6", apps.mean(), 3.6, 6.0);
+    ok &= check("character starts / 6", starts.mean(), 2.1, 4.8);
     ok &= check("character goals per season", c_goals.mean(), 1.0, 6.0);
     ok &= check("character average rating", c_rating.mean(), 6.1, 7.2);
     ok &= check("interventions in last match", c_inter.mean(), 1.0, 6.0);
     ok &= check("overall gain over a season", ovr_gain.mean(), 1.5, 6.0);
     ok &= check("narrative events per season", events_seen.mean(), 3.0, 9.0);
     println!("  event frequency: {:?}", distinct_events);
+    // Repetition: no ordinary (non scripted, non follow-up) event in more than 60% of first seasons.
+    let data = GameData::embedded();
+    let max_share = distinct_events
+        .iter()
+        .filter(|(k, _)| data.events.iter().any(|e| &e.id == *k && !e.follow_up_only))
+        .map(|(_, c)| *c as f64 / careers.max(1) as f64)
+        .fold(0.0, f64::max);
+    ok &= check(
+        "max share of careers with a given event",
+        max_share,
+        0.0,
+        0.6,
+    );
     println!(
         "  timing: {:.1} ms per simulated season",
         dt.as_secs_f64() * 1000.0 / careers.max(1) as f64
     );
+    println!("\n## Other positions (character on autopilot, 1 season each)");
+    for pos in [Position::W, Position::Cm, Position::Cb, Position::Gk] {
+        let n = (careers / 2).max(20);
+        let mut rating = Acc::default();
+        let mut inter = Acc::default();
+        let mut apps = Acc::default();
+        let mut def_actions = Acc::default();
+        for i in 0..n {
+            let mut e = new_engine(seed.wrapping_mul(17).wrapping_add(i), pos);
+            play_season(&mut e, i as u64, 5000);
+            let s = e.state.as_ref().expect("state");
+            let st = &s.protagonist().season;
+            apps.add(st.appearances as f64);
+            if st.appearances > 0 {
+                rating.add(st.avg_rating() as f64);
+            }
+            def_actions.add((st.tackles + st.interceptions + st.saves) as f64);
+            if let Some(r) = &s.last_report {
+                if r.lines
+                    .iter()
+                    .any(|l| l.player == s.career.player && l.minutes >= 30)
+                {
+                    inter.add(r.interventions.len() as f64);
+                }
+            }
+        }
+        let label = format!("{pos:?}");
+        ok &= check(&format!("{label}: appearances / 6"), apps.mean(), 3.0, 6.0);
+        ok &= check(&format!("{label}: average rating"), rating.mean(), 6.0, 7.2);
+        ok &= check(
+            &format!("{label}: interventions (last match, >=30 min)"),
+            inter.mean(),
+            1.0,
+            6.5,
+        );
+        println!(
+            "  {label}: tackles+interceptions+saves per season {:.1}",
+            def_actions.mean()
+        );
+    }
+
+    println!("\n## Youth pathway (striker, 4 seasons, autopilot with random choices)");
+    {
+        let n = careers.max(50);
+        let (mut interest, mut trial, mut admitted, mut joined) = (0u32, 0u32, 0u32, 0u32);
+        for i in 0..n {
+            let mut e = new_engine(seed.wrapping_mul(7).wrapping_add(i), Position::St);
+            for season in 0..4u64 {
+                play_season(&mut e, i as u64 * 10 + season, 5000);
+                if season < 3 {
+                    let _ = e.apply(&Command::StartNextSeason);
+                }
+            }
+            let s = e.state.as_ref().expect("state");
+            let j = |k: &str| s.career.journal.iter().any(|x| x.key == k);
+            interest += s
+                .career
+                .journal
+                .iter()
+                .any(|x| x.key == "journal.scout_interest" && x.season <= 3)
+                as u32;
+            trial += j("journal.academy_trial") as u32;
+            admitted += j("journal.academy_admitted") as u32;
+            joined += j("journal.joined_academy") as u32;
+        }
+        let f = |x: u32| x as f64 / n as f64;
+        println!(
+            "  scouted {:.2}, trial {:.2}, admitted {:.2}, joined {:.2}",
+            f(interest),
+            f(trial),
+            f(admitted),
+            f(joined)
+        );
+        ok &= check(
+            "share of careers scouted in 3 seasons",
+            f(interest),
+            0.3,
+            0.9,
+        );
+        let admit_rate = admitted as f64 / trial.max(1) as f64;
+        ok &= check("academy admission rate after a trial", admit_rate, 0.3, 0.8);
+        ok &= check("share of careers joining an academy", f(joined), 0.02, 0.45);
+    }
+
     println!(
         "\nRESULT: {}",
         if ok {

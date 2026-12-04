@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "id": "academy_u16",
+  "name_key": "competition.academy_u16",
+  "age_category": "U16",
+  "rounds": 2,
+  "first_match_week": 3,
+  "rest_weeks_after_round": 2,
+  "half_length_minutes": 40,
+  "points_win": 3,
+  "points_draw": 1,
+  "clubs": ["acad_opale", "acad_vallee_noire", "acad_haut_plateau", "acad_atlantique"]
+}

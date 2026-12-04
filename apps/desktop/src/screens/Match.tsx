@@ -7,7 +7,7 @@ import type {
   QteInput,
   SituationKind,
 } from '@fl/game-contracts';
-import { mountQte } from '@fl/qte';
+import type { KeyMap } from '@fl/qte';
 import { useGame } from '../engine/store';
 import { useI18n } from '../i18n';
 import { clubById, Crest, useEventText } from '../ui/components';
@@ -19,6 +19,15 @@ const SPOT: Record<SituationKind, [number, number]> = {
   cross_incoming: [91, 30],
   penalty: [89, 50],
   pressing_trigger: [30, 40],
+  attacker_dribbling: [26, 58],
+  through_ball_defence: [22, 40],
+  aerial_duel: [10, 46],
+  shot_to_block: [17, 52],
+  keeper_shot: [4, 50],
+  keeper_one_on_one: [9, 47],
+  keeper_cross: [6, 38],
+  penalty_against: [4, 50],
+  keeper_distribution: [5, 50],
 };
 
 function Scorebar({ view, m }: { view: GameView; m: MatchView }) {
@@ -113,10 +122,12 @@ function QteHost({
   inter,
   accent,
   reducedMotion,
+  keymap,
 }: {
   inter: Intervention;
   accent: string;
   reducedMotion: boolean;
+  keymap: KeyMap;
 }) {
   const { t } = useI18n();
   const { send } = useGame();
@@ -126,22 +137,32 @@ function QteHost({
   useEffect(() => {
     if (!host.current) return;
     sent.current = false;
-    const dispose = mountQte(host.current, {
-      spec,
-      accent,
-      reducedMotion,
-      onDone: (input: QteInput) => {
-        if (sent.current) return;
-        sent.current = true;
-        void send({ type: 'match_submit_qte', input });
-      },
+    let dispose: (() => void) | null = null;
+    let cancelled = false;
+    const el = host.current;
+    void import('@fl/qte/scene').then(({ mountQte }) => {
+      if (cancelled) return;
+      dispose = mountQte(el, {
+        spec,
+        accent,
+        reducedMotion,
+        keymap,
+        onDone: (input: QteInput) => {
+          if (sent.current) return;
+          sent.current = true;
+          void send({ type: 'match_submit_qte', input });
+        },
+      });
     });
-    return dispose;
-  }, [inter.id, spec, accent, reducedMotion, send]);
+    return () => {
+      cancelled = true;
+      dispose?.();
+    };
+  }, [inter.id, spec, accent, reducedMotion, keymap, send]);
   return (
     <div className="stack" data-testid={`qte-${spec.kind}`}>
       <h3>{t(`action.${inter.chosen}`)}</h3>
-      <p>{t(`qte.${spec.kind}`)}</p>
+      <p>{t(inter.chosen === 'dive' ? 'qte.direction_dive' : `qte.${spec.kind}`)}</p>
       {spec.untimed && <p className="dim">{t('qte.untimed')}</p>}
       <div className="qte-host" ref={host} />
       <div>
@@ -181,7 +202,7 @@ function Situation({ inter, view }: { inter: Intervention; view: GameView }) {
       </span>
       <p className="situation">{t(`situation.${inter.situation}`)}</p>
       <div className="pitch" aria-hidden style={{ maxWidth: 420 }}>
-        <span className="box" />
+        <span className={`box ${x < 50 ? 'left' : ''}`} />
         <span
           style={{
             position: 'absolute',
@@ -237,10 +258,12 @@ export function Match({
   view,
   onReport,
   reducedMotion,
+  keymap,
 }: {
   view: GameView;
   onReport: () => void;
   reducedMotion: boolean;
+  keymap: KeyMap;
 }) {
   const { t } = useI18n();
   const { send, busy } = useGame();
@@ -263,7 +286,9 @@ export function Match({
       />
     );
   } else if (inter && inter.qte && inter.chosen) {
-    body = <QteHost inter={inter} accent={view.club.primary_color} reducedMotion={reducedMotion} />;
+    body = (
+      <QteHost inter={inter} accent={view.club.primary_color} reducedMotion={reducedMotion} keymap={keymap} />
+    );
   } else if (inter) {
     body = <Situation inter={inter} view={view} />;
   } else if (m.finished) {

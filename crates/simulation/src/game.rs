@@ -65,6 +65,7 @@ impl Engine {
             }
             Command::ResolveEvent { choice } => crate::narrative::resolve(s, choice),
             Command::AdvanceWeek => career::advance_week(s),
+            Command::AdvanceUntil { target } => career::advance_until(s, *target),
             Command::StartMatch => career::start_match(s),
             Command::MatchChoose { action } => {
                 match_cmd(s, |m, p| intervention::choose(m, *action, p).map(|_| ()))
@@ -281,8 +282,8 @@ pub fn view(s: &GameState) -> GameView {
             name_key: s.competition.name_key.clone(),
             table: crate::calendar::table(
                 &s.competition,
-                data.competition.points_win,
-                data.competition.points_draw,
+                data.competition_def(&s.competition.id).points_win,
+                data.competition_def(&s.competition.id).points_draw,
             ),
             fixtures: s.competition.fixtures.clone(),
         },
@@ -296,6 +297,8 @@ pub fn view(s: &GameState) -> GameView {
         last_report: s.last_report.clone(),
         journal: s.career.journal.iter().rev().take(60).cloned().collect(),
         objectives: career::objectives(s),
+        squad_status: career::squad_status(s),
+        progress: s.career.progress.clone(),
         season_summary: s.season_summary.clone(),
         settings: s.career.settings.clone(),
     }

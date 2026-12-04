@@ -94,6 +94,19 @@ test('create a career, train, play a match with a QTE, save and reload', async (
   await page.getByTestId('save-label').fill(label);
   await page.getByTestId('save-button').click();
   await expect(page.getByTestId('saves-table')).toContainText(label);
+  // Export the save, then import the exported file back.
+  const row = page.getByRole('row', { name: new RegExp(label) });
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    row.getByRole('button', { name: 'Exporter' }).click(),
+  ]);
+  const fs = await import('node:fs/promises');
+  const buffer = await fs.readFile((await download.path())!);
+  await page
+    .getByTestId('import-file')
+    .setInputFiles({ name: download.suggestedFilename(), mimeType: 'application/json', buffer });
+  await idle(page);
+  await expect(page.getByTestId('saves-table').getByRole('row', { name: new RegExp(label) })).toHaveCount(2);
   await page.getByTestId('nav-hub').click();
   const weekBefore = await page.locator('.rail .date').innerText();
   await resolveEvents(page);
@@ -103,6 +116,7 @@ test('create a career, train, play a match with a QTE, save and reload', async (
   await page.getByRole('button', { name: 'Charger une partie' }).click();
   await page
     .getByRole('row', { name: new RegExp(label) })
+    .first()
     .getByRole('button', { name: 'Charger' })
     .click();
   await idle(page);
@@ -135,4 +149,59 @@ test('accessibility mode resolves QTEs from attributes', async ({ page }) => {
   await expect(page.getByTestId('score')).toBeVisible();
   await expect(page.locator('[data-testid^="qte-"]')).toHaveCount(0);
   await expect(page.getByTestId('intervention')).toHaveCount(0);
+});
+
+test('fast-forward to the end of the season', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('new-career').click();
+  await page.getByTestId('first-name').fill('Sam');
+  await page.getByTestId('last-name').fill('Petit');
+  await page.getByTestId('seed').fill('123');
+  await click(page, 'start-career');
+  for (let i = 0; i < 25 && !(await page.getByTestId('next-season').isVisible()); i++) {
+    await resolveEvents(page);
+    await click(page, 'until-season_end');
+  }
+  await expect(page.getByRole('heading', { name: /Bilan de la saison 1/ })).toBeVisible();
+  await page.getByTestId('nav-league').click();
+  await expect(page.locator('table.data').first()).toContainText('6');
+});
+
+test('controls can be remapped and are kept', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Paramètres' }).click();
+  await page.getByTestId('remap-action').click();
+  await page.keyboard.press('KeyX');
+  await expect(page.getByText('KeyX')).toBeVisible();
+  await page.reload();
+  await page.getByRole('button', { name: 'Paramètres' }).click();
+  await expect(page.getByText('KeyX')).toBeVisible();
+});
+
+test('a goalkeeper career gets goalkeeper interventions', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('new-career').click();
+  await page.getByTestId('first-name').fill('Yanis');
+  await page.getByTestId('last-name').fill('Robin');
+  await page.locator('select').nth(1).selectOption('gk');
+  await page.getByTestId('seed').fill('8');
+  await click(page, 'start-career');
+  let keeperActions = 0;
+  for (let i = 0; i < 80 && keeperActions === 0; i++) {
+    await resolveEvents(page);
+    if (await page.getByTestId('advance-week').isVisible()) await click(page, 'advance-week');
+    else if (await page.getByTestId('kickoff').isVisible()) await click(page, 'kickoff');
+    else if (await page.getByTestId('intervention').isVisible()) {
+      const ids = await page
+        .locator('[data-testid^="action-"]')
+        .evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
+      if (ids.some((x) => /dive|rush_out|claim|punch|quick_throw/.test(x ?? ''))) keeperActions++;
+      await page.getByTestId('simulate-rest').click();
+      await idle(page);
+    } else if (await page.getByTestId('result-continue').isVisible()) await click(page, 'result-continue');
+    else if (await page.getByTestId('see-report').isVisible()) await click(page, 'see-report');
+    else if (await page.getByTestId('finish-match').isVisible()) await click(page, 'finish-match');
+    else if (await page.getByTestId('next-season').isVisible()) break;
+  }
+  expect(keeperActions).toBeGreaterThan(0);
 });

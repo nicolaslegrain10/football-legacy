@@ -29,6 +29,19 @@ sequenceDiagram
 
 Les **tags** (défenseur qui arrive, coéquipier qui appelle, gardien avancé, angle fermé, mauvais pied, fatigue, fin de match, score…) modifient la pertinence tactique de chaque choix.
 
+## Situations défensives et de gardien (lot 5)
+| Situation | Choix (QTE) |
+|---|---|
+| Attaquant qui fonce | Tacle debout (séquence), Tacle glissé (timing, risque de faute), Temporiser |
+| Passe en profondeur | Couper (timing), Suivre l'attaquant |
+| Duel aérien | Dégager de la tête (timing), Marquer l'attaquant |
+| Frappe à contrer | Contrer (timing), Fermer l'angle |
+| Frappe au but (gardien) | Plonger (direction : lire la zone), Rester au centre |
+| Un contre un | Sortir (timing), Plonger (direction) |
+| Centre (gardien) | Capter (timing), Boxer (timing) |
+| Penalty contre | Plonger (direction) |
+| Relance | Rapide (puissance), Longue (puissance), Calmer le jeu |
+
 ## Les 4 QTE
 | Type | Mesure envoyée | Qualité calculée par le moteur |
 |---|---|---|

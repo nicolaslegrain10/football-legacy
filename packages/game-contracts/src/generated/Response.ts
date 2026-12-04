@@ -2,4 +2,8 @@
 import type { GameView } from "./GameView";
 import type { SaveSlotInfo } from "./SaveSlotInfo";
 
-export type Response = { contract_version: number, view: GameView | null, saves: Array<SaveSlotInfo> | null, notice: string | null, };
+export type Response = { contract_version: number, view: GameView | null, saves: Array<SaveSlotInfo> | null, notice: string | null, 
+/**
+ * Exported save (JSON) for `export_save`.
+ */
+export: string | null, };

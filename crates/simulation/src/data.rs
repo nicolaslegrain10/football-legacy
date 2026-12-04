@@ -139,7 +139,10 @@ pub struct EventsFile {
 #[derive(Debug, Clone)]
 pub struct GameData {
     pub clubs: Vec<ClubDef>,
+    /// Starting competition (amateur youth league).
     pub competition: CompetitionDef,
+    /// Every competition of the data set, the starting one first.
+    pub competitions: Vec<CompetitionDef>,
     pub names: Vec<NamesFile>,
     pub balancing: Balancing,
     pub events: Vec<EventDef>,
@@ -148,8 +151,9 @@ pub struct GameData {
 }
 
 pub struct RawFiles<'a> {
-    pub clubs: &'a str,
-    pub competition: &'a str,
+    pub clubs: &'a [&'a str],
+    /// First entry = starting competition.
+    pub competitions: &'a [&'a str],
     pub names: &'a [&'a str],
     pub balancing: &'a str,
     pub events: &'a [&'a str],
@@ -158,6 +162,7 @@ pub struct RawFiles<'a> {
 const EMBEDDED_EVENTS: &[&str] = &[
     include_str!("../../../game-data/events/youth_core.json"),
     include_str!("../../../game-data/events/youth_chains.json"),
+    include_str!("../../../game-data/events/youth_life.json"),
 ];
 const EMBEDDED_NAMES: &[&str] = &[include_str!("../../../game-data/names/fra.json")];
 
@@ -167,8 +172,14 @@ impl GameData {
         static DATA: OnceLock<GameData> = OnceLock::new();
         DATA.get_or_init(|| {
             GameData::from_json_files(RawFiles {
-                clubs: include_str!("../../../game-data/clubs/regional_u14.json"),
-                competition: include_str!("../../../game-data/competitions/regional_u14.json"),
+                clubs: &[
+                    include_str!("../../../game-data/clubs/regional_u14.json"),
+                    include_str!("../../../game-data/clubs/academy_u16.json"),
+                ],
+                competitions: &[
+                    include_str!("../../../game-data/competitions/regional_u14.json"),
+                    include_str!("../../../game-data/competitions/academy_u16.json"),
+                ],
                 names: EMBEDDED_NAMES,
                 balancing: include_str!("../../../game-data/balancing/default.json"),
                 events: EMBEDDED_EVENTS,
@@ -178,10 +189,22 @@ impl GameData {
     }
 
     pub fn from_json_files(raw: RawFiles<'_>) -> Result<GameData, String> {
-        let clubs: ClubsFile =
-            serde_json::from_str(raw.clubs).map_err(|e| format!("clubs: {e}"))?;
-        let competition: CompetitionDef =
-            serde_json::from_str(raw.competition).map_err(|e| format!("competition: {e}"))?;
+        let mut clubs = Vec::new();
+        for (i, c) in raw.clubs.iter().enumerate() {
+            let f: ClubsFile = serde_json::from_str(c).map_err(|e| format!("clubs[{i}]: {e}"))?;
+            clubs.extend(f.clubs);
+        }
+        let mut competitions = Vec::new();
+        for (i, c) in raw.competitions.iter().enumerate() {
+            competitions.push(
+                serde_json::from_str::<CompetitionDef>(c)
+                    .map_err(|e| format!("competitions[{i}]: {e}"))?,
+            );
+        }
+        let competition = competitions
+            .first()
+            .cloned()
+            .ok_or("at least one competition")?;
         let mut names = Vec::new();
         for (i, n) in raw.names.iter().enumerate() {
             names.push(
@@ -197,15 +220,21 @@ impl GameData {
             events.extend(f.events);
         }
         let mut fingerprint = Vec::new();
-        for s in [raw.clubs, raw.competition, raw.balancing] {
+        for s in raw
+            .clubs
+            .iter()
+            .chain(raw.competitions.iter())
+            .chain([&raw.balancing])
+        {
             fingerprint.extend_from_slice(s.as_bytes());
         }
         for s in raw.names.iter().chain(raw.events.iter()) {
             fingerprint.extend_from_slice(s.as_bytes());
         }
         let data = GameData {
-            clubs: clubs.clubs,
+            clubs,
             competition,
+            competitions,
             names,
             balancing,
             events,
@@ -221,14 +250,39 @@ impl GameData {
 
     /// Structural validation (references, ranges, unique ids). Returns a list
     /// of human-readable problems, empty if the data set is valid.
+    pub fn competition_def(&self, id: &str) -> &CompetitionDef {
+        self.competitions
+            .iter()
+            .find(|c| c.id == id)
+            .unwrap_or(&self.competition)
+    }
+
     pub fn validate(&self) -> Vec<String> {
         let mut p = Vec::new();
-        if self.competition.clubs.len() < 2 {
-            p.push("competition needs at least two clubs".into());
+        let mut ids = std::collections::BTreeSet::new();
+        for comp in &self.competitions {
+            if !ids.insert(&comp.id) {
+                p.push(format!("competition '{}' defined twice", comp.id));
+            }
+            if comp.clubs.len() < 2 {
+                p.push(format!(
+                    "competition '{}' needs at least two clubs",
+                    comp.id
+                ));
+            }
+            for key in &comp.clubs {
+                if !self.clubs.iter().any(|c| &c.key == key) {
+                    p.push(format!(
+                        "competition '{}' references unknown club '{key}'",
+                        comp.id
+                    ));
+                }
+            }
         }
-        for key in &self.competition.clubs {
-            if !self.clubs.iter().any(|c| &c.key == key) {
-                p.push(format!("competition references unknown club '{key}'"));
+        let mut keys = std::collections::BTreeSet::new();
+        for c in &self.clubs {
+            if !keys.insert(&c.key) {
+                p.push(format!("club '{}' defined twice", c.key));
             }
         }
         for c in &self.clubs {

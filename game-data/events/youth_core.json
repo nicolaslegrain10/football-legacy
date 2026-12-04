@@ -352,6 +352,10 @@
           "metric": "goals",
           "op": "ge",
           "value": 1
+        },
+        {
+          "type": "last_match_within",
+          "weeks": 1
         }
       ],
       "characters": {
@@ -740,6 +744,10 @@
           "metric": "rating",
           "op": "ge",
           "value": 6.9
+        },
+        {
+          "type": "last_match_within",
+          "weeks": 1
         }
       ],
       "characters": {},
@@ -872,8 +880,8 @@
       "category": "detection",
       "priority": 60,
       "weight": 5,
-      "cooldown_weeks": 1,
-      "max_occurrences": 1,
+      "cooldown_weeks": 20,
+      "max_occurrences": 3,
       "conditions": [
         {
           "type": "flag",
@@ -881,11 +889,15 @@
         },
         {
           "type": "not_flag",
-          "flag": "academy_trial_accepted"
+          "flag": "academy_trial_pending"
         },
         {
           "type": "not_flag",
-          "flag": "academy_trial_declined"
+          "flag": "academy_join"
+        },
+        {
+          "type": "not_flag",
+          "flag": "academy_joined"
         }
       ],
       "characters": {},
@@ -899,7 +911,11 @@
           "effects": [
             {
               "type": "set_flag",
-              "flag": "academy_trial_accepted"
+              "flag": "academy_trial_pending"
+            },
+            {
+              "type": "clear_flag",
+              "flag": "academy_interest"
             },
             {
               "type": "stat",
@@ -911,6 +927,12 @@
               "key": "journal.academy_trial",
               "importance": 3
             }
+          ],
+          "follow_ups": [
+            {
+              "event": "academy_trial_day",
+              "in_weeks": 2
+            }
           ]
         },
         {
@@ -919,8 +941,8 @@
           "outcome_key": "events.academy_trial_invite.outcomes.not_yet",
           "effects": [
             {
-              "type": "set_flag",
-              "flag": "academy_trial_declined"
+              "type": "clear_flag",
+              "flag": "academy_interest"
             },
             {
               "type": "stat",

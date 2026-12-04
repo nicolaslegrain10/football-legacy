@@ -294,7 +294,7 @@ export function SeasonEnd({ view }: { view: GameView }) {
                 <span>
                   {t(a.key)}: <strong>{a.player_name}</strong> <span className="dim">({a.club_name})</span>
                 </span>
-                <span className="num">{a.value}</span>
+                <span className="num">{num(a.amount, a.decimals)}</span>
               </div>
             ))}
           </section>

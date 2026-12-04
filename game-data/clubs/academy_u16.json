@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "clubs": [
+    {
+      "key": "acad_opale", "name": "Académie Racing Côte-d'Opale", "short_name": "RCO", "city": "Port-Opale",
+      "primary_color": "#0ea5e9", "secondary_color": "#0f172a",
+      "reputation": 78, "facilities": 84, "squad_level": 53,
+      "coach": { "name": "Hélène Garnier", "philosophy": "youth_development", "formation": "f433", "quality": 74, "youth_trust": 70 }
+    },
+    {
+      "key": "acad_vallee_noire", "name": "Centre de formation FC Vallée-Noire", "short_name": "FVN", "city": "Vallée-Noire",
+      "primary_color": "#111827", "secondary_color": "#f59e0b",
+      "reputation": 82, "facilities": 86, "squad_level": 55,
+      "coach": { "name": "Thierry Lambert", "philosophy": "pressing", "formation": "f4231", "quality": 76, "youth_trust": 55 }
+    },
+    {
+      "key": "acad_haut_plateau", "name": "Académie Sporting Haut-Plateau", "short_name": "SHP", "city": "Haut-Plateau",
+      "primary_color": "#16a34a", "secondary_color": "#fafafa",
+      "reputation": 74, "facilities": 78, "squad_level": 51,
+      "coach": { "name": "Omar Diakité", "philosophy": "possession", "formation": "f433", "quality": 72, "youth_trust": 64 }
+    },
+    {
+      "key": "acad_atlantique", "name": "Pôle Espoirs Atlantique", "short_name": "PEA", "city": "Saint-Nazaire-sur-Mer",
+      "primary_color": "#dc2626", "secondary_color": "#f8fafc",
+      "reputation": 76, "facilities": 80, "squad_level": 52,
+      "coach": { "name": "Claire Fontaine", "philosophy": "results_first", "formation": "f442", "quality": 71, "youth_trust": 45 }
+    }
+  ]
+}

@@ -1,4 +1,11 @@
-import type { ExtraActivity, GameView, Intensity, TrainingFocus, WeekPlan } from '@fl/game-contracts';
+import type {
+  AdvanceTarget,
+  ExtraActivity,
+  GameView,
+  Intensity,
+  TrainingFocus,
+  WeekPlan,
+} from '@fl/game-contracts';
 import { useGame } from '../engine/store';
 import { useI18n } from '../i18n';
 import { ChoiceGroup, clubById, Crest, Meter, Modal, signed } from '../ui/components';
@@ -33,7 +40,7 @@ export function EventDialog({ view }: { view: GameView }) {
 }
 
 export function Hub({ view }: { view: GameView }) {
-  const { t, num } = useI18n();
+  const { t, num, lang } = useI18n();
   const { send, busy } = useGame();
   const me = view.protagonist;
   const plan = view.plan;
@@ -120,9 +127,48 @@ export function Hub({ view }: { view: GameView }) {
               </button>
               {view.pending_event && <span className="dim">{t('hub.event_pending')}</span>}
             </div>
+            <div className="panel-flat">
+              <div className="dim" style={{ fontSize: 'var(--fs-s)', marginBottom: 8 }}>
+                {t('hub.fast_forward')}
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                {(['next_match', 'next_event', 'season_end'] as AdvanceTarget[]).map((target) => (
+                  <button
+                    key={target}
+                    className="btn"
+                    disabled={busy || !!view.pending_event}
+                    onClick={() => void send({ type: 'advance_until', target })}
+                    data-testid={`until-${target}`}
+                  >
+                    {t(`hub.until_${target}`)}
+                  </button>
+                ))}
+              </div>
+              <p className="faint" style={{ fontSize: 'var(--fs-xs)', marginTop: 8 }}>
+                {t('hub.fast_forward_help')}
+              </p>
+            </div>
           </section>
         </div>
         <div className="stack">
+          {view.squad_status && (
+            <section className="panel" aria-labelledby="status" data-testid="squad-status">
+              <h3 id="status">{t('status.title')}</h3>
+              <p style={{ fontSize: 'var(--fs-l)' }}>{t(view.squad_status.key)}</p>
+              <p className="dim" style={{ marginTop: 8, fontSize: 'var(--fs-s)' }}>
+                {t('status.rank', {
+                  rank: view.squad_status.rank,
+                  total: view.squad_status.competitors + 1,
+                  slots: view.squad_status.slots,
+                })}
+              </p>
+              {view.squad_status.main_rival != null && (
+                <p className="dim" style={{ fontSize: 'var(--fs-s)' }}>
+                  {t('status.rival', { name: view.players[view.squad_status.main_rival] })}
+                </p>
+              )}
+            </section>
+          )}
           <section className="panel" aria-labelledby="state">
             <h3 id="state">{t('hub.state')}</h3>
             <div className="meters">
@@ -156,14 +202,14 @@ export function Hub({ view }: { view: GameView }) {
                   {tr.deltas.map((d) => (
                     <div className="attr" key={d.attr}>
                       <span>{t(`attr.${d.attr}`)}</span>
-                      <span className="num delta-up">{signed(d.delta, 2)}</span>
+                      <span className="num delta-up">{signed(d.delta, 2, lang)}</span>
                     </div>
                   ))}
                 </div>
                 <p className="dim" style={{ fontSize: 'var(--fs-s)' }}>
-                  {t('training.fatigue', { delta: signed(tr.fatigue_delta, 0) })},{' '}
-                  {t('training.school', { delta: signed(tr.school_delta, 1) })},{' '}
-                  {t('training.coach', { delta: signed(tr.coach_confidence_delta, 1) })}
+                  {t('training.fatigue', { delta: signed(tr.fatigue_delta, 0, lang) })},{' '}
+                  {t('training.school', { delta: signed(tr.school_delta, 1, lang) })},{' '}
+                  {t('training.coach', { delta: signed(tr.coach_confidence_delta, 1, lang) })}
                 </p>
                 {tr.notes.map((n) => (
                   <p key={n} style={{ fontSize: 'var(--fs-s)' }}>

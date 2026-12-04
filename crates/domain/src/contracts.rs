@@ -28,6 +28,10 @@ pub enum Command {
         choice: String,
     },
     AdvanceWeek,
+    /// Advance several weeks at once. Always stops on a narrative event or an injury.
+    AdvanceUntil {
+        target: AdvanceTarget,
+    },
     StartMatch,
     MatchChoose {
         action: ActionKind,
@@ -55,6 +59,30 @@ pub enum Command {
     DeleteSave {
         slot: String,
     },
+    ExportSave {
+        slot: String,
+    },
+    ImportSave {
+        slot: String,
+        label: String,
+        json: String,
+    },
+    /// Load the most recent backup copy of a slot (after corruption or deletion).
+    RestoreBackup {
+        slot: String,
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum AdvanceTarget {
+    /// Stop on the next match day of the character's team (pre-match screen).
+    NextMatch,
+    /// Stop at the next narrative event (matches are played automatically).
+    NextEvent,
+    /// Play everything automatically until the season review.
+    SeasonEnd,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -102,6 +130,9 @@ pub struct Response {
     pub view: Option<GameView>,
     pub saves: Option<Vec<SaveSlotInfo>>,
     pub notice: Option<String>,
+    /// Exported save (JSON) for `export_save`.
+    #[serde(default)]
+    pub export: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -268,7 +299,13 @@ pub struct Award {
     pub player: PlayerId,
     pub player_name: String,
     pub club_name: String,
+    /// Legacy pre-formatted value (kept for save compatibility).
     pub value: String,
+    /// Numeric value, formatted by the UI according to the locale.
+    #[serde(default)]
+    pub amount: f32,
+    #[serde(default)]
+    pub decimals: u8,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -282,6 +319,20 @@ pub struct SeasonSummary {
     pub awards: Vec<Award>,
     pub coach_review_key: String,
     pub scout_interest: bool,
+}
+
+/// Where the character stands in the coach's pecking order at his position.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct SquadStatus {
+    /// 1 = first choice.
+    pub rank: u8,
+    /// Starting places at this position in the coach's formation.
+    pub slots: u8,
+    pub competitors: u8,
+    /// Best-ranked competitor ahead of (or just behind) the character.
+    pub main_rival: Option<PlayerId>,
+    pub key: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -308,6 +359,8 @@ pub struct GameView {
     pub last_report: Option<MatchReport>,
     pub journal: Vec<JournalEntry>,
     pub objectives: Vec<Objective>,
+    pub squad_status: Option<SquadStatus>,
+    pub progress: Vec<crate::career::ProgressPoint>,
     pub season_summary: Option<SeasonSummary>,
     pub settings: Settings,
 }

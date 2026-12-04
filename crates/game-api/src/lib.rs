@@ -30,6 +30,7 @@ impl GameApi {
     pub fn handle(&mut self, cmd: Command) -> Result<Response, ApiError> {
         let mut notice = None;
         let mut saves = None;
+        let mut export = None;
         match &cmd {
             Command::ListSaves => saves = Some(self.store.list().map_err(save_err)?),
             Command::Save { slot, label } => {
@@ -52,6 +53,19 @@ impl GameApi {
                 }
                 self.engine = Engine::from_state(s);
             }
+            Command::ExportSave { slot } => {
+                export = Some(self.store.export(slot).map_err(save_err)?);
+            }
+            Command::ImportSave { slot, label, json } => {
+                self.store.import(slot, label, json).map_err(save_err)?;
+                saves = Some(self.store.list().map_err(save_err)?);
+                notice = Some("notice.imported".to_string());
+            }
+            Command::RestoreBackup { slot } => {
+                let s = self.store.latest_backup(slot).map_err(save_err)?;
+                self.engine = Engine::from_state(s);
+                notice = Some("notice.backup_restored".to_string());
+            }
             Command::DeleteSave { slot } => {
                 self.store.delete(slot).map_err(save_err)?;
                 saves = Some(self.store.list().map_err(save_err)?);
@@ -62,6 +76,7 @@ impl GameApi {
                     other,
                     Command::NewCareer { .. }
                         | Command::AdvanceWeek
+                        | Command::AdvanceUntil { .. }
                         | Command::FinishMatch
                         | Command::StartNextSeason
                 );
@@ -82,6 +97,7 @@ impl GameApi {
             view: self.engine.view(),
             saves,
             notice,
+            export,
         })
     }
 
@@ -133,6 +149,42 @@ mod tests {
         })
         .unwrap();
         assert_eq!(api.engine().state, before);
+        // Export → import into another slot → identical state.
+        let json = api
+            .handle(Command::ExportSave {
+                slot: "manual1".into(),
+            })
+            .unwrap()
+            .export
+            .unwrap();
+        api.handle(Command::ImportSave {
+            slot: "copy".into(),
+            label: "Copie".into(),
+            json,
+        })
+        .unwrap();
+        api.handle(Command::Load {
+            slot: "copy".into(),
+        })
+        .unwrap();
+        assert_eq!(api.engine().state, before);
+        // Delete keeps a backup that can be restored.
+        api.handle(Command::DeleteSave {
+            slot: "copy".into(),
+        })
+        .unwrap();
+        api.handle(Command::RestoreBackup {
+            slot: "copy".into(),
+        })
+        .unwrap();
+        assert_eq!(api.engine().state, before);
+        assert!(api
+            .handle(Command::ImportSave {
+                slot: "bad".into(),
+                label: "x".into(),
+                json: "{}".into()
+            })
+            .is_err());
     }
 
     #[test]

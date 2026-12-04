@@ -12,10 +12,12 @@ import type { MatchView } from "./MatchView";
 import type { Objective } from "./Objective";
 import type { Phase } from "./Phase";
 import type { PlayerCard } from "./PlayerCard";
+import type { ProgressPoint } from "./ProgressPoint";
 import type { ProtagonistView } from "./ProtagonistView";
 import type { SeasonSummary } from "./SeasonSummary";
 import type { Settings } from "./Settings";
+import type { SquadStatus } from "./SquadStatus";
 import type { TrainingReport } from "./TrainingReport";
 import type { WeekPlan } from "./WeekPlan";
 
-export type GameView = { phase: Phase, date: GameDate, weeks_in_season: number, engine_version: string, data_version: string, protagonist: ProtagonistView, club: ClubView, clubs: Array<ClubView>, squad: Array<PlayerCard>, players: { [key in number]: string }, league: LeagueView, plan: WeekPlan, last_training: TrainingReport | null, pending_event: EventView | null, last_event_outcome: EventOutcomeView | null, next_fixture: Fixture | null, lineup: LineupView | null, live_match: MatchView | null, last_report: MatchReport | null, journal: Array<JournalEntry>, objectives: Array<Objective>, season_summary: SeasonSummary | null, settings: Settings, };
+export type GameView = { phase: Phase, date: GameDate, weeks_in_season: number, engine_version: string, data_version: string, protagonist: ProtagonistView, club: ClubView, clubs: Array<ClubView>, squad: Array<PlayerCard>, players: { [key in number]: string }, league: LeagueView, plan: WeekPlan, last_training: TrainingReport | null, pending_event: EventView | null, last_event_outcome: EventOutcomeView | null, next_fixture: Fixture | null, lineup: LineupView | null, live_match: MatchView | null, last_report: MatchReport | null, journal: Array<JournalEntry>, objectives: Array<Objective>, squad_status: SquadStatus | null, progress: Array<ProgressPoint>, season_summary: SeasonSummary | null, settings: Settings, };

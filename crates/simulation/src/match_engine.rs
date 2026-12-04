@@ -140,9 +140,15 @@ pub fn selection_score(p: &Player, slot: Position, club: &Club) -> f32 {
     };
     let s = &p.state;
     let trust = club.coach.youth_trust / 100.0;
+    // Each philosophy weighs recent form vs. the coach's own judgement differently.
+    let (form_w, trust_w) = match club.coach.philosophy {
+        Philosophy::ResultsFirst => (0.24, 0.10),
+        Philosophy::YouthDevelopment => (0.12, 0.22),
+        _ => (0.17, 0.15),
+    };
     p.ability_at(slot) * fit
-        + (s.form - 50.0) * 0.12
-        + (s.coach_confidence - 50.0) * (0.08 + 0.08 * trust)
+        + (s.form - 50.0) * form_w
+        + (s.coach_confidence - 50.0) * trust_w * (0.6 + 0.8 * trust)
         - (s.fatigue - 45.0).max(0.0) * 0.12
         + p.attributes.get(Attr::Professionalism) * 0.02
 }
@@ -342,7 +348,7 @@ impl MatchSession {
         (base * numbers.powf(1.5) * coach).max(0.05)
     }
 
-    fn pick_player(
+    pub(crate) fn pick_player(
         &mut self,
         side: Side,
         weights: fn(Position) -> f32,
@@ -357,6 +363,10 @@ impl MatchSession {
             .collect();
         let ws: Vec<f32> = cands.iter().map(|c| c.1).collect();
         self.rng.weighted_index(&ws).map(|i| cands[i].0)
+    }
+
+    pub(crate) fn keeper_of(&self, side: Side) -> Option<PlayerId> {
+        self.keeper(side)
     }
 
     fn keeper(&self, side: Side) -> Option<PlayerId> {
@@ -433,11 +443,61 @@ impl MatchSession {
         let minute = self.minute();
         for side in [Side::Home, Side::Away] {
             let diff = self.goals[side.idx()] as i32 - self.goals[side.other().idx()] as i32;
+            if idx == 0 {
+                self.maybe_rotate_keeper(side, minute, players);
+            }
             let n_subs = if idx == 0 { 2 } else { 1 };
             for _ in 0..n_subs {
                 self.make_substitution(side, players, minute, diff);
             }
         }
+    }
+
+    /// Youth coaches often share the goal between keepers: the character on the
+    /// bench may replace the starting keeper, depending on the coach's trust in youth.
+    fn maybe_rotate_keeper(&mut self, side: Side, minute: u8, players: &Players) {
+        let Some(me) = self.protagonist else { return };
+        if players.get(&me).map(|p| p.position) != Some(Position::Gk) {
+            return;
+        }
+        let t = &self.sides[side.idx()];
+        let Some(bi) = t.bench.iter().position(|id| *id == me) else {
+            return;
+        };
+        let Some(gi) = t.on_pitch.iter().position(|o| o.slot == Position::Gk) else {
+            return;
+        };
+        if t.subs_made >= 5 || !self.rng.chance(t.youth_trust / 100.0 * 0.7) {
+            return;
+        }
+        let t = &mut self.sides[side.idx()];
+        if t.on_pitch[gi].id == me {
+            return;
+        }
+        let out = t.on_pitch.remove(gi);
+        t.bench.remove(bi);
+        t.on_pitch.push(OnPitch {
+            id: me,
+            slot: Position::Gk,
+            fatigue: 0.0,
+            entered: minute,
+        });
+        t.subs_made += 1;
+        let out_minutes = minute.saturating_sub(out.entered);
+        self.line(out.id).minutes = out_minutes;
+        let l = self.line(me);
+        l.side = Some(side);
+        l.position = Some(Position::Gk);
+        l.started = false;
+        self.push_event(
+            minute,
+            side,
+            MatchEventKind::Substitution,
+            Some(me),
+            Some(out.id),
+            None,
+            true,
+        );
     }
 
     fn make_substitution(&mut self, side: Side, players: &Players, minute: u8, diff: i32) {
@@ -639,6 +699,9 @@ impl MatchSession {
         if self.try_attacking_intervention(att, players, bal, last_passer) {
             return;
         }
+        if self.try_defending_intervention(att, players, bal) {
+            return;
+        }
 
         let r = self.rng.f32();
         let mut acc = mb.shot_given_final_third;
@@ -679,7 +742,7 @@ impl MatchSession {
         // Otherwise: attack fizzles out.
     }
 
-    fn foul(
+    pub(crate) fn foul(
         &mut self,
         side: Side,
         fouler: PlayerId,
@@ -771,7 +834,23 @@ impl MatchSession {
             self.open_intervention(SituationKind::Penalty, att, players, None, bal);
             return;
         }
+        // The character in goal faces the penalty.
+        let def = att.other();
+        if self.protagonist_side == Some(def)
+            && self.keeper(def).is_some()
+            && self.keeper(def) == self.protagonist
+            && self.pending.is_none()
+        {
+            self.open_intervention(SituationKind::PenaltyAgainst, def, players, None, bal);
+            return;
+        }
         self.npc_shot_from(att, players, bal, taker, None, ShotOrigin::Penalty);
+    }
+
+    /// Penalty awarded to `att` from an intervention (foul in the box).
+    pub(crate) fn award_penalty(&mut self, att: Side, players: &Players) {
+        let bal = &GameData::embedded().balancing;
+        self.penalty(att, players, bal);
     }
 
     pub fn penalty_taker(&self, side: Side, players: &Players) -> PlayerId {
@@ -1088,6 +1167,67 @@ impl MatchSession {
             return false;
         }
         self.open_intervention(SituationKind::PressingTrigger, my_side, players, None, bal);
+        true
+    }
+
+    /// The opponent reached the final third: a defender or the keeper may be involved.
+    fn try_defending_intervention(
+        &mut self,
+        att: Side,
+        players: &Players,
+        bal: &Balancing,
+    ) -> bool {
+        let Some(my_side) = self.protagonist_side else {
+            return false;
+        };
+        if my_side == att || !self.can_intervene() {
+            return false;
+        }
+        let me = self.protagonist.expect("side implies protagonist");
+        let slot = self.sides[my_side.idx()]
+            .on_pitch
+            .iter()
+            .find(|o| o.id == me)
+            .map(|o| o.slot)
+            .unwrap_or(Position::Cm);
+        let share = match slot {
+            Position::Gk => 0.26,
+            Position::Cb => 0.3,
+            Position::Fb | Position::Dm => 0.22,
+            Position::Cm => 0.1,
+            _ => 0.0,
+        };
+        if share == 0.0 || !self.rng.chance(share * self.involvement_rate() * 0.75) {
+            return false;
+        }
+        use SituationKind::*;
+        let table: &[(SituationKind, f32)] = match slot {
+            Position::Gk => &[
+                (KeeperShot, 0.55),
+                (KeeperOneOnOne, 0.2),
+                (KeeperCross, 0.25),
+            ],
+            Position::Cb => &[
+                (AerialDuel, 0.3),
+                (ShotToBlock, 0.25),
+                (ThroughBallDefence, 0.25),
+                (AttackerDribbling, 0.2),
+            ],
+            Position::Fb => &[
+                (AttackerDribbling, 0.45),
+                (ThroughBallDefence, 0.25),
+                (AerialDuel, 0.15),
+                (ShotToBlock, 0.15),
+            ],
+            _ => &[
+                (ShotToBlock, 0.35),
+                (AttackerDribbling, 0.35),
+                (ThroughBallDefence, 0.3),
+            ],
+        };
+        let ws: Vec<f32> = table.iter().map(|x| x.1).collect();
+        let i = self.rng.weighted_index(&ws).unwrap_or(0);
+        self.open_intervention(table[i].0, my_side, players, None, bal);
         true
     }
 

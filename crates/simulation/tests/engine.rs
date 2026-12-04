@@ -359,7 +359,15 @@ fn qte_quality_is_monotonic_and_bounded() {
 fn qte_outcomes_are_nuanced() {
     let data = GameData::embedded();
     let e = manual_engine(3);
-    let s = e.state.unwrap();
+    let mut s = e.state.unwrap();
+    // Make sure the character starts so that every sample is usable.
+    {
+        let me = s.career.player;
+        let p = s.players.get_mut(&me).unwrap();
+        p.state.form = 95.0;
+        p.state.coach_confidence = 95.0;
+    }
+    let s = s;
     let f = s
         .competition
         .fixtures
@@ -422,6 +430,10 @@ fn qte_outcomes_are_nuanced() {
             missed_goals += (r.outcome == OutcomeKind::Goal) as u32;
         }
     }
+    assert!(
+        perfect_total > 200 && missed_total > 200,
+        "not enough samples"
+    );
     let pr = perfect_goals as f32 / perfect_total as f32;
     let mr = missed_goals as f32 / missed_total.max(1) as f32;
     assert!(pr < 0.9, "perfect QTE converts {pr}");
@@ -536,4 +548,369 @@ proptest! {
         let h: Vec<_> = r.lines.iter().filter(|l| l.side == Some(Side::Home)).map(|l| l.player).collect();
         prop_assert!(r.lines.iter().filter(|l| l.side == Some(Side::Away)).all(|l| !h.contains(&l.player)));
     }
+}
+
+#[test]
+fn form_and_coach_trust_decide_the_starting_place() {
+    let e = engine(55);
+    let mut s = e.state.unwrap();
+    let me = s.career.player;
+    let club = s.club_ref().clone();
+    let mut rng = fl_simulation::rng::Rng::new(1);
+    {
+        let p = s.players.get_mut(&me).unwrap();
+        p.state.form = 95.0;
+        p.state.coach_confidence = 95.0;
+        p.state.fatigue = 10.0;
+    }
+    let (xi, _) = fl_simulation::match_engine::select_lineup(&club, &s.players, &mut rng);
+    assert!(
+        xi.iter().any(|(id, _)| *id == me),
+        "in-form player must start"
+    );
+    assert_eq!(fl_simulation::career::squad_status(&s).unwrap().rank, 1);
+    {
+        let p = s.players.get_mut(&me).unwrap();
+        p.state.form = 5.0;
+        p.state.coach_confidence = 5.0;
+        p.state.fatigue = 90.0;
+    }
+    let (xi, _) = fl_simulation::match_engine::select_lineup(&club, &s.players, &mut rng);
+    assert!(
+        !xi.iter().any(|(id, _)| *id == me),
+        "out-of-form, exhausted player is dropped"
+    );
+    let st = fl_simulation::career::squad_status(&s).unwrap();
+    assert!(st.rank > 1);
+    assert!(matches!(
+        st.key.as_str(),
+        "status.rotation" | "status.backup"
+    ));
+    assert!(st.main_rival.is_some());
+}
+
+#[test]
+fn new_career_has_an_established_position_rival() {
+    let e = engine(9);
+    let s = e.state.unwrap();
+    let me = s.protagonist();
+    let rival_conf = s
+        .club_ref()
+        .squad
+        .iter()
+        .map(|id| &s.players[id])
+        .filter(|p| p.id != me.id && p.position == me.position)
+        .map(|p| p.state.coach_confidence)
+        .fold(0.0f32, f32::max);
+    assert!(rival_conf > me.state.coach_confidence);
+}
+
+fn resolve_first(e: &mut Engine) {
+    if let Some(ev) = e.view().unwrap().pending_event {
+        let c = ev.choices.iter().find(|c| c.available).unwrap().id.clone();
+        e.apply(&Command::ResolveEvent { choice: c }).unwrap();
+    }
+}
+
+#[test]
+fn advance_until_next_match_equals_week_by_week() {
+    use fl_domain::contracts::AdvanceTarget;
+    for seed in [3u32, 14, 27] {
+        let mut a = engine(seed);
+        let mut b = engine(seed);
+        resolve_first(&mut a);
+        resolve_first(&mut b);
+        a.apply(&Command::AdvanceUntil {
+            target: AdvanceTarget::NextMatch,
+        })
+        .unwrap();
+        loop {
+            b.apply(&Command::AdvanceWeek).unwrap();
+            let v = b.view().unwrap();
+            if v.phase != Phase::Week
+                || v.pending_event.is_some()
+                || v.protagonist.state.injury_weeks > 0
+            {
+                break;
+            }
+        }
+        let mut sa = a.state.clone().unwrap();
+        let mut sb = b.state.clone().unwrap();
+        sa.command_log.clear();
+        sb.command_log.clear();
+        assert_eq!(sa, sb, "seed {seed}");
+        // And the multi-week command replays deterministically.
+        let s = a.state.unwrap();
+        assert_eq!(replay(&s.origin, &s.command_log).unwrap(), s);
+    }
+}
+
+#[test]
+fn advance_until_season_end_plays_everything_and_stops_on_events() {
+    use fl_domain::contracts::AdvanceTarget;
+    let mut e = engine(31);
+    let mut stops = 0;
+    for _ in 0..40 {
+        resolve_first(&mut e);
+        if e.view().unwrap().phase == Phase::SeasonEnd {
+            break;
+        }
+        e.apply(&Command::AdvanceUntil {
+            target: AdvanceTarget::SeasonEnd,
+        })
+        .unwrap();
+        stops += 1;
+    }
+    let s = e.state.as_ref().unwrap();
+    assert_eq!(s.phase, Phase::SeasonEnd);
+    assert!(s.competition.fixtures.iter().all(|f| f.result.is_some()));
+    assert!(
+        stops >= 2,
+        "narrative events should interrupt the fast-forward"
+    );
+    // Rejected in a wrong phase.
+    assert!(e
+        .apply(&Command::AdvanceUntil {
+            target: AdvanceTarget::NextMatch
+        })
+        .is_err());
+}
+
+#[test]
+fn match_reactive_events_respect_their_conditions() {
+    // Whenever a match-reactive event fires, its trigger must be the match just played.
+    let mut seen = 0;
+    for seed in 0..60u32 {
+        let mut e = engine(seed);
+        for _ in 0..400 {
+            let v = e.view().unwrap();
+            if let Some(ev) = &v.pending_event {
+                if matches!(
+                    ev.id.as_str(),
+                    "heavy_defeat" | "decisive_goal" | "yellow_card_talk"
+                ) {
+                    seen += 1;
+                    let s = e.state.as_ref().unwrap();
+                    let r = s.last_report.as_ref().expect("a match was played");
+                    assert!(s.date.week - r.week <= 1, "{} fired too late", ev.id);
+                    let home = r.home == s.club;
+                    let gd = if home {
+                        r.home_goals as i32 - r.away_goals as i32
+                    } else {
+                        r.away_goals as i32 - r.home_goals as i32
+                    };
+                    let me = r.lines.iter().find(|l| l.player == s.career.player);
+                    match ev.id.as_str() {
+                        "heavy_defeat" => assert!(gd <= -3),
+                        "decisive_goal" => assert!(gd > 0 && me.map(|l| l.goals).unwrap_or(0) >= 1),
+                        _ => assert!(me.map(|l| l.yellow_cards).unwrap_or(0) >= 1),
+                    }
+                }
+            }
+            let cmd = match v.phase {
+                Phase::Week => match &v.pending_event {
+                    Some(ev) => Command::ResolveEvent {
+                        choice: ev.choices.iter().find(|c| c.available).unwrap().id.clone(),
+                    },
+                    None => Command::AdvanceWeek,
+                },
+                Phase::PreMatch => Command::StartMatch,
+                Phase::Match => Command::MatchSimulateRest,
+                Phase::PostMatch => Command::FinishMatch,
+                _ => break,
+            };
+            e.apply(&cmd).unwrap();
+        }
+    }
+    assert!(seen > 0, "no match-reactive event observed");
+}
+
+fn engine_at(seed: u32, pos: Position) -> Engine {
+    let mut e = Engine::new();
+    e.apply(&Command::NewCareer {
+        input: default_input(seed, pos),
+    })
+    .unwrap();
+    e
+}
+
+#[test]
+fn defenders_and_keepers_get_coherent_interventions() {
+    for pos in [Position::Cb, Position::Fb, Position::Gk] {
+        let mut defensive_seen = 0;
+        let mut my_saves = 0;
+        for seed in 0..12u32 {
+            let mut e = engine_at(seed, pos);
+            for _ in 0..400 {
+                let v = e.view().unwrap();
+                let cmd = match v.phase {
+                    Phase::Week => match &v.pending_event {
+                        Some(ev) => Command::ResolveEvent {
+                            choice: ev.choices.iter().find(|c| c.available).unwrap().id.clone(),
+                        },
+                        None => Command::AdvanceWeek,
+                    },
+                    Phase::PreMatch => Command::StartMatch,
+                    Phase::Match => Command::MatchSimulateRest,
+                    Phase::PostMatch => {
+                        let r = v.last_report.unwrap();
+                        defensive_seen += r
+                            .interventions
+                            .iter()
+                            .filter(|i| i.situation.is_defensive())
+                            .count();
+                        my_saves += r
+                            .lines
+                            .iter()
+                            .filter(|l| l.player == v.protagonist.id)
+                            .map(|l| l.saves as u32)
+                            .sum::<u32>();
+                        // Stats coherence with the character involved.
+                        for (side, st, goals) in [
+                            (Side::Home, &r.home_stats, r.home_goals),
+                            (Side::Away, &r.away_stats, r.away_goals),
+                        ] {
+                            let ev_goals = r
+                                .events
+                                .iter()
+                                .filter(|e| {
+                                    e.side == side
+                                        && matches!(
+                                            e.kind,
+                                            MatchEventKind::Goal | MatchEventKind::PenaltyGoal
+                                        )
+                                })
+                                .count();
+                            assert_eq!(ev_goals, goals as usize);
+                            let line_goals: u32 = r
+                                .lines
+                                .iter()
+                                .filter(|l| l.side == Some(side))
+                                .map(|l| l.goals as u32)
+                                .sum();
+                            assert_eq!(line_goals, goals as u32);
+                            assert!(st.shots_on_target <= st.shots);
+                            assert!(st.duels_won <= st.duels);
+                        }
+                        Command::FinishMatch
+                    }
+                    _ => break,
+                };
+                e.apply(&cmd).unwrap();
+            }
+        }
+        assert!(
+            defensive_seen > 10,
+            "{pos:?}: only {defensive_seen} defensive interventions"
+        );
+        if pos == Position::Gk {
+            assert!(my_saves > 5, "keeper made {my_saves} saves");
+        }
+    }
+}
+
+#[test]
+fn a_benched_outfield_character_never_goes_in_goal() {
+    // Regression: keeper rotation once swapped a benched striker into goal.
+    for seed in 0..25u32 {
+        let mut e = engine(seed);
+        play_season(&mut e, seed as u64, 5000);
+        let s = e.state.as_ref().unwrap();
+        if let Some(r) = &s.last_report {
+            if let Some(l) = r.lines.iter().find(|l| l.player == s.career.player) {
+                assert_ne!(l.position, Some(Position::Gk));
+            }
+        }
+    }
+}
+
+#[test]
+fn joining_an_academy_moves_the_character_to_a_new_league() {
+    let mut e = engine(42);
+    play_season(&mut e, 1, 5000);
+    let old_club = e.state.as_ref().unwrap().club;
+    e.state.as_mut().unwrap().career.set_flag("academy_join");
+    e.apply(&Command::StartNextSeason).unwrap();
+    let s = e.state.as_ref().unwrap();
+    assert_ne!(s.club, old_club);
+    assert_eq!(s.competition.id, "academy_u16");
+    assert_eq!(s.competition.half_length_minutes, 40);
+    assert_eq!(s.clubs.len(), 8);
+    assert!(s.career.has_flag("academy_joined"));
+    assert!(s.club_ref().squad.contains(&s.career.player));
+    assert!(!s.club_by_id(old_club).squad.contains(&s.career.player));
+    for p in s.players.values() {
+        assert_eq!(
+            s.clubs.iter().filter(|c| c.squad.contains(&p.id)).count(),
+            1,
+            "player {} in several squads",
+            p.id
+        );
+    }
+    // The new season is fully playable and coherent.
+    play_season(&mut e, 2, 5000);
+    let s = e.state.as_ref().unwrap();
+    assert_eq!(s.phase, Phase::SeasonEnd);
+    assert!(s.competition.fixtures.iter().all(|f| f.result.is_some()));
+    let league_goals: u32 = s
+        .competition
+        .fixtures
+        .iter()
+        .map(|f| {
+            f.result
+                .as_ref()
+                .map(|r| (r.home_goals + r.away_goals) as u32)
+                .unwrap_or(0)
+        })
+        .sum();
+    let player_goals: u32 = s
+        .players
+        .values()
+        .filter(|p| {
+            p.club
+                .map(|c| s.competition.clubs.contains(&c))
+                .unwrap_or(false)
+        })
+        .map(|p| p.season.goals)
+        .sum();
+    assert_eq!(league_goals, player_goals);
+    // Next season stays in the academy league.
+    e.apply(&Command::StartNextSeason).unwrap();
+    assert_eq!(e.state.as_ref().unwrap().competition.id, "academy_u16");
+    let st = e.state.clone().unwrap();
+    let mut flags = st.career.flags.clone();
+    flags.sort();
+    assert_eq!(flags.iter().filter(|f| *f == "academy_joined").count(), 1);
+}
+
+#[test]
+fn academy_trial_depends_on_the_player() {
+    let base = engine(5).state.unwrap();
+    let mut strong = base.clone();
+    let mut weak = base;
+    let me = strong.career.player;
+    for a in fl_domain::Attr::ALL {
+        strong.players.get_mut(&me).unwrap().attributes.set(a, 80.0);
+        weak.players.get_mut(&me).unwrap().attributes.set(a, 25.0);
+    }
+    assert!(fl_simulation::career::academy_trial(&mut strong, 0.0));
+    assert!(strong.career.has_flag("academy_admitted"));
+    assert!(!fl_simulation::career::academy_trial(&mut weak, 2.0));
+    assert!(weak.career.has_flag("academy_rejected"));
+}
+
+#[test]
+fn weekly_progress_is_recorded_for_charts() {
+    let mut e = engine(66);
+    play_season(&mut e, 66, 5000);
+    let s = e.state.as_ref().unwrap();
+    let weeks = s.competition.weeks_in_season as usize - 1;
+    assert_eq!(s.career.progress.len(), weeks);
+    let pos_keys = s.protagonist().position.key_attributes().len();
+    assert!(s
+        .career
+        .progress
+        .iter()
+        .all(|p| p.attributes.len() == pos_keys));
+    assert_eq!(e.view().unwrap().progress.len(), weeks);
 }

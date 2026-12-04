@@ -1,0 +1,138 @@
+# Plan d'évolution — Football Legacy
+
+Document vivant, **mis à jour à la fin de chaque lot**. Il permet de reprendre le travail à tout moment, par un humain ou par une nouvelle session Claude.
+
+## Comment reprendre
+1. Lire la section **État courant** ci-dessous.
+2. `git fetch && git checkout <branche indiquée>`.
+3. Reprendre le premier lot dont le statut n'est pas ✅, à la première case non cochée.
+4. À la fin d'un lot :
+   - tous les contrôles de la **Définition de terminé** passent ;
+   - le statut, les cases et le journal de ce document sont à jour ;
+   - un commit conventionnel est créé et poussé.
+
+## État courant
+| Clé | Valeur |
+|---|---|
+| Branche de travail | `feat/evolutions` (PR #2, basée sur `chore/v0.1-validation` = PR #1) |
+| Dernier lot terminé | Lot 8 |
+| Lot en cours | Lot 9 (à démarrer) |
+| Dernière mise à jour | 2026-12-04 |
+
+## Définition de terminé (chaque lot)
+- `cargo fmt --all -- --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`
+- `pnpm format:check`, `pnpm -r typecheck`, `pnpm -r lint`, `pnpm -r test`
+- `pnpm e2e` quand l'UI est touchée
+- `balance-report` = ALL WITHIN TARGETS, et `replay-check` OK quand le moteur est touché
+- `tools/gen-contracts.sh` sans diff
+- Textes fr/en ajoutés ; docs produit mises à jour
+- Bug corrigé ⇒ test de non-régression
+
+## Lots
+
+Légende : ✅ terminé · 🔧 en cours · ⏳ à faire · 🧊 gelé (décision nécessaire)
+
+### Lot 1 — Concurrence et temps de jeu (US-014) · ✅
+Rendre la place de titulaire méritée et incertaine.
+- [x] Le coach pondère forme récente et confiance selon sa philosophie (résultats immédiats : forme ×0,24 ; formation : confiance ×0,22)
+- [x] Les coachs révisent leur jugement sur tous les joueurs après chaque match (pas seulement le personnage)
+- [x] Concurrent établi au même poste à la création (confiance du coach 62, forme 58, +1,5 sur les attributs clés)
+- [x] Panneau « Ta place dans l'équipe » dans le hub : rang au poste, places de titulaire, concurrent direct
+- [x] Mesuré : 2,46 titularisations sur 6 (41 %), 5,8 apparitions sur 6 (cible : 2,1-4,8 titularisations)
+- [x] Tests `form_and_coach_trust_decide_the_starting_place` et `new_career_has_an_established_position_rival`
+
+Impact sur l'équilibrage : buts du personnage par saison 1,5 → 1,2 ; note moyenne 6,4 → 6,3. Les métriques de match ne changent pas.
+
+### Lot 2 — Modes de progression du temps (US-012) · ✅
+- [x] Commande `advance_until { target: next_match | next_event | season_end }` (un seul élément du journal de commandes, rejouable)
+- [x] Arrêt sur tout événement narratif ou sur une nouvelle blessure. `next_match` s'arrête sur l'écran de composition ; les autres cibles jouent les matchs avec les attributs du joueur
+- [x] Le plan d'entraînement courant est reconduit
+- [x] Boutons « Avancer plus vite » dans le hub ; E2E « jusqu'à la fin de la saison »
+- [x] Tests `advance_until_next_match_equals_week_by_week` (3 seeds + replay) et `advance_until_season_end_plays_everything_and_stops_on_events`
+
+Mode « jour par jour » non retenu : le calendrier est hebdomadaire, un découpage en jours n'apporterait aucune décision supplémentaire en V0.x.
+
+### Lot 3 — Petites corrections et confort · ✅
+- [x] Récompenses : valeur numérique (`amount`, `decimals`) formatée par l'UI selon la langue (7,58). Champ `value` conservé pour la compatibilité des sauvegardes
+- [x] Erreurs de validation du moteur (`invalid_input`) traduites via `create.errors.*`
+- [x] Sauvegardes : export JSON (téléchargement), import de fichier, restauration de la copie de secours (commandes `export_save`, `import_save`, `restore_backup`) ; test d'API et E2E export → import
+- [x] Remappage des touches dans les paramètres, conservé entre les sessions et transmis aux QTE ; E2E
+
+Limite connue : dans l'application Tauri, le téléchargement passe par le navigateur intégré. Un vrai dialogue « Enregistrer sous » demandera le plugin `dialog` (lot 8).
+
+### Lot 4 — Profondeur narrative (US-021) · ✅
+- [x] 18 nouveaux événements dans `game-data/events/youth_life.json` (35 au total), adaptés aux 13-15 ans : crampons ou voyage scolaire, groupe de révision, jeux tard le soir, coéquipier blessé, tournoi de futsal pendant la trêve, arbitrage contesté, entraînement sous la pluie, séance vidéo, encadrement des U9, derby, grands-parents
+- [x] 2 nouvelles chaînes : mentor (conseil → séance → départ, avec promesse au journal) ; défaite lourde → prise de parole → reconnaissance du coach
+- [x] Événements réagissant au match : défaite lourde (≤ −3), but décisif, carton jaune. Nouvelles conditions `last_match_within`, `goal_difference` et `yellow_cards` ; les anciens événements liés au dernier match ne se déclenchent plus que juste après celui-ci
+- [x] Nouvelle métrique dans balance-report : part maximale de carrières où apparaît un même événement ordinaire. Mesuré 0,40 (cible ≤ 0,6) ; 6,6 événements par saison
+- [x] Test `match_reactive_events_respect_their_conditions` (60 seeds)
+
+### Lot 5 — Postes défensifs et gardien (US-013) · ✅
+- [x] Situations défensives (module `defending.rs`) : attaquant qui fonce sur toi, passe en profondeur, duel aérien, frappe à contrer. Actions : tacle glissé ou debout, temporiser, couper, suivre, dégager, marquer, contrer, fermer l'angle
+- [x] Situations de gardien : frappe (plongeon guidé par la lecture de la zone visée), un contre un, centre (capter ou boxer), penalty contre, relance après un arrêt (rapide, longue, calmer)
+- [x] Stats issues des événements : tacles, interceptions, duels, arrêts, fautes et cartons, penalties concédés. Nouvelles stats de saison : clean sheets, tacles, interceptions, arrêts (rétrocompatibles)
+- [x] Objectifs par poste : clean sheets (gardien, défenseur central), actions défensives (latéral, milieux)
+- [x] Rotation des gardiens à la mi-temps chez les jeunes, selon la confiance du coach envers les jeunes
+- [x] balance-report par poste (ailier, milieu, défenseur central, gardien) : apparitions 4,6 à 5,9 sur 6, notes de 6,1 à 6,5, de 2,5 à 5,9 interventions par match. ALL WITHIN TARGETS
+- [x] Tests : `defenders_and_keepers_get_coherent_interventions`, `a_benched_outfield_character_never_goes_in_goal` (non-régression d'un bug trouvé par le rapport d'équilibrage) ; E2E carrière de gardien
+
+### Lot 6 — Carrière junior : détection et centre de formation (US-017, V0.2) · ✅
+- [x] Catégories d'âge : le nom de la compétition suit l'âge (U14, U15, U16…)
+- [x] Détection : l'intérêt des recruteurs (≥ 35 en fin de saison) déclenche une invitation, au maximum 3 dans une carrière. Ne pas être détecté reste possible (40 % des carrières détectées en 3 saisons)
+- [x] Journée d'essai jouée sous forme d'événement : trois approches, chacune avec son bonus. Évaluation par le moteur (niveau, forme, intérêt des recruteurs, effort, part d'aléa) contre un seuil de 53
+- [x] Réponse : admis (signer, ou rester fidèle à son club) ou refusé (rebondir ou douter). Après un refus, une nouvelle invitation reste possible plus tard
+- [x] Signature → à la saison suivante, arrivée dans un des 4 centres de formation fictifs (`game-data/clubs/academy_u16.json`) et dans le championnat national U16 (2 × 40 min). Effectifs générés à l'âge du joueur, nouvelles relations, journal
+- [x] Données : plusieurs compétitions et fichiers de clubs, validation des clés en double
+- [x] Pas de changement de `state_format` : le format d'état n'avait pas besoin d'évoluer, les anciennes sauvegardes restent lisibles
+- [x] Mesures (4 saisons, choix aléatoires) : 40 % détectés, 21 % passent un essai, 71 % des essais réussis, 4 % rejoignent un centre
+- [x] Tests `joining_an_academy_moves_the_character_to_a_new_league` et `academy_trial_depends_on_the_player`
+
+### Lot 7 — Lisibilité de la progression (US-023) et performance front (US-024) · ✅
+- [x] Instantané hebdomadaire dans la carrière (niveau, forme, attributs clés du poste ; 400 points au plus ; champ rétrocompatible)
+- [x] Profil : courbe du niveau avec survol (ligne de repère et valeur), évolution des attributs clés depuis le début, table de valeurs en accessibilité
+- [x] Phaser chargé à la demande (`@fl/qte/scene`) : bundle initial de 373 ko (114 ko gzip), le chunk Phaser n'est chargé qu'au premier QTE
+- [x] Nombres signés et estimations du potentiel formatés selon la langue (+0,7 en français)
+- [x] Test `weekly_progress_is_recorded_for_charts`
+
+### Lot 8 — Qualité continue · ✅
+- [x] Smoke test natif dans la CI Linux (`native-smoke` : binaire Tauri sous Xvfb, capture d'écran en artefact). Script `tools/smoke-native.sh` corrigé (plus de fonction exportée)
+- [x] Couverture Rust mesurée en CI (`cargo llvm-cov`) : 92,9 % des lignes, 93,6 % des fonctions ; seuil bloquant à 85 %
+- [x] Actions GitHub `checkout` et `setup-node` passées en v5 (Node 24)
+- [ ] Reporté : dialogue « Enregistrer sous » natif dans Tauri pour l'export (plugin `dialog`) → lot 9
+
+### Lot 9 — Premier contrat et agent (V0.3, début) · ⏳
+- [ ] Domaine `Contract` (club, durée, salaire fictif, statut : espoir / rotation / titulaire, temps de jeu promis, clause de prolongation), stocké dans la carrière (champ rétrocompatible)
+- [ ] Agents fictifs (`game-data/agents/*.json`) : réseau, réputation, qualité de négociation, stratégie (prestige, temps de jeu, argent)
+- [ ] Choix d'un agent vers 16-17 ans (événement) ; l'agent influence les offres reçues
+- [ ] Proposition de premier contrat pro par le centre de formation à 17-18 ans selon le niveau et la confiance du coach ; possibilité d'être libéré
+- [ ] Négociation en 2-3 tours, sur des éléments compréhensibles (rôle, durée, salaire) ; le moteur décide de l'acceptation (déterministe)
+- [ ] Écran « Contrat » ; journal ; tests (offres cohérentes avec l'âge, le niveau et le poste ; pas deux contrats incompatibles)
+- [ ] Dialogue natif « Enregistrer sous » pour l'export dans Tauri (reporté du lot 8)
+
+### Lots suivants (V0.3 et plus), à détailler au fur et à mesure
+| Lot | Contenu | Version |
+|---|---|---|
+| 10 | Championnats pros à divisions, promotions/relégations, prêts, transferts | V0.3 |
+| 11 | Monde multi-pays, simulation à 3 niveaux, génération/retraite des joueurs | V0.4 |
+| 12 | Sélections jeunes puis A, compétitions continentales et Coupe du monde fictives | V0.5 |
+| 13 | Rivalités persistantes, médias, sponsors, vie personnelle | V0.6 |
+| 14 | Vieillissement, reconversion de poste, retraite, biographie, Hall of Fame | V0.7 |
+| 15 | Équilibrage massif, son, animations, accessibilité complète | V0.8 |
+
+## Décisions en attente (bloquantes pour certains lots)
+Voir [OPEN_POINTS.md](OPEN_POINTS.md). Hypothèses prises par défaut en attendant :
+- A1 (club de départ) : inchangé. Le personnage commence au club le plus modeste.
+- A3 (postes) : tous les postes sont jouables depuis le lot 5.
+
+## Journal
+| Date | Lot | Résumé | Commit |
+|---|---|---|---|
+| 2026-12-04 | — | Création du plan | abc208f |
+| 2026-12-04 | 1 | Concurrence pour la titularisation, panneau de statut | ee82f34 |
+| 2026-12-04 | 2 | Avance rapide (prochain match, événement, fin de saison) | f74082c |
+| 2026-12-04 | 3 | Formats localisés, export/import/secours, remappage | 7afa5bf |
+| 2026-12-04 | 4 | 18 événements, 2 chaînes, événements liés au match, métrique de répétitivité | 90a51da |
+| 2026-12-04 | 5 | Défenseurs et gardiens jouables, stats et objectifs par poste | 4de77c6 |
+| 2026-12-04 | 6 | Détection, essai, centres de formation et championnat U16 | 79048d5 |
+| 2026-12-04 | 7 | Courbes de progression, Phaser à la demande, formats localisés | 824664e |
+| 2026-12-04 | 8 | Smoke natif et couverture (92,9 %) en CI, actions en Node 24 ; CI de la PR #2 entièrement verte | (ce commit) |

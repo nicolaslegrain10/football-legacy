@@ -1,16 +1,18 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { DEFAULT_KEYMAP, type Control, type KeyMap } from '@fl/qte';
 import type {
   Attr,
   AttrGroup,
   Difficulty,
   GameView,
   Involvement,
+  ProgressPoint,
   SeasonStats,
   Settings,
 } from '@fl/game-contracts';
 import { useGame } from '../engine/store';
 import { useI18n, type Lang } from '../i18n';
-import { clubById, Crest, Meter } from '../ui/components';
+import { clubById, Crest, Meter, signed } from '../ui/components';
 import { LeagueTable } from './MatchDay';
 
 const GROUPS: Record<AttrGroup, Attr[]> = {
@@ -66,9 +68,11 @@ const GROUPS: Record<AttrGroup, Attr[]> = {
 };
 
 function Stars({ low, high }: { low: number; high: number }) {
+  const { num } = useI18n();
+  const f = (v: number) => num(v, Number.isInteger(v) ? 0 : 1);
   return (
     <span className="num" style={{ fontSize: 'var(--fs-xl)' }} aria-label={`${low}–${high} / 5`}>
-      {low === high ? `${low}` : `${low}–${high}`} / 5
+      {low === high ? f(low) : `${f(low)}–${f(high)}`} / 5
     </span>
   );
 }
@@ -96,6 +100,145 @@ function StatsLine({ s }: { s: SeasonStats }) {
           </div>
         </div>
       ))}
+    </div>
+  );
+}
+
+/** Single-series line chart (one series: no legend, the heading names it). */
+function LineChart({
+  values,
+  labels,
+  height = 200,
+  digits = 1,
+}: {
+  values: number[];
+  labels: string[];
+  height?: number;
+  digits?: number;
+}) {
+  const { num } = useI18n();
+  const [hover, setHover] = useState<number | null>(null);
+  if (values.length < 2) return null;
+  const w = 600;
+  const pad = { l: 40, r: 12, t: 24, b: 18 };
+  const lo = Math.floor(Math.min(...values) - 1);
+  const hi = Math.ceil(Math.max(...values) + 1);
+  const x = (i: number) => pad.l + (i / (values.length - 1)) * (w - pad.l - pad.r);
+  const y = (v: number) => pad.t + (1 - (v - lo) / (hi - lo || 1)) * (height - pad.t - pad.b);
+  const d = values.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const ticks = [lo, Math.round((lo + hi) / 2), hi];
+  return (
+    <svg
+      viewBox={`0 0 ${w} ${height}`}
+      width="100%"
+      role="img"
+      aria-label={labels.join(', ')}
+      onMouseLeave={() => setHover(null)}
+    >
+      {ticks.map((t) => (
+        <g key={t}>
+          <line x1={pad.l} x2={w - pad.r} y1={y(t)} y2={y(t)} stroke="var(--line)" />
+          <text x={pad.l - 6} y={y(t) + 4} textAnchor="end" fontSize="14" fill="var(--chalk-faint)">
+            {t}
+          </text>
+        </g>
+      ))}
+      <path
+        d={d}
+        fill="none"
+        stroke="var(--flood)"
+        strokeWidth="2"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+      {values.map((v, i) => (
+        <rect
+          key={i}
+          x={x(i) - w / values.length / 2}
+          y={0}
+          width={w / values.length}
+          height={height}
+          fill="transparent"
+          onMouseEnter={() => setHover(i)}
+        />
+      ))}
+      {hover != null && (
+        <g pointerEvents="none">
+          <line x1={x(hover)} x2={x(hover)} y1={pad.t} y2={height - pad.b} stroke="var(--line-strong)" />
+          <circle
+            cx={x(hover)}
+            cy={y(values[hover]!)}
+            r="4"
+            fill="var(--flood)"
+            stroke="var(--turf)"
+            strokeWidth="2"
+          />
+          <text x={Math.min(x(hover) + 8, w - 230)} y={pad.t - 6} fontSize="12" fill="var(--chalk)">
+            {labels[hover]} : {num(values[hover]!, digits)}
+          </text>
+        </g>
+      )}
+      <text
+        x={x(values.length - 1)}
+        y={y(values[values.length - 1]!) - 8}
+        textAnchor="end"
+        fontSize="12"
+        fill="var(--chalk)"
+      >
+        {num(values[values.length - 1]!, digits)}
+      </text>
+    </svg>
+  );
+}
+
+function ProgressPanel({ points }: { points: ProgressPoint[] }) {
+  const { t, num, lang } = useI18n();
+  if (points.length < 2) return <p className="dim">{t('progress.empty')}</p>;
+  const labels = points.map((p) => t('common.season_week', { season: p.season, week: p.week }));
+  const attrs = Object.keys(points[points.length - 1]!.attributes) as Attr[];
+  const first = points[0]!;
+  const last = points[points.length - 1]!;
+  return (
+    <div className="stack">
+      <LineChart values={points.map((p) => p.overall)} labels={labels} />
+      <div className="attr-list">
+        {attrs.map((a) => {
+          const from = first.attributes[a] ?? 0;
+          const to = last.attributes[a] ?? 0;
+          return (
+            <div className="attr" key={a}>
+              <span>{t(`attr.${a}`)}</span>
+              <span className="num">
+                {num(from, 1)} → {num(to, 1)}{' '}
+                <span className={to >= from ? 'delta-up' : 'delta-down'}>({signed(to - from, 1, lang)})</span>
+              </span>
+            </div>
+          );
+        })}
+      </div>
+      <details>
+        <summary className="dim" style={{ cursor: 'pointer' }}>
+          {t('progress.table')}
+        </summary>
+        <table className="data" style={{ marginTop: 8 }}>
+          <thead>
+            <tr>
+              <th></th>
+              <th className="n">{t('player.overall')}</th>
+              <th className="n">{t('state.form')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {[...points].reverse().map((p, i) => (
+              <tr key={i}>
+                <td>{t('common.season_week', { season: p.season, week: p.week })}</td>
+                <td className="n">{num(p.overall, 1)}</td>
+                <td className="n">{num(p.form)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
     </div>
   );
 }
@@ -171,6 +314,10 @@ export function PlayerPage({ view }: { view: GameView }) {
           </div>
         </section>
         <div className="stack">
+          <section className="panel" data-testid="progress">
+            <h3>{t('progress.title')}</h3>
+            <ProgressPanel points={view.progress} />
+          </section>
           <section className="panel">
             <h3>{t('player.potential')}</h3>
             <Stars low={me.potential.low} high={me.potential.high} />
@@ -336,6 +483,17 @@ export function JournalPage({ view }: { view: GameView }) {
   );
 }
 
+function downloadJson(name: string, json: string) {
+  const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name.replace(/[^\p{L}\p{N} ._-]/gu, '_');
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export function SavesPage({ view, onLoaded }: { view: GameView | null; onLoaded?: () => void }) {
   const { t } = useI18n();
   const { saves, send, busy } = useGame();
@@ -387,6 +545,25 @@ export function SavesPage({ view, onLoaded }: { view: GameView | null; onLoaded?
           {!canSave && <span className="dim">{t('saves.during_match')}</span>}
         </form>
       )}
+      <div style={{ marginBottom: 16 }}>
+        <label className="btn" style={{ display: 'inline-block' }}>
+          {t('saves.import')}
+          <input
+            type="file"
+            accept="application/json,.json"
+            data-testid="import-file"
+            style={{ display: 'none' }}
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              if (!file) return;
+              const json = await file.text();
+              const slot = `import-${Date.now().toString(36)}`;
+              await send({ type: 'import_save', slot, label: file.name.replace(/\.json$/i, ''), json });
+              e.target.value = '';
+            }}
+          />
+        </label>
+      </div>
       {saves.length === 0 ? (
         <p className="empty">{t('saves.empty')}</p>
       ) : (
@@ -418,6 +595,26 @@ export function SavesPage({ view, onLoaded }: { view: GameView | null; onLoaded?
                   <button
                     className="btn btn-quiet"
                     disabled={busy}
+                    onClick={async () => {
+                      const r = await send({ type: 'export_save', slot: s.slot });
+                      if (r?.export) downloadJson(`${s.label || s.slot}.json`, r.export);
+                    }}
+                    data-testid={`export-${s.slot}`}
+                  >
+                    {t('saves.export')}
+                  </button>{' '}
+                  <button
+                    className="btn btn-quiet"
+                    disabled={busy}
+                    onClick={async () => {
+                      if (await send({ type: 'restore_backup', slot: s.slot })) onLoaded?.();
+                    }}
+                  >
+                    {t('saves.restore_backup')}
+                  </button>{' '}
+                  <button
+                    className="btn btn-quiet"
+                    disabled={busy}
                     onClick={() => {
                       if (window.confirm(t('saves.delete_confirm', { label: s.label })))
                         void send({ type: 'delete_save', slot: s.slot });
@@ -438,6 +635,50 @@ export function SavesPage({ view, onLoaded }: { view: GameView | null; onLoaded?
 export interface UiPrefs {
   lang: Lang;
   reducedMotion: boolean;
+  keymap: KeyMap;
+}
+
+function KeyRemap({ prefs, setPrefs }: { prefs: UiPrefs; setPrefs: (p: UiPrefs) => void }) {
+  const { t } = useI18n();
+  const [waiting, setWaiting] = useState<Control | null>(null);
+  useEffect(() => {
+    if (!waiting) return;
+    const onKey = (e: KeyboardEvent) => {
+      e.preventDefault();
+      if (e.code !== 'Escape') {
+        // Primary key replaced; the default alternatives are kept, minus duplicates.
+        const keymap = { ...prefs.keymap } as KeyMap;
+        for (const c of Object.keys(keymap) as Control[]) keymap[c] = keymap[c].filter((k) => k !== e.code);
+        keymap[waiting] = [e.code, ...DEFAULT_KEYMAP[waiting].filter((k) => k !== e.code)];
+        setPrefs({ ...prefs, keymap });
+      }
+      setWaiting(null);
+    };
+    window.addEventListener('keydown', onKey, { once: true });
+    return () => window.removeEventListener('keydown', onKey);
+  }, [waiting, prefs, setPrefs]);
+  return (
+    <div className="stack" style={{ gap: 4 }}>
+      {(Object.keys(prefs.keymap) as Control[]).map((c) => (
+        <div className="attr" key={c}>
+          <span>{t(`control.${c}`)}</span>
+          <span>
+            <span className="num" style={{ marginRight: 12 }}>
+              {prefs.keymap[c].slice(0, 3).join(', ')}
+            </span>
+            <button className="btn btn-quiet" onClick={() => setWaiting(c)} data-testid={`remap-${c}`}>
+              {waiting === c ? t('settings.remap_press') : t('settings.remap')}
+            </button>
+          </span>
+        </div>
+      ))}
+      <div>
+        <button className="btn btn-quiet" onClick={() => setPrefs({ ...prefs, keymap: DEFAULT_KEYMAP })}>
+          {t('settings.remap_reset')}
+        </button>
+      </div>
+    </div>
+  );
 }
 
 export function SettingsPage({
@@ -482,7 +723,10 @@ export function SettingsPage({
           </label>
           <div>
             <h3>{t('settings.controls')}</h3>
-            <p className="dim">{t('settings.controls_help')}</p>
+            <p className="dim" style={{ marginBottom: 8 }}>
+              {t('settings.controls_help')}
+            </p>
+            <KeyRemap prefs={prefs} setPrefs={setPrefs} />
           </div>
         </section>
         {s && (

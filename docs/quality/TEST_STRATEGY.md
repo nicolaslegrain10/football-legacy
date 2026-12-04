@@ -17,4 +17,5 @@ Les E2E web testent le **vrai moteur Rust** via le pont HTTP, mais pas le runtim
 - Aucun test supprimé pour faire passer la CI.
 - Bug corrigé ⇒ test de non-régression (ex. `ratings_are_clamped`).
 - Les tests automatisés ne remplacent pas les tests de jeu humains.
-- Couverture : objectif 85 % sur les modules métier critiques ; mesure (`cargo llvm-cov`) à ajouter en CI.
+- Couverture : `cargo llvm-cov` en CI sur domain, simulation, persistence et game-api. Seuil bloquant de 85 % des lignes ; mesuré à 92,9 % le 2026-12-04.
+- Smoke natif Linux en CI (`native-smoke`), avec capture d'écran conservée comme artefact.

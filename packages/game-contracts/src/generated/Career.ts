@@ -3,6 +3,7 @@ import type { Ambition } from "./Ambition";
 import type { Archetype } from "./Archetype";
 import type { FamilyBackground } from "./FamilyBackground";
 import type { JournalEntry } from "./JournalEntry";
+import type { ProgressPoint } from "./ProgressPoint";
 import type { Relationship } from "./Relationship";
 import type { SeasonRecord } from "./SeasonRecord";
 import type { SeasonStats } from "./SeasonStats";
@@ -28,4 +29,8 @@ momentum: number, momentum_weeks_left: number,
 /**
  * One-shot training multiplier granted by events.
  */
-training_bonus: number, benched_streak: number, career_totals: SeasonStats, season_history: Array<SeasonRecord>, scout_interest: number, };
+training_bonus: number, benched_streak: number, career_totals: SeasonStats, season_history: Array<SeasonRecord>, scout_interest: number, 
+/**
+ * Weekly snapshots for progression charts (added after V0.1: defaults empty).
+ */
+progress: Array<ProgressPoint>, };

@@ -66,6 +66,9 @@ pub enum LastMatchMetric {
     Minutes,
     Started,
     Won,
+    /// Goals for minus goals against, from the character's team perspective.
+    GoalDifference,
+    YellowCards,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
@@ -107,6 +110,10 @@ pub enum Condition {
     },
     BenchedStreak {
         min: u8,
+    },
+    /// The character's last match was played at most `weeks` weeks ago (this season).
+    LastMatchWithin {
+        weeks: u8,
     },
     Position {
         positions: Vec<Position>,
@@ -152,6 +159,12 @@ pub enum Effect {
     },
     Rest {
         weeks: u8,
+    },
+    /// Academy trial day: the engine evaluates the character and sets
+    /// `academy_admitted` or `academy_rejected`.
+    AcademyTrial {
+        #[serde(default)]
+        bonus: f32,
     },
 }
 
@@ -397,19 +410,29 @@ fn condition_holds(s: &GameState, c: &Condition, b: &BTreeMap<String, PlayerId>)
                 LastMatchMetric::Goals => line.map(|l| l.goals as f32).unwrap_or(0.0),
                 LastMatchMetric::Minutes => line.map(|l| l.minutes as f32).unwrap_or(0.0),
                 LastMatchMetric::Started => line.map(|l| l.started as u8 as f32).unwrap_or(0.0),
-                LastMatchMetric::Won => {
+                LastMatchMetric::Won | LastMatchMetric::GoalDifference => {
                     let home = r.home == s.club;
                     let (gf, ga) = if home {
                         (r.home_goals, r.away_goals)
                     } else {
                         (r.away_goals, r.home_goals)
                     };
-                    (gf > ga) as u8 as f32
+                    if *metric == LastMatchMetric::Won {
+                        (gf > ga) as u8 as f32
+                    } else {
+                        gf as f32 - ga as f32
+                    }
                 }
+                LastMatchMetric::YellowCards => line.map(|l| l.yellow_cards as f32).unwrap_or(0.0),
             };
             op.test(v, *value)
         }
         Condition::BenchedStreak { min } => s.career.benched_streak >= *min,
+        Condition::LastMatchWithin { weeks } => s
+            .last_report
+            .as_ref()
+            .map(|r| s.date.week.saturating_sub(r.week) <= *weeks)
+            .unwrap_or(false),
         Condition::Position { positions } => positions.contains(&p.position),
     }
 }
@@ -744,6 +767,14 @@ fn apply_effect(
             let p = s.protagonist_mut();
             p.state.injury_weeks = p.state.injury_weeks.max(*weeks);
             summary.push("rest".into());
+        }
+        Effect::AcademyTrial { bonus } => {
+            let admitted = crate::career::academy_trial(s, *bonus);
+            summary.push(if admitted {
+                "academy:+".into()
+            } else {
+                "academy:-".into()
+            });
         }
     }
 }

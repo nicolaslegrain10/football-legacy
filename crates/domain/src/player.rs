@@ -216,6 +216,14 @@ pub struct SeasonStats {
     pub motm: u32,
     pub yellow_cards: u32,
     pub red_cards: u32,
+    #[serde(default)]
+    pub clean_sheets: u32,
+    #[serde(default)]
+    pub tackles: u32,
+    #[serde(default)]
+    pub interceptions: u32,
+    #[serde(default)]
+    pub saves: u32,
 }
 
 impl SeasonStats {
