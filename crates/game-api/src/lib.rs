@@ -15,6 +15,14 @@ fn save_err(e: SaveError) -> ApiError {
     ApiError::new(e.code(), e.to_string())
 }
 
+/// The serde tag of a command (`{"type": …}`), for logs.
+fn command_tag(cmd: &Command) -> String {
+    serde_json::to_value(cmd)
+        .ok()
+        .and_then(|v| v.get("type").and_then(|t| t.as_str()).map(String::from))
+        .unwrap_or_else(|| "unknown".to_string())
+}
+
 impl GameApi {
     pub fn new(store: SaveStore) -> Self {
         Self {
@@ -27,12 +35,36 @@ impl GameApi {
         &self.engine
     }
 
+    /// Handle one command. A panic inside the engine or the save store never
+    /// escapes (FOO-17): it is logged on stderr and answered with an
+    /// `internal` error. The engine only commits a state once a command has
+    /// fully succeeded, so after a panic it still holds the last sane state
+    /// and the next command is served normally.
     pub fn handle(&mut self, cmd: Command) -> Result<Response, ApiError> {
+        match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.dispatch(&cmd))) {
+            Ok(result) => result,
+            Err(payload) => {
+                let reason = payload
+                    .downcast_ref::<&str>()
+                    .map(|s| s.to_string())
+                    .or_else(|| payload.downcast_ref::<String>().cloned())
+                    .unwrap_or_else(|| "unknown panic".to_string());
+                let tag = command_tag(&cmd);
+                eprintln!("[game-api] internal error while handling `{tag}`: {reason}");
+                Err(ApiError::new(
+                    "internal",
+                    format!("internal error while handling `{tag}`"),
+                ))
+            }
+        }
+    }
+
+    fn dispatch(&mut self, cmd: &Command) -> Result<Response, ApiError> {
         let mut notice = None;
         let mut saves = None;
         let mut export = None;
         let mut hall_of_fame = None;
-        match &cmd {
+        match cmd {
             Command::ListSaves => saves = Some(self.store.list().map_err(save_err)?),
             Command::ListHallOfFame => {
                 hall_of_fame = Some(self.store.hall_of_fame().map_err(save_err)?)

@@ -5,6 +5,11 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 
+[features]
+# Test-only fault injection (FOO-17): lets other crates' tests make the engine
+# fail or panic mid-command. Never enabled in shipped builds.
+fault-injection = []
+
 [dependencies]
 fl-domain.workspace = true
 serde.workspace = true
