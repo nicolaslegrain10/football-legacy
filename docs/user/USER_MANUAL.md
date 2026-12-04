@@ -15,6 +15,7 @@ Conseils : l'intensité « intense » fait progresser plus vite et plaît au coa
 - Le coach annonce la composition et t'explique son choix.
 - Le match se simule. Il s'arrête quand **ton joueur** est au cœur d'une action : lis la situation et les indices (défenseur qui arrive, coéquipier démarqué, gardien avancé…), puis choisis.
 - Certaines actions demandent un QTE ([CONTROLS.md](CONTROLS.md)). Une bonne exécution augmente tes chances, sans rien garantir.
+- Compte environ un temps fort avec QTE toutes les 9 minutes passées sur le terrain (10 sur un match de 90 minutes, moins si tu entres en cours de jeu ou si le match est plus court). Le compteur « Temps forts » sous le score les suit. Choisir une action sans QTE (conserver, temporiser) ne compte pas : une autre occasion viendra.
 - « Laisser jouer mon joueur jusqu'à la fin » confie le reste du match à ses attributs.
 - Le résumé donne ta note, tes statistiques et les temps forts.
 

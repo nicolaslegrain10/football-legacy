@@ -96,3 +96,27 @@ Le déclin reste modeste pour un attaquant, dont le niveau dépend surtout de qu
 - Seuil d'admission en centre de formation 53 → 54 : taux d'admission après essai 0,67 à 0,70 selon la graine (il atteignait 0,81 avec la graine 7).
 - L'arrivée en centre est mesurée au début de la 5ᵉ saison (les invitations s'arrêtent à 16 ans) : 8 à 10 % des carrières.
 - Héritage par poste (carrières complètes) : milieu 0,98, défenseur central 0,96, gardien 0,83 fois celui d'un attaquant (cible 0,6 à 1,5), après rééquilibrage des arrêts et des clean sheets.
+
+## Cadence des QTE (FOO-5)
+Le personnage vit environ 10 QTE par 90 minutes jouées (voir [QTE_DESIGN.md](QTE_DESIGN.md)). Nouvel indicateur `QTE per 90 min (last match, >=30 min)`, cible 9 à 11 ; « interventions in last match » passe d'une cible 1–6 à 1–14 (les choix sans QTE s'ajoutent aux QTE). Mesures `balance-report`, graine 42, avant → après :
+
+| Indicateur | Cible | Avant | Après |
+|---|---|---|---|
+| QTE par 90 min, attaquant | 9 à 11 | 6,5 | 10,7 |
+| QTE par 90 min, ailier / milieu / défenseur central / gardien | 9 à 11 | 4,6 / 4,4 / 7,1 / 7,8 | 10,7 / 10,4 / 10,4 / 10,3 |
+| Interventions dans le dernier match (attaquant) | 1 à 14 | 3,1 | 4,6 |
+| Buts du personnage par saison (attaquant) | 1 à 6 | 1,29 | 1,36 |
+| Note moyenne du personnage (attaquant) | 6,1 à 7,2 | 6,39 | 6,49 |
+| Note moyenne ailier / milieu / défenseur central / gardien | 6 à 7,2 | 6,53 / 6,37 / 6,21 / 6,33 | 6,75 / 6,78 / 6,48 / 6,43 |
+| Buts par match en carrière (attaquant) | 0,2 à 0,9 | 0,50 | 0,54 |
+| Note moyenne en seniors | 6 à 7,4 | 6,98 | 7,06 |
+| Taux d'admission en centre après essai | 0,3 à 0,8 | 0,70 | 0,48 |
+| Carrières avec un sponsor avant 20 ans | 0,1 à 0,8 | 0,76 | 0,76 |
+| Héritage gardien / attaquant | 0,6 à 1,5 | 0,95 | 0,71 |
+
+Analyse d'impact :
+- Les matchs sans personnage ne changent pas (flux RNG dédié) : section Matchs identique.
+- Plus de temps forts donnent un personnage plus présent : notes en hausse de 0,1 à 0,4, plus de buts. Les temps forts planifiés offensifs partent plus loin du but que les déclencheurs naturels (moins d'occasions franches dans la surface), pour ne pas transformer 10 QTE en 10 tirs.
+- Sans réglage, la graine 7 sortait des cibles (admission en centre 0,81, sponsor 0,82). Deux réglages : seuil d'admission en centre 54 → 55 (admission 0,48 / 0,71 / 0,66 sur les graines 42 / 7 / 99) et attention médiatique minimale du premier sponsor (L'Atelier du Crampon) 30 → 33 (sponsor 0,76 / 0,80 / 0,68). Le sponsor reste en limite haute avec la graine 7.
+- L'héritage des gardiens baisse par rapport aux attaquants (0,95 → 0,71), dans la cible mais à surveiller.
+

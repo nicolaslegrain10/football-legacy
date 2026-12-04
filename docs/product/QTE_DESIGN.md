@@ -42,6 +42,19 @@ Les **tags** (défenseur qui arrive, coéquipier qui appelle, gardien avancé, a
 | Penalty contre | Plonger (direction) |
 | Relance | Rapide (puissance), Longue (puissance), Calmer le jeu |
 
+## Cadence : 10 QTE par match complet (FOO-5)
+Module `crates/simulation/src/cadence.rs`, paramètre `intervention.qte_per_90` (10) dans `game-data/balancing/default.json`.
+
+- **Cible** : 10 QTE pour 90 minutes sur le terrain, environ une toutes les 9 minutes. Elle est calculée quand le personnage entre en jeu (coup d'envoi ou remplacement) à partir du temps restant : 2 × 35 min → 8, 2 × 40 min → 9, entrée à la 60e d'un match de 90 min → 3, entrée dans les 3 dernières minutes → 0. Des prolongations (120 min) donneraient 13.
+- **Fenêtres** : la cible est découpée en fenêtres égales. Les déclencheurs naturels (dernier tiers, pressing, défense, penalty, tir du personnage) restent aléatoires, mais seulement tant que le quota cumulé est ouvert (pas plus de QTE que de fenêtres commencées). Chaque fenêtre a une échéance (entre 15 % et 50 % de sa durée), tirée sur un flux RNG dédié (`qte-cadence`) : les matchs sans personnage ne changent pas.
+- **Opportunité planifiée** : si l'échéance passe sans QTE, la possession suivante crée une situation cohérente avec le poste et la possession. Ballon à l'équipe : relance pour le gardien, centre ou frappe à 25 m pour un défenseur central, contre-attaque ou frappe pour un latéral, tables offensives (moins d'occasions franches que les déclencheurs naturels) pour les milieux et attaquants. Ballon à l'adversaire : pressing pour les attaquants, tables défensives pour les autres, situations de gardien pour le gardien. Le score agit via les tags (équipe menée ou en tête, fin de match), qui modifient la pertinence des choix.
+- **Choix sans QTE** (conserver, temporiser, garder sa position…) : ils ne comptent pas. L'opportunité est replanifiée 3 possessions plus tard (1 en fin de match). En mode automatique, après un refus, le personnage choisit une action avec QTE.
+- **Enchaînements** (dribble réussi → occasion, penalty obtenu, relance après un arrêt) : ils peuvent utiliser la fenêtre suivante par avance, pas au-delà. Sans crédit, le penalty est tiré par le tireur désigné.
+- **Présence** : aucune intervention hors du temps de jeu (banc, sortie, carton rouge). `max_per_match` (24) n'est plus qu'un garde-fou.
+- L'écran de match affiche « Temps forts : joués/cible ».
+
+Limites : le moteur n'a ni prolongations ni blessures en cours de match ; la règle « cible proportionnelle au temps restant à l'entrée » les couvrira. Un joueur humain qui refuse systématiquement les actions avec QTE en fin de match peut finir sous la cible : c'est son choix. Le niveau d'implication (faible, normal, élevé) ne change plus la cible, seulement la part de déclencheurs naturels.
+
 ## Les 4 QTE
 | Type | Mesure envoyée | Qualité calculée par le moteur |
 |---|---|---|
