@@ -14,7 +14,7 @@ Document vivant, **mis à jour à la fin de chaque lot**. Il permet de reprendre
 ## État courant
 | Clé | Valeur |
 |---|---|
-| Branche de travail | `fix/continuous-16` (basée sur `feat/polish` = PR #10) |
+| Branche de travail | `fix/continuous-16-main` (basée sur `main`, PR #1 à #11 fusionnées) |
 | Dernier lot terminé | Lot 16 |
 | Lot en cours | Aucun : plan terminé, en attente de décisions (licence, distribution) |
 | Dernière mise à jour | 2026-12-04 |
