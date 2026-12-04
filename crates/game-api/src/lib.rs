@@ -62,6 +62,7 @@ impl GameApi {
                     other,
                     Command::NewCareer { .. }
                         | Command::AdvanceWeek
+                        | Command::AdvanceUntil { .. }
                         | Command::FinishMatch
                         | Command::StartNextSeason
                 );

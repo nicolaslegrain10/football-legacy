@@ -7,7 +7,7 @@ use crate::rng::Rng;
 use crate::state::GameState;
 use crate::training;
 use fl_domain::career::{JournalEntry, SeasonRecord, Settings};
-use fl_domain::contracts::{Award, Objective, Phase, SeasonSummary, SquadStatus};
+use fl_domain::contracts::{AdvanceTarget, Award, Objective, Phase, SeasonSummary, SquadStatus};
 use fl_domain::matchday::{MatchReport, Side};
 use fl_domain::player::{Position, SeasonStats};
 use fl_domain::world::{Fixture, FixtureResult};
@@ -603,4 +603,56 @@ pub fn squad_status(s: &GameState) -> Option<SquadStatus> {
         main_rival,
         key: key.into(),
     })
+}
+
+/// Play the character's match without input: decisions and executions come
+/// from his attributes (same path as "let my player play to the end").
+pub fn auto_play_match(s: &mut GameState) -> Result<(), String> {
+    start_match(s)?;
+    if s.phase == Phase::Match {
+        let players = s.players.clone();
+        let m = s.session.as_mut().ok_or("missing session")?;
+        m.settings.auto_qte = true;
+        if m.pending.is_some() {
+            crate::intervention::auto_resolve(m, &players);
+        }
+        m.run(&players);
+        after_match_step(s);
+    }
+    finish_match_day(s)
+}
+
+/// Multi-week advance. Stops on any narrative event or a new injury, so that
+/// major moments are never skipped. Equivalent to the same sequence of single
+/// commands (tested).
+pub fn advance_until(s: &mut GameState, target: AdvanceTarget) -> Result<(), String> {
+    if s.phase != Phase::Week {
+        return Err("advance_until only from the weekly hub".into());
+    }
+    if s.narrative.active.is_some() {
+        return Err("resolve the pending event first".into());
+    }
+    for step in 0..64 {
+        if step > 0 && (s.narrative.active.is_some() || s.phase == Phase::SeasonEnd) {
+            break;
+        }
+        let injured_before = s.protagonist().state.injury_weeks > 0;
+        match s.phase {
+            Phase::Week => advance_week(s)?,
+            Phase::PreMatch => {
+                if target == AdvanceTarget::NextMatch {
+                    break;
+                }
+                auto_play_match(s)?;
+            }
+            _ => break,
+        }
+        if s.phase == Phase::PreMatch && target == AdvanceTarget::NextMatch {
+            break;
+        }
+        if !injured_before && s.protagonist().state.injury_weeks > 0 {
+            break;
+        }
+    }
+    Ok(())
 }

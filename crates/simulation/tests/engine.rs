@@ -604,3 +604,74 @@ fn new_career_has_an_established_position_rival() {
         .fold(0.0f32, f32::max);
     assert!(rival_conf > me.state.coach_confidence);
 }
+
+fn resolve_first(e: &mut Engine) {
+    if let Some(ev) = e.view().unwrap().pending_event {
+        let c = ev.choices.iter().find(|c| c.available).unwrap().id.clone();
+        e.apply(&Command::ResolveEvent { choice: c }).unwrap();
+    }
+}
+
+#[test]
+fn advance_until_next_match_equals_week_by_week() {
+    use fl_domain::contracts::AdvanceTarget;
+    for seed in [3u32, 14, 27] {
+        let mut a = engine(seed);
+        let mut b = engine(seed);
+        resolve_first(&mut a);
+        resolve_first(&mut b);
+        a.apply(&Command::AdvanceUntil {
+            target: AdvanceTarget::NextMatch,
+        })
+        .unwrap();
+        loop {
+            b.apply(&Command::AdvanceWeek).unwrap();
+            let v = b.view().unwrap();
+            if v.phase != Phase::Week
+                || v.pending_event.is_some()
+                || v.protagonist.state.injury_weeks > 0
+            {
+                break;
+            }
+        }
+        let mut sa = a.state.clone().unwrap();
+        let mut sb = b.state.clone().unwrap();
+        sa.command_log.clear();
+        sb.command_log.clear();
+        assert_eq!(sa, sb, "seed {seed}");
+        // And the multi-week command replays deterministically.
+        let s = a.state.unwrap();
+        assert_eq!(replay(&s.origin, &s.command_log).unwrap(), s);
+    }
+}
+
+#[test]
+fn advance_until_season_end_plays_everything_and_stops_on_events() {
+    use fl_domain::contracts::AdvanceTarget;
+    let mut e = engine(31);
+    let mut stops = 0;
+    for _ in 0..40 {
+        resolve_first(&mut e);
+        if e.view().unwrap().phase == Phase::SeasonEnd {
+            break;
+        }
+        e.apply(&Command::AdvanceUntil {
+            target: AdvanceTarget::SeasonEnd,
+        })
+        .unwrap();
+        stops += 1;
+    }
+    let s = e.state.as_ref().unwrap();
+    assert_eq!(s.phase, Phase::SeasonEnd);
+    assert!(s.competition.fixtures.iter().all(|f| f.result.is_some()));
+    assert!(
+        stops >= 2,
+        "narrative events should interrupt the fast-forward"
+    );
+    // Rejected in a wrong phase.
+    assert!(e
+        .apply(&Command::AdvanceUntil {
+            target: AdvanceTarget::NextMatch
+        })
+        .is_err());
+}

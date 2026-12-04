@@ -136,3 +136,19 @@ test('accessibility mode resolves QTEs from attributes', async ({ page }) => {
   await expect(page.locator('[data-testid^="qte-"]')).toHaveCount(0);
   await expect(page.getByTestId('intervention')).toHaveCount(0);
 });
+
+test('fast-forward to the end of the season', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('new-career').click();
+  await page.getByTestId('first-name').fill('Sam');
+  await page.getByTestId('last-name').fill('Petit');
+  await page.getByTestId('seed').fill('123');
+  await click(page, 'start-career');
+  for (let i = 0; i < 25 && !(await page.getByTestId('next-season').isVisible()); i++) {
+    await resolveEvents(page);
+    await click(page, 'until-season_end');
+  }
+  await expect(page.getByRole('heading', { name: /Bilan de la saison 1/ })).toBeVisible();
+  await page.getByTestId('nav-league').click();
+  await expect(page.locator('table.data').first()).toContainText('6');
+});

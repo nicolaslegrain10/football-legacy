@@ -1,4 +1,11 @@
-import type { ExtraActivity, GameView, Intensity, TrainingFocus, WeekPlan } from '@fl/game-contracts';
+import type {
+  AdvanceTarget,
+  ExtraActivity,
+  GameView,
+  Intensity,
+  TrainingFocus,
+  WeekPlan,
+} from '@fl/game-contracts';
 import { useGame } from '../engine/store';
 import { useI18n } from '../i18n';
 import { ChoiceGroup, clubById, Crest, Meter, Modal, signed } from '../ui/components';
@@ -119,6 +126,27 @@ export function Hub({ view }: { view: GameView }) {
                 {thisWeek ? t('hub.advance_match') : t('hub.advance')}
               </button>
               {view.pending_event && <span className="dim">{t('hub.event_pending')}</span>}
+            </div>
+            <div className="panel-flat">
+              <div className="dim" style={{ fontSize: 'var(--fs-s)', marginBottom: 8 }}>
+                {t('hub.fast_forward')}
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                {(['next_match', 'next_event', 'season_end'] as AdvanceTarget[]).map((target) => (
+                  <button
+                    key={target}
+                    className="btn"
+                    disabled={busy || !!view.pending_event}
+                    onClick={() => void send({ type: 'advance_until', target })}
+                    data-testid={`until-${target}`}
+                  >
+                    {t(`hub.until_${target}`)}
+                  </button>
+                ))}
+              </div>
+              <p className="faint" style={{ fontSize: 'var(--fs-xs)', marginTop: 8 }}>
+                {t('hub.fast_forward_help')}
+              </p>
             </div>
           </section>
         </div>

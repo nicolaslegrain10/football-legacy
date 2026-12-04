@@ -28,6 +28,10 @@ pub enum Command {
         choice: String,
     },
     AdvanceWeek,
+    /// Advance several weeks at once. Always stops on a narrative event or an injury.
+    AdvanceUntil {
+        target: AdvanceTarget,
+    },
     StartMatch,
     MatchChoose {
         action: ActionKind,
@@ -55,6 +59,18 @@ pub enum Command {
     DeleteSave {
         slot: String,
     },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum AdvanceTarget {
+    /// Stop on the next match day of the character's team (pre-match screen).
+    NextMatch,
+    /// Stop at the next narrative event (matches are played automatically).
+    NextEvent,
+    /// Play everything automatically until the season review.
+    SeasonEnd,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]

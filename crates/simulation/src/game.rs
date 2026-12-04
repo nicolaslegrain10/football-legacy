@@ -65,6 +65,7 @@ impl Engine {
             }
             Command::ResolveEvent { choice } => crate::narrative::resolve(s, choice),
             Command::AdvanceWeek => career::advance_week(s),
+            Command::AdvanceUntil { target } => career::advance_until(s, *target),
             Command::StartMatch => career::start_match(s),
             Command::MatchChoose { action } => {
                 match_cmd(s, |m, p| intervention::choose(m, *action, p).map(|_| ()))

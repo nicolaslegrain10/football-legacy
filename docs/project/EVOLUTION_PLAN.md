@@ -15,8 +15,8 @@ Document vivant, **mis à jour à la fin de chaque lot**. Il permet de reprendre
 | Clé | Valeur |
 |---|---|
 | Branche de travail | `feat/evolutions` (basée sur `chore/v0.1-validation`, PR #1) |
-| Dernier lot terminé | Lot 1 |
-| Lot en cours | Lot 2 |
+| Dernier lot terminé | Lot 2 |
+| Lot en cours | Lot 3 |
 | Dernière mise à jour | 2026-12-04 |
 
 ## Définition de terminé (chaque lot)
@@ -43,14 +43,16 @@ Rendre la place de titulaire méritée et incertaine.
 
 Impact sur l'équilibrage : buts du personnage par saison 1,5 → 1,2 ; note moyenne 6,4 → 6,3. Les métriques de match ne changent pas.
 
-### Lot 2 — Modes de progression du temps (US-012) · 🔧
-- [ ] Commande `advance_until { target: next_match | next_event | season_end }`
-- [ ] Arrêt automatique sur un événement narratif, une blessure ou le jour de match (sauf si la cible est la fin de saison : matchs simulés avec les attributs)
-- [ ] Le plan d'entraînement courant est reconduit
-- [ ] Boutons dans le hub ; E2E « simuler jusqu'à la fin de saison »
-- [ ] Test : avancer d'un coup ou semaine par semaine donne le même état
+### Lot 2 — Modes de progression du temps (US-012) · ✅
+- [x] Commande `advance_until { target: next_match | next_event | season_end }` (un seul élément du journal de commandes, rejouable)
+- [x] Arrêt sur tout événement narratif ou sur une nouvelle blessure. `next_match` s'arrête sur l'écran de composition ; les autres cibles jouent les matchs avec les attributs du joueur
+- [x] Le plan d'entraînement courant est reconduit
+- [x] Boutons « Avancer plus vite » dans le hub ; E2E « jusqu'à la fin de la saison »
+- [x] Tests `advance_until_next_match_equals_week_by_week` (3 seeds + replay) et `advance_until_season_end_plays_everything_and_stops_on_events`
 
-### Lot 3 — Petites corrections et confort · ⏳
+Mode « jour par jour » non retenu : le calendrier est hebdomadaire, un découpage en jours n'apporterait aucune décision supplémentaire en V0.x.
+
+### Lot 3 — Petites corrections et confort · 🔧
 - [ ] Récompenses : valeur numérique formatée par l'UI (7,58 et non 7.58)
 - [ ] Erreurs de création renvoyées par le moteur traduites (`invalid_text_length`, etc.)
 - [ ] Écran de sauvegardes : export JSON, import, restauration de la copie de secours (US-018, US-019)
@@ -105,4 +107,5 @@ Voir [OPEN_POINTS.md](OPEN_POINTS.md). Hypothèses prises par défaut en attenda
 | Date | Lot | Résumé | Commit |
 |---|---|---|---|
 | 2026-12-04 | — | Création du plan | abc208f |
-| 2026-12-04 | 1 | Concurrence pour la titularisation, panneau de statut | (ce commit) |
+| 2026-12-04 | 1 | Concurrence pour la titularisation, panneau de statut | ee82f34 |
+| 2026-12-04 | 2 | Avance rapide (prochain match, événement, fin de saison) | (ce commit) |
