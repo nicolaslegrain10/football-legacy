@@ -14,9 +14,9 @@ Document vivant, **mis à jour à la fin de chaque lot**. Il permet de reprendre
 ## État courant
 | Clé | Valeur |
 |---|---|
-| Branche de travail | `feat/world` (basée sur `feat/pro-leagues` = PR #5) |
-| Dernier lot terminé | Lot 11 |
-| Lot en cours | Lot 12 (à détailler) |
+| Branche de travail | `feat/international` (basée sur `feat/world` = PR #6) |
+| Dernier lot terminé | Lot 12 |
+| Lot en cours | Lot 13 (à détailler) |
 | Dernière mise à jour | 2026-12-04 |
 
 ## Définition de terminé (chaque lot)
@@ -142,10 +142,20 @@ Hypothèse prise (à revoir au lot 10) : un joueur libéré reste une saison « 
 - [x] Page Classement : championnats étrangers listés avec leur pays
 - [x] 6 tests Rust (cohérence du niveau statistique, effet de la force, championnats étrangers joués, départ à l'étranger, agents et étranger, retraites et effectifs), scénario E2E étendu ; section « renouvellement du monde » dans le `balance-report`
 
+### Lot 12 — Sélections nationales et tournois internationaux (V0.5) · ✅
+- [x] Données `game-data/international/nations.json` : 10 sélections (pays de la création de personnage), niveau A et U17, sélectionneurs fictifs ; 3 tournois fictifs à élimination directe (8 nations) : Coupe des Nations U17 (chaque saison), Coupe Continentale des Nations (une saison sur deux), Coupe Mondiale des Nations (une saison sur quatre)
+- [x] Convocation déterministe selon le niveau, la forme, le club (centre de formation pour les U17 ; division et temps de jeu pour l'équipe A) et le niveau de la sélection ; U17 de 15 à 17 ans, équipe A dès 18 ans
+- [x] Fenêtre internationale (semaine 7, sans match de championnat) : match amical joué comme un match de club, avec interventions (niveau détaillé) ; sélections comptées à part (statistiques de club inchangées), effets sur la confiance, la réputation et la progression
+- [x] Tournois en fin de saison, au niveau statistique, avec le personnage s'il est convoqué ; tirs au but en cas d'égalité ; historique et journal par tournoi et par tour atteint
+- [x] Effectifs des sélections : joueurs fictifs renouvelés chaque saison ; les sélections d'une catégorie d'âge quittée disparaissent du monde (sauvegarde stable)
+- [x] Page Joueur : panneau « Sélection nationale » (convocable ou non, sélections jeunes et A, tournois) ; avant-match international ; conditions narratives « dernier match » calculées du côté du personnage (club ou sélection)
+- [x] 7 tests Rust, scénario E2E étendu ; section « sélections » dans le `balance-report`
+
+Limites connues : les sélections sont composées de joueurs générés et non des meilleurs joueurs du monde simulé de cette nationalité ; les noms des sélections sont en français dans les deux langues.
+
 ### Lots suivants (V0.3 et plus), à détailler au fur et à mesure
 | Lot | Contenu | Version |
 |---|---|---|
-| 12 | Sélections jeunes puis A, compétitions continentales et Coupe du monde fictives | V0.5 |
 | 13 | Rivalités persistantes, médias, sponsors, vie personnelle | V0.6 |
 | 14 | Vieillissement, reconversion de poste, retraite, biographie, Hall of Fame | V0.7 |
 | 15 | Équilibrage massif, son, animations, accessibilité complète | V0.8 |
@@ -171,3 +181,4 @@ Voir [OPEN_POINTS.md](OPEN_POINTS.md). Hypothèses prises par défaut en attenda
 | 2026-12-04 | 9 | Premier contrat pro, agents, négociation, « Enregistrer sous » natif | 5b9f717 |
 | 2026-12-04 | 10 | Divisions seniors, montées et descentes, prêts, transferts | 652a24f |
 | 2026-12-04 | 11 | Pays étrangers, simulation à 3 niveaux, retraites et jeunes | f14d1df |
+| 2026-12-04 | 12 | Sélections nationales, fenêtre internationale, tournois | (ce commit) |

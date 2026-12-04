@@ -835,7 +835,13 @@ fn joining_an_academy_moves_the_character_to_a_new_league() {
     assert_ne!(s.club, old_club);
     assert_eq!(s.competition.id, "academy_u16");
     assert_eq!(s.competition.half_length_minutes, 40);
-    assert_eq!(s.clubs.len(), 8);
+    // Club teams only: national teams (lot 12) are separate entries.
+    let club_teams = s
+        .clubs
+        .iter()
+        .filter(|c| !s.international.teams.iter().any(|t| t.club == c.id))
+        .count();
+    assert_eq!(club_teams, 8);
     assert!(s.career.has_flag("academy_joined"));
     assert!(s.club_ref().squad.contains(&s.career.player));
     assert!(!s.club_by_id(old_club).squad.contains(&s.career.player));

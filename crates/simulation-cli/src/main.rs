@@ -734,6 +734,60 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
         println!("  loans and transfers are reported, not targeted (autopilot accepts any offer)");
     }
 
+    println!("\n## National teams (striker, 8 seasons, autopilot)");
+    {
+        let n = (careers / 4).max(30);
+        let (mut youth_cap, mut senior_cap, mut won) = (0u32, 0u32, 0u32);
+        let mut rating = Acc::default();
+        for i in 0..n {
+            let mut e = new_engine(seed.wrapping_mul(37).wrapping_add(i), Position::St);
+            for season in 0..8u64 {
+                play_season(&mut e, i as u64 * 10 + season, 5000);
+                if let Some(o) = e.view().expect("view").contract.offers.first() {
+                    let _ = e.apply(&Command::AnswerOffer {
+                        offer: o.id,
+                        accept: true,
+                    });
+                }
+                if season < 7 {
+                    let _ = e.apply(&Command::StartNextSeason);
+                }
+            }
+            let s = e.state.as_ref().expect("state");
+            let y = &s.career.youth_international_totals;
+            youth_cap += (y.appearances > 0) as u32;
+            senior_cap += (s.career.international_totals.appearances > 0) as u32;
+            if y.appearances > 0 {
+                rating.add((y.rating_sum / y.appearances as f32) as f64);
+            }
+            won += s.career.tournaments.iter().any(|t| {
+                t.called_up && t.stage == Some(fl_domain::employment::TournamentStage::Winner)
+            }) as u32;
+        }
+        let f = |x: u32| x as f64 / n as f64;
+        println!(
+            "  youth caps {:.2}, senior caps {:.2}, tournament won {:.2}",
+            f(youth_cap),
+            f(senior_cap),
+            f(won)
+        );
+        ok &= check("share of careers with a youth cap", f(youth_cap), 0.1, 0.7);
+        ok &= check(
+            "share of careers with a senior cap by 20",
+            f(senior_cap),
+            0.0,
+            0.25,
+        );
+        if youth_cap > 0 {
+            ok &= check(
+                "youth internationals: average rating",
+                rating.mean(),
+                5.8,
+                7.6,
+            );
+        }
+    }
+
     println!("\n## World renewal (12 seasons, autopilot)");
     {
         let n = 6u32;

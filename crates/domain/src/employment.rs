@@ -194,3 +194,64 @@ pub struct ContractView {
     pub min_years: u8,
     pub max_years: u8,
 }
+
+// ---------------------------------------------------------------------------
+// National teams (lot 12)
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum NationalCategory {
+    /// Youth national team (15 to 17).
+    U17,
+    /// Senior national team (18 and over).
+    Senior,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum TournamentStage {
+    QuarterFinal,
+    SemiFinal,
+    Final,
+    Winner,
+}
+
+/// One edition of an international tournament, from the character's point of view.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct TournamentRecord {
+    pub season: u16,
+    pub tournament: String,
+    pub name_key: String,
+    pub category: NationalCategory,
+    pub winner: String,
+    pub winner_name: String,
+    /// The character's nation took part.
+    pub nation_played: bool,
+    /// The character was in the squad.
+    pub called_up: bool,
+    /// Furthest stage reached by the character's nation.
+    pub stage: Option<TournamentStage>,
+    pub goals: u8,
+    pub appearances: u8,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct InternationalView {
+    /// Nation the character can represent (None if the data set has no team for it).
+    pub nation: Option<String>,
+    pub nation_name: Option<String>,
+    /// Category he would currently be picked for.
+    pub category: NationalCategory,
+    /// Week of the season's international window.
+    pub window_week: u8,
+    /// Would be called up if the window were today.
+    pub in_contention: bool,
+    pub totals: crate::player::SeasonStats,
+    pub youth_totals: crate::player::SeasonStats,
+    pub history: Vec<TournamentRecord>,
+}

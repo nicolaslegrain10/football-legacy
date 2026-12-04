@@ -163,6 +163,9 @@ test('fast-forward to the end of the season', async ({ page }) => {
     await click(page, 'until-season_end');
   }
   await expect(page.getByRole('heading', { name: /Bilan de la saison 1/ })).toBeVisible();
+  // The national team panel is shown (tournaments start with the U17 age group).
+  await page.getByTestId('nav-player').click();
+  await expect(page.getByTestId('national-team')).toContainText('France');
   await page.getByTestId('nav-league').click();
   await expect(page.locator('table.data').first()).toContainText('6');
 });

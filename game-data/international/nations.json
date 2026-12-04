@@ -1,0 +1,219 @@
+{
+  "version": 1,
+  "window_week": 7,
+  "nations": [
+    {
+      "code": "FRA",
+      "name": "France",
+      "short_name": "FRA",
+      "primary_color": "#1d4ed8",
+      "secondary_color": "#f8fafc",
+      "strength": 76,
+      "youth_strength": 56,
+      "coach": {
+        "name": "Gérard Lemoine",
+        "philosophy": "possession",
+        "formation": "f433",
+        "quality": 78,
+        "youth_trust": 55
+      }
+    },
+    {
+      "code": "POR",
+      "name": "Portugal",
+      "short_name": "POR",
+      "primary_color": "#b91c1c",
+      "secondary_color": "#15803d",
+      "strength": 75,
+      "youth_strength": 55,
+      "coach": {
+        "name": "Joaquim Faria",
+        "philosophy": "possession",
+        "formation": "f433",
+        "quality": 78,
+        "youth_trust": 55
+      }
+    },
+    {
+      "code": "BEL",
+      "name": "Belgique",
+      "short_name": "BEL",
+      "primary_color": "#111827",
+      "secondary_color": "#dc2626",
+      "strength": 73,
+      "youth_strength": 54,
+      "coach": {
+        "name": "Dirk Vanacker",
+        "philosophy": "pressing",
+        "formation": "f4231",
+        "quality": 78,
+        "youth_trust": 55
+      }
+    },
+    {
+      "code": "MAR",
+      "name": "Maroc",
+      "short_name": "MAR",
+      "primary_color": "#b91c1c",
+      "secondary_color": "#15803d",
+      "strength": 72,
+      "youth_strength": 53,
+      "coach": {
+        "name": "Youssef Benali",
+        "philosophy": "counter_attack",
+        "formation": "f433",
+        "quality": 78,
+        "youth_trust": 55
+      }
+    },
+    {
+      "code": "SEN",
+      "name": "Sénégal",
+      "short_name": "SEN",
+      "primary_color": "#15803d",
+      "secondary_color": "#facc15",
+      "strength": 71,
+      "youth_strength": 53,
+      "coach": {
+        "name": "Amadou Diallo",
+        "philosophy": "pressing",
+        "formation": "f433",
+        "quality": 78,
+        "youth_trust": 55
+      }
+    },
+    {
+      "code": "SUI",
+      "name": "Suisse",
+      "short_name": "SUI",
+      "primary_color": "#dc2626",
+      "secondary_color": "#f8fafc",
+      "strength": 70,
+      "youth_strength": 52,
+      "coach": {
+        "name": "Reto Baumann",
+        "philosophy": "organised",
+        "formation": "f4231",
+        "quality": 78,
+        "youth_trust": 55
+      }
+    },
+    {
+      "code": "CIV",
+      "name": "Côte d'Ivoire",
+      "short_name": "CIV",
+      "primary_color": "#f97316",
+      "secondary_color": "#15803d",
+      "strength": 70,
+      "youth_strength": 52,
+      "coach": {
+        "name": "Koffi N'Guessan",
+        "philosophy": "direct",
+        "formation": "f442",
+        "quality": 78,
+        "youth_trust": 55
+      }
+    },
+    {
+      "code": "ALG",
+      "name": "Algérie",
+      "short_name": "ALG",
+      "primary_color": "#15803d",
+      "secondary_color": "#f8fafc",
+      "strength": 69,
+      "youth_strength": 51,
+      "coach": {
+        "name": "Karim Haddadi",
+        "philosophy": "counter_attack",
+        "formation": "f4231",
+        "quality": 78,
+        "youth_trust": 55
+      }
+    },
+    {
+      "code": "CMR",
+      "name": "Cameroun",
+      "short_name": "CMR",
+      "primary_color": "#15803d",
+      "secondary_color": "#dc2626",
+      "strength": 68,
+      "youth_strength": 51,
+      "coach": {
+        "name": "Joseph Mbarga",
+        "philosophy": "direct",
+        "formation": "f442",
+        "quality": 78,
+        "youth_trust": 55
+      }
+    },
+    {
+      "code": "CAN",
+      "name": "Canada",
+      "short_name": "CAN",
+      "primary_color": "#dc2626",
+      "secondary_color": "#f8fafc",
+      "strength": 67,
+      "youth_strength": 50,
+      "coach": {
+        "name": "Ryan Fletcher",
+        "philosophy": "pressing",
+        "formation": "f433",
+        "quality": 78,
+        "youth_trust": 55
+      }
+    }
+  ],
+  "tournaments": [
+    {
+      "id": "nations_cup_u17",
+      "name_key": "tournament.nations_cup_u17",
+      "category": "u17",
+      "every": 1,
+      "offset": 0,
+      "nations": [
+        "FRA",
+        "POR",
+        "BEL",
+        "MAR",
+        "SEN",
+        "SUI",
+        "CIV",
+        "ALG"
+      ]
+    },
+    {
+      "id": "continental_cup",
+      "name_key": "tournament.continental_cup",
+      "category": "senior",
+      "every": 2,
+      "offset": 1,
+      "nations": [
+        "FRA",
+        "POR",
+        "BEL",
+        "SUI",
+        "MAR",
+        "SEN",
+        "CIV",
+        "CMR"
+      ]
+    },
+    {
+      "id": "world_cup",
+      "name_key": "tournament.world_cup",
+      "category": "senior",
+      "every": 4,
+      "offset": 2,
+      "nations": [
+        "FRA",
+        "POR",
+        "BEL",
+        "MAR",
+        "SEN",
+        "SUI",
+        "ALG",
+        "CAN"
+      ]
+    }
+  ]
+}

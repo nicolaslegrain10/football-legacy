@@ -332,6 +332,7 @@ export function PlayerPage({ view }: { view: GameView }) {
             <h3 style={{ marginTop: 20 }}>{t('player.career')}</h3>
             <StatsLine s={me.career} />
           </section>
+          <NationalTeamPanel view={view} />
           <section className="panel">
             <h3>{t('player.personal')}</h3>
             <div className="meters">
@@ -344,6 +345,67 @@ export function PlayerPage({ view }: { view: GameView }) {
         </div>
       </div>
     </>
+  );
+}
+
+function NationalTeamPanel({ view }: { view: GameView }) {
+  const { t } = useI18n();
+  const intl = view.international;
+  return (
+    <section className="panel stack" data-testid="national-team">
+      <h3>{t('intl.title')}</h3>
+      {intl.nation_name == null ? (
+        <p className="dim">{t('intl.no_nation')}</p>
+      ) : (
+        <>
+          <p>
+            <strong>{intl.nation_name}</strong>
+            <span className="dim">
+              {' '}
+              ·{' '}
+              {intl.in_contention
+                ? t('intl.in_contention', { week: intl.window_week })
+                : t('intl.not_in_contention', { week: intl.window_week })}
+            </span>
+          </p>
+          {intl.youth_totals.appearances > 0 && (
+            <div>
+              <div className="dim">{t('intl.youth')}</div>
+              <StatsLine s={intl.youth_totals} />
+            </div>
+          )}
+          {intl.totals.appearances > 0 && (
+            <div>
+              <div className="dim">{t('intl.senior')}</div>
+              <StatsLine s={intl.totals} />
+            </div>
+          )}
+          {intl.history.some((h) => h.nation_played) && (
+            <div>
+              <div className="dim">{t('intl.history')}</div>
+              <ul className="talks" data-testid="tournaments">
+                {intl.history
+                  .filter((h) => h.nation_played)
+                  .slice()
+                  .reverse()
+                  .map((h) => (
+                    <li key={`${h.season}-${h.tournament}`}>
+                      {t('common.season_short', { season: h.season })} · {t(h.name_key)} :{' '}
+                      {h.stage ? t(`intl.stage.${h.stage}`) : t('intl.stage.none')}
+                      {h.called_up
+                        ? ` · ${t('intl.played', { apps: h.appearances, goals: h.goals })}`
+                        : ` · ${t('intl.not_called')}`}
+                      {h.stage !== 'winner' && (
+                        <span className="dim"> · {t('intl.winner', { name: h.winner_name })}</span>
+                      )}
+                    </li>
+                  ))}
+              </ul>
+            </div>
+          )}
+        </>
+      )}
+    </section>
   );
 }
 

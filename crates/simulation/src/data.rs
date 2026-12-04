@@ -176,6 +176,41 @@ pub struct AgentsFile {
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct NationDef {
+    pub code: String,
+    pub name: String,
+    pub short_name: String,
+    pub primary_color: String,
+    pub secondary_color: String,
+    /// Level of the senior squad.
+    pub strength: f32,
+    /// Level of the U17 squad.
+    pub youth_strength: f32,
+    pub coach: CoachDef,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct TournamentDef {
+    pub id: String,
+    pub name_key: String,
+    pub category: fl_domain::employment::NationalCategory,
+    /// Played every `every` seasons, when `season % every == offset % every`.
+    pub every: u16,
+    pub offset: u16,
+    /// Knockout bracket in seeding order (8 nations).
+    pub nations: Vec<String>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct InternationalFile {
+    pub version: u32,
+    /// Week of the yearly international window (no league match that week).
+    pub window_week: u8,
+    pub nations: Vec<NationDef>,
+    pub tournaments: Vec<TournamentDef>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct EventsFile {
     pub version: u32,
     pub events: Vec<EventDef>,
@@ -192,6 +227,7 @@ pub struct GameData {
     pub balancing: Balancing,
     pub events: Vec<EventDef>,
     pub agents: Vec<AgentDef>,
+    pub international: InternationalFile,
     /// Stable fingerprint of the data set; stored in saves.
     pub version: String,
 }
@@ -204,6 +240,7 @@ pub struct RawFiles<'a> {
     pub balancing: &'a str,
     pub events: &'a [&'a str],
     pub agents: &'a [&'a str],
+    pub international: &'a str,
 }
 
 const EMBEDDED_EVENTS: &[&str] = &[
@@ -244,6 +281,7 @@ impl GameData {
                 balancing: include_str!("../../../game-data/balancing/default.json"),
                 events: EMBEDDED_EVENTS,
                 agents: EMBEDDED_AGENTS,
+                international: include_str!("../../../game-data/international/nations.json"),
             })
             .expect("embedded game data must be valid")
         })
@@ -286,6 +324,8 @@ impl GameData {
                 serde_json::from_str(a).map_err(|err| format!("agents[{i}]: {err}"))?;
             agents.extend(f.agents);
         }
+        let international: InternationalFile =
+            serde_json::from_str(raw.international).map_err(|e| format!("international: {e}"))?;
         let mut fingerprint = Vec::new();
         for s in raw
             .clubs
@@ -300,6 +340,7 @@ impl GameData {
             .iter()
             .chain(raw.events.iter())
             .chain(raw.agents.iter())
+            .chain([&raw.international])
         {
             fingerprint.extend_from_slice(s.as_bytes());
         }
@@ -311,6 +352,7 @@ impl GameData {
             balancing,
             events,
             agents,
+            international,
             version: format!("data-{:016x}", fnv1a(&fingerprint)),
         };
         let problems = data.validate();
@@ -437,6 +479,26 @@ impl GameData {
             }
             if (c.promoted + c.relegated) as usize >= c.clubs.len() {
                 p.push(format!("competition '{}': too many moving clubs", c.id));
+            }
+        }
+        let intl = &self.international;
+        let mut codes = std::collections::BTreeSet::new();
+        for n in &intl.nations {
+            if !codes.insert(&n.code) {
+                p.push(format!("nation '{}' defined twice", n.code));
+            }
+        }
+        for t in &intl.tournaments {
+            if t.nations.len() != 8 {
+                p.push(format!("tournament '{}' needs 8 nations", t.id));
+            }
+            if t.every == 0 {
+                p.push(format!("tournament '{}': every must be > 0", t.id));
+            }
+            for c in &t.nations {
+                if !codes.contains(c) {
+                    p.push(format!("tournament '{}': unknown nation '{c}'", t.id));
+                }
             }
         }
         let mut agent_ids = std::collections::BTreeSet::new();

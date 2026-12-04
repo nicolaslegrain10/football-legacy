@@ -37,5 +37,8 @@ Vers 16-17 ans, des agents proposent leurs services (prestige, temps de jeu ou s
 ## Football senior (dès 18 ans)
 Trois divisions fictives : Ligue Pro 1, Ligue Pro 2 et National amateur, avec une montée et une descente entre chaque. Un joueur sous contrat avec un centre rejoint l'équipe première du club parent ; sans contrat, il joue en National. Au bilan de saison, un jeune pro qui ne joue pas peut partir en prêt, un joueur qui domine reçoit des offres de transfert de clubs plus réputés, et un joueur en fin de contrat négocie son renouvellement ou devient libre.
 
+## Sélection nationale
+Chaque saison, la semaine 7 est une fenêtre internationale : si le sélectionneur te retient (U17 de 15 à 17 ans, équipe A ensuite), tu joues un match international comme un match de club. En fin de saison se jouent les tournois de ta catégorie (Coupe des Nations U17 chaque année ; Coupe Continentale et Coupe Mondiale des Nations pour l'équipe A), avec toi si tu es convoqué.
+
 ## Progression temporelle
 V0.1 : semaine par semaine et « simuler la fin du match ». Les autres modes (jour par jour, jusqu'au prochain événement, saison) sont au backlog (US-012).

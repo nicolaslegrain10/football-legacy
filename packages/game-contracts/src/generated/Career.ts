@@ -10,6 +10,7 @@ import type { Relationship } from "./Relationship";
 import type { SeasonRecord } from "./SeasonRecord";
 import type { SeasonStats } from "./SeasonStats";
 import type { Settings } from "./Settings";
+import type { TournamentRecord } from "./TournamentRecord";
 import type { WeekPlan } from "./WeekPlan";
 
 /**
@@ -51,4 +52,16 @@ contract_history: Array<PlayerContract>,
 /**
  * Current or announced loan (lot 10).
  */
-loan: Loan | null, };
+loan: Loan | null, 
+/**
+ * Senior international appearances (lot 12).
+ */
+international_totals: SeasonStats, 
+/**
+ * Youth international appearances (lot 12).
+ */
+youth_international_totals: SeasonStats, 
+/**
+ * International tournaments followed during the career (lot 12).
+ */
+tournaments: Array<TournamentRecord>, };
