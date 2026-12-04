@@ -30,3 +30,16 @@ Mesuré par `balance-report` (attaquant, 6 saisons, pilote automatique qui signe
 | Premier salaire brut mensuel moyen | 1 200 à 6 000 € | 1 832 € |
 
 Seuil d'un club : niveau de son effectif + 5. Rôle : espoir à partir du seuil, rotation à +4, titulaire à +8.
+
+## Football senior (lot 10)
+Mesuré par `balance-report` (attaquant, 8 saisons, pilote automatique qui accepte la première offre) :
+
+| Indicateur | Cible | Mesure (2026-12-04) |
+|---|---|---|
+| Carrières en seniors à 19 ans | 95 à 100 % | 100 % |
+| Carrières dans un club pro (Ligue Pro 1 ou 2) à 20 ans | 15 à 75 % | 70 % |
+| Matchs joués par saison senior (sur 10) | 4 à 10 | 4,6 |
+| Note moyenne en seniors | 6,0 à 7,4 | 6,76 |
+| Buts par match en Ligue Pro 1 | 2,0 à 3,6 | 3,50 |
+
+Indicatifs (le pilote accepte toute offre) : 34 % des carrières connaissent un prêt, 34 % un transfert, 18 % une montée ou une descente du club.

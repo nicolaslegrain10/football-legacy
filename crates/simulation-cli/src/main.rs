@@ -648,6 +648,92 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
         }
     }
 
+    println!("\n## Senior pyramid (striker, 8 seasons, autopilot signs the first offer)");
+    {
+        let n = (careers / 4).max(30);
+        let (mut senior19, mut pro20, mut loans, mut transfers, mut moves) =
+            (0u32, 0u32, 0u32, 0u32, 0u32);
+        let mut rating = Acc::default();
+        let mut apps = Acc::default();
+        let mut d1_goals = Acc::default();
+        for i in 0..n {
+            let mut e = new_engine(seed.wrapping_mul(29).wrapping_add(i), Position::St);
+            for season in 0..8u64 {
+                play_season(&mut e, i as u64 * 10 + season, 5000);
+                let v = e.view().expect("view");
+                if v.protagonist.age >= 18 {
+                    apps.add(v.protagonist.season.appearances as f64);
+                    if v.protagonist.season.appearances > 0 {
+                        rating.add(
+                            (v.protagonist.season.rating_sum
+                                / v.protagonist.season.appearances as f32)
+                                as f64,
+                        );
+                    }
+                }
+                if v.protagonist.age == 19 && v.league.tier > 0 {
+                    senior19 += 1;
+                }
+                if v.protagonist.age == 20 && (1..=2).contains(&v.league.tier) {
+                    pro20 += 1;
+                }
+                for l in std::iter::once(&v.league).chain(v.other_leagues.iter()) {
+                    if l.tier == 1 {
+                        let g: u32 = l
+                            .fixtures
+                            .iter()
+                            .filter_map(|f| f.result.as_ref())
+                            .map(|r| (r.home_goals + r.away_goals) as u32)
+                            .sum();
+                        let m = l.fixtures.iter().filter(|f| f.result.is_some()).count();
+                        if m > 0 {
+                            d1_goals.add(g as f64 / m as f64);
+                        }
+                    }
+                }
+                if let Some(o) = v
+                    .contract
+                    .offers
+                    .iter()
+                    .find(|o| o.status == fl_domain::employment::OfferStatus::Open)
+                {
+                    let _ = e.apply(&Command::AnswerOffer {
+                        offer: o.id,
+                        accept: true,
+                    });
+                }
+                if season < 7 {
+                    let _ = e.apply(&Command::StartNextSeason);
+                }
+            }
+            let s = e.state.as_ref().expect("state");
+            let j = |k: &str| s.career.journal.iter().any(|x| x.key == k);
+            loans += j("journal.loan_start") as u32;
+            transfers += j("journal.transfer_agreed") as u32;
+            moves += (j("journal.club_promoted") || j("journal.club_relegated")) as u32;
+        }
+        let f = |x: u32| x as f64 / n as f64;
+        println!(
+            "  senior at 19 {:.2}, pro club at 20 {:.2}, loan {:.2}, transfer {:.2}, promoted/relegated {:.2}",
+            f(senior19),
+            f(pro20),
+            f(loans),
+            f(transfers),
+            f(moves)
+        );
+        ok &= check(
+            "share of careers in senior football at 19",
+            f(senior19),
+            0.95,
+            1.0,
+        );
+        ok &= check("share of careers at a pro club at 20", f(pro20), 0.15, 0.75);
+        ok &= check("senior seasons: appearances", apps.mean(), 4.0, 10.0);
+        ok &= check("senior seasons: average rating", rating.mean(), 6.0, 7.4);
+        ok &= check("Pro League 1: goals per match", d1_goals.mean(), 2.0, 3.6);
+        println!("  loans and transfers are reported, not targeted (autopilot accepts any offer)");
+    }
+
     println!(
         "\nRESULT: {}",
         if ok {

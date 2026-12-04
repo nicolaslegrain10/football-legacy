@@ -232,6 +232,9 @@ pub struct Career {
     /// Previous contracts, oldest first. Added in lot 9.
     #[serde(default)]
     pub contract_history: Vec<crate::employment::PlayerContract>,
+    /// Current or announced loan (lot 10).
+    #[serde(default)]
+    pub loan: Option<crate::employment::Loan>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]

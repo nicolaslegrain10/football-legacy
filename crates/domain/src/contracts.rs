@@ -230,6 +230,10 @@ pub struct ClubView {
 #[ts(export)]
 pub struct LeagueView {
     pub name_key: String,
+    /// 1 = top of the senior pyramid, 0 = youth league.
+    pub tier: u8,
+    pub promoted: u8,
+    pub relegated: u8,
     pub table: Vec<TableRow>,
     pub fixtures: Vec<Fixture>,
 }
@@ -375,4 +379,6 @@ pub struct GameView {
     pub settings: Settings,
     /// Contract, agent and offers (lot 9).
     pub contract: crate::employment::ContractView,
+    /// The other divisions of the senior pyramid, top first (lot 10).
+    pub other_leagues: Vec<LeagueView>,
 }

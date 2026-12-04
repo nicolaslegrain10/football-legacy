@@ -876,13 +876,18 @@
     },
     {
       "id": "academy_trial_invite",
-      "version": 1,
+      "version": 2,
       "category": "detection",
       "priority": 60,
       "weight": 5,
       "cooldown_weeks": 20,
       "max_occurrences": 3,
       "conditions": [
+        {
+          "type": "age_between",
+          "min": 13,
+          "max": 16
+        },
         {
           "type": "flag",
           "flag": "academy_interest"

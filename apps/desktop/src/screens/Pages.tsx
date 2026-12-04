@@ -411,10 +411,31 @@ export function LeaguePage({ view }: { view: GameView }) {
         <h1>{t(view.league.name_key, { age: view.protagonist.age + 1 })}</h1>
       </div>
       <div className="grid-2">
-        <section className="panel">
-          <h3>{t('league.title')}</h3>
-          <LeagueTable view={view} rows={view.league.table} />
-        </section>
+        <div className="stack">
+          <section className="panel">
+            <h3>{t('league.title')}</h3>
+            <LeagueTable
+              view={view}
+              rows={view.league.table}
+              promoted={view.league.promoted}
+              relegated={view.league.relegated}
+            />
+            {view.league.tier > 0 && (view.league.promoted > 0 || view.league.relegated > 0) && (
+              <p className="dim zones-legend">
+                {view.league.promoted > 0 && <span className="zone-up-key">{t('league.zone-up')}</span>}
+                {view.league.relegated > 0 && <span className="zone-down-key">{t('league.zone-down')}</span>}
+              </p>
+            )}
+          </section>
+          {view.other_leagues.map((l) => (
+            <details className="panel" key={l.name_key} data-testid={`division-${l.tier}`}>
+              <summary>
+                <h3 style={{ display: 'inline' }}>{t(l.name_key)}</h3>
+              </summary>
+              <LeagueTable view={view} rows={l.table} promoted={l.promoted} relegated={l.relegated} />
+            </details>
+          ))}
+        </div>
         <section className="panel">
           <h3>{t('league.fixtures')}</h3>
           {weeks.map((w) => (

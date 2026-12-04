@@ -338,8 +338,19 @@ export function SeasonEnd({ view, onOffers }: { view: GameView; onOffers?: () =>
   );
 }
 
-export function LeagueTable({ view, rows }: { view: GameView; rows: GameView['league']['table'] }) {
+export function LeagueTable({
+  view,
+  rows,
+  promoted = 0,
+  relegated = 0,
+}: {
+  view: GameView;
+  rows: GameView['league']['table'];
+  promoted?: number;
+  relegated?: number;
+}) {
   const { t } = useI18n();
+  const zone = (i: number) => (i < promoted ? 'zone-up' : i >= rows.length - relegated ? 'zone-down' : '');
   return (
     <table className="data">
       <thead>
@@ -359,8 +370,10 @@ export function LeagueTable({ view, rows }: { view: GameView; rows: GameView['le
           const c = clubById(view, r.club);
           const gd = r.goals_for - r.goals_against;
           return (
-            <tr key={r.club} className={r.club === view.club.id ? 'mine' : ''}>
-              <td className="num">{i + 1}</td>
+            <tr key={r.club} className={`${r.club === view.club.id ? 'mine' : ''} ${zone(i)}`.trim()}>
+              <td className="num" title={zone(i) ? t(`league.${zone(i)}`) : undefined}>
+                {i + 1}
+              </td>
               <td>
                 <Crest club={c} />
                 {c?.name}

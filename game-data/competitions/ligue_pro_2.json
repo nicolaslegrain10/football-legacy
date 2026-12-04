@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "id": "ligue_pro_2",
+  "name_key": "competition.ligue_pro_2",
+  "age_category": "senior",
+  "rounds": 2,
+  "first_match_week": 2,
+  "rest_weeks_after_round": 1,
+  "half_length_minutes": 45,
+  "points_win": 3,
+  "points_draw": 1,
+  "clubs": [
+    "sporting_haut_plateau",
+    "atlantique_fc",
+    "fc_lac_vert",
+    "sc_hautbourg",
+    "rc_belleville_mer",
+    "es_corneilles"
+  ],
+  "pro_contracts": true,
+  "tier": 2,
+  "promoted": 1,
+  "relegated": 1
+}

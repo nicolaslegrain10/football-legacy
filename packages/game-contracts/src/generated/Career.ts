@@ -3,6 +3,7 @@ import type { Ambition } from "./Ambition";
 import type { Archetype } from "./Archetype";
 import type { FamilyBackground } from "./FamilyBackground";
 import type { JournalEntry } from "./JournalEntry";
+import type { Loan } from "./Loan";
 import type { PlayerContract } from "./PlayerContract";
 import type { ProgressPoint } from "./ProgressPoint";
 import type { Relationship } from "./Relationship";
@@ -46,4 +47,8 @@ agent: string | null,
 /**
  * Previous contracts, oldest first. Added in lot 9.
  */
-contract_history: Array<PlayerContract>, };
+contract_history: Array<PlayerContract>, 
+/**
+ * Current or announced loan (lot 10).
+ */
+loan: Loan | null, };

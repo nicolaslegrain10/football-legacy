@@ -14,9 +14,9 @@ Document vivant, **mis à jour à la fin de chaque lot**. Il permet de reprendre
 ## État courant
 | Clé | Valeur |
 |---|---|
-| Branche de travail | `feat/contracts` (basée sur `feat/illustrations` = PR #3) |
-| Dernier lot terminé | Lot 9 |
-| Lot en cours | Lot 10 (à détailler et valider) |
+| Branche de travail | `feat/pro-leagues` (basée sur `feat/contracts` = PR #4) |
+| Dernier lot terminé | Lot 10 |
+| Lot en cours | Lot 11 (à détailler) |
 | Dernière mise à jour | 2026-12-04 |
 
 ## Définition de terminé (chaque lot)
@@ -120,10 +120,23 @@ Des scènes animées originales dans l'esprit des mangas de football (lignes de 
 
 Hypothèse prise (à revoir au lot 10) : un joueur libéré reste une saison « à l'essai » dans son club faute de championnat senior amateur ; les divisions arrivent au lot 10.
 
+### Lot 10 — Divisions seniors, montées et descentes, prêts, transferts (V0.3) · ✅
+- [x] Pyramide senior fictive : Ligue Pro 1 et Ligue Pro 2 (professionnelles), National amateur ; 18 clubs seniors, effectifs de 18 à 33 ans ; centres de formation et clubs jeunes rattachés à un club senior (`parent`)
+- [x] Divisions simulées en arrière-plan chaque semaine avec le même moteur de match (statistiques issues des matchs simulés, testé) ; créées seulement à partir de 17 ans pour ne pas ralentir les débuts de carrière
+- [x] Montées et descentes en fin de saison (1 club entre chaque division, validé par `validate-data`), journal si le club du personnage monte ou descend ; zones colorées et autres divisions sur la page Classement
+- [x] Passage en seniors à 18 ans : contrat signé avec un centre → équipe première du club parent ; sans contrat → équipe senior du club formateur (ou meilleur club de National) ; résout l'hypothèse du lot 9 sur les joueurs libérés
+- [x] Prêts : un jeune pro (21 ans max) qui joue moins de 25 % des minutes se voit proposer une saison de prêt un ou deux niveaux plus bas ; retour automatique ensuite
+- [x] Transferts : un joueur sous contrat qui domine attire des clubs plus réputés (via le réseau de l'agent), avec indemnité fictive ; il négocie son contrat comme une offre classique
+- [x] Fin de contrat sans renouvellement : joueur libre, qui rebondit en National
+- [x] Agents : ils démarchent d'abord les clubs susceptibles de signer le joueur (au lieu des plus prestigieux seulement)
+- [x] Croissance physique de fin de saison réservée aux 20 ans et moins ; invitations en centre de formation limitées à 16 ans
+- [x] 9 tests Rust (pyramide, montées et descentes, passage en seniors, prêt aller-retour, transfert, joueur libre, rejouabilité), 1 scénario E2E ; métriques seniors dans le `balance-report`
+
+À surveiller (lot 15) : 3,5 buts par match en Ligue Pro 1, dans la cible mais en haut ; un rythme propre aux seniors serait plus réaliste.
+
 ### Lots suivants (V0.3 et plus), à détailler au fur et à mesure
 | Lot | Contenu | Version |
 |---|---|---|
-| 10 | Championnats pros à divisions, promotions/relégations, prêts, transferts | V0.3 |
 | 11 | Monde multi-pays, simulation à 3 niveaux, génération/retraite des joueurs | V0.4 |
 | 12 | Sélections jeunes puis A, compétitions continentales et Coupe du monde fictives | V0.5 |
 | 13 | Rivalités persistantes, médias, sponsors, vie personnelle | V0.6 |
@@ -149,3 +162,4 @@ Voir [OPEN_POINTS.md](OPEN_POINTS.md). Hypothèses prises par défaut en attenda
 | 2026-12-04 | 8 | Smoke natif et couverture (92,9 %) en CI, actions en Node 24 ; CI de la PR #2 entièrement verte | b88fd78 |
 | 2026-12-04 | 8b | Illustrations animées originales sur les écrans d'action et de décision | b88fd78 |
 | 2026-12-04 | 9 | Premier contrat pro, agents, négociation, « Enregistrer sous » natif | 5b9f717 |
+| 2026-12-04 | 10 | Divisions seniors, montées et descentes, prêts, transferts | 652a24f |

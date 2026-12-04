@@ -48,6 +48,11 @@ function CurrentContract({ c, view }: { c: PlayerContract; view: GameView }) {
         <span className="dim"> · {t('contract.period', { from: c.start_season, until: c.end_season })}</span>
       </p>
       <Terms terms={c.terms} fee={fee} />
+      {view.contract.loan && (
+        <p data-testid="loan">
+          {t('contract.loan', { club: view.contract.loan.club_name, season: view.contract.loan.season })}
+        </p>
+      )}
       <p className="dim">
         {t('contract.minutes')} :{' '}
         {t('contract.minutes_value', {
@@ -61,6 +66,7 @@ function CurrentContract({ c, view }: { c: PlayerContract; view: GameView }) {
 
 function OfferCard({ offer, view }: { offer: ContractOffer; view: GameView }) {
   const { t } = useI18n();
+  const money = useMoney();
   const { send, busy } = useGame();
   const [ask, setAsk] = useState<ContractTerms>(offer.terms);
   useEffect(() => setAsk(offer.terms), [offer.terms]);
@@ -87,6 +93,11 @@ function OfferCard({ offer, view }: { offer: ContractOffer; view: GameView }) {
         <h3 id={`offer-title-${offer.id}`}>{offer.club_name}</h3>
         <span className={`offer-status ${offer.status}`}>{t(`offer_status.${offer.status}`)}</span>
       </header>
+      <p className="dim">
+        {t(`offer_kind.${offer.kind}`)}
+        {offer.division_key ? ` · ${t(offer.division_key)}` : ''}
+        {offer.transfer_fee != null ? ` · ${t('contract.fee', { amount: money(offer.transfer_fee) })}` : ''}
+      </p>
       <p className="story">{t(offer.message_key)}</p>
       <div>
         <div className="dim" style={{ fontSize: 'var(--fs-s)', marginBottom: 6 }}>

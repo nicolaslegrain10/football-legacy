@@ -628,7 +628,11 @@ pub fn trigger(s: &mut GameState, id: &str) -> bool {
     true
 }
 
-fn params_for(s: &GameState, b: &BTreeMap<String, PlayerId>) -> BTreeMap<String, String> {
+fn params_for(
+    s: &GameState,
+    def: &EventDef,
+    b: &BTreeMap<String, PlayerId>,
+) -> BTreeMap<String, String> {
     let mut m = BTreeMap::new();
     for (k, id) in b {
         if let Some(p) = s.players.get(id) {
@@ -640,8 +644,10 @@ fn params_for(s: &GameState, b: &BTreeMap<String, PlayerId>) -> BTreeMap<String,
     m.insert("me".into(), me.first_name.clone());
     m.insert("club".into(), s.club_ref().name.clone());
     m.insert("coach".into(), s.club_ref().coach.name.clone());
-    for a in &crate::data::GameData::embedded().agents {
-        m.insert(a.id.clone(), a.name.clone());
+    if def.tags.iter().any(|t| t == "agent") {
+        for a in &crate::data::GameData::embedded().agents {
+            m.insert(a.id.clone(), a.name.clone());
+        }
     }
     m
 }
@@ -657,7 +663,7 @@ pub fn view(s: &GameState) -> Option<EventView> {
         category: def.category.clone(),
         title_key: def.title_key.clone(),
         text_key: def.text_key.clone(),
-        params: params_for(s, &a.bindings),
+        params: params_for(s, def, &a.bindings),
         choices: def
             .choices
             .iter()
@@ -695,7 +701,7 @@ pub fn resolve(s: &mut GameState, choice_id: &str) -> Result<(), String> {
     }
     let mut summary = Vec::new();
     for eff in &choice.effects {
-        apply_effect(s, eff, &a.bindings, &mut summary);
+        apply_effect(s, def, eff, &a.bindings, &mut summary);
     }
     let now = abs_week(s.date);
     for f in &choice.follow_ups {
@@ -709,7 +715,7 @@ pub fn resolve(s: &mut GameState, choice_id: &str) -> Result<(), String> {
         event_id: def.id.clone(),
         choice_id: choice.id.clone(),
         outcome_key: choice.outcome_key.clone(),
-        params: params_for(s, &a.bindings),
+        params: params_for(s, def, &a.bindings),
         effects: summary,
     });
     s.narrative.active = None;
@@ -718,6 +724,7 @@ pub fn resolve(s: &mut GameState, choice_id: &str) -> Result<(), String> {
 
 fn apply_effect(
     s: &mut GameState,
+    def: &EventDef,
     eff: &Effect,
     b: &BTreeMap<String, PlayerId>,
     summary: &mut Vec<String>,
@@ -755,7 +762,7 @@ fn apply_effect(
         Effect::SetFlag { flag } => s.career.set_flag(&substitute(flag, b)),
         Effect::ClearFlag { flag } => s.career.clear_flag(&substitute(flag, b)),
         Effect::Journal { key, importance } => {
-            let params = params_for(s, b);
+            let params = params_for(s, def, b);
             let age = s.protagonist().age;
             s.career.journal.push(JournalEntry {
                 season: s.date.season,
