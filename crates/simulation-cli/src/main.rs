@@ -10,6 +10,7 @@ use std::collections::BTreeMap;
 use std::time::Instant;
 
 mod bridge;
+mod soak;
 
 fn arg<T: std::str::FromStr>(args: &[String], name: &str, default: T) -> T {
     args.windows(2)
@@ -29,6 +30,8 @@ fn usage() {
          validate-data                         validate embedded game data\n  \
          balance-report --matches N --careers K  statistical report vs. targets\n  \
          replay-check   --seed N               verify determinism (replay == original)\n  \
+         soak           --careers N --seed S --threads T  whole careers, all positions (acceptance)\n  \
+         demo-saves     --db FILE --seed S     demo saves at 13, 18, 26 and 34 (acceptance)\n  \
          serve          --port P --db FILE     local HTTP bridge for the web UI (dev/E2E)"
     );
 }
@@ -52,6 +55,19 @@ fn main() {
             seed,
         ),
         "replay-check" => cmd_replay(seed),
+        "soak" => soak::cmd_soak(
+            arg(&args, "--careers", 2000),
+            seed,
+            arg(
+                &args,
+                "--threads",
+                std::thread::available_parallelism().map_or(1, |n| n.get()),
+            ),
+        ),
+        "demo-saves" => soak::cmd_demo_saves(
+            &arg(&args, "--db", "target/demo-saves.sqlite".to_string()),
+            seed,
+        ),
         "serve" => bridge::serve(
             arg(&args, "--port", 7878),
             &arg(&args, "--db", "football-legacy-dev.sqlite".to_string()),
