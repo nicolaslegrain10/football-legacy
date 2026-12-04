@@ -1,6 +1,15 @@
 # Guide de modding
 
-Les données sont des fichiers JSON dans `game-data/`, validés au chargement. En V0.1, ils sont **intégrés à la compilation** : pour tester une modification, il faut recompiler (`cargo run -p fl-simulation-cli -- validate-data`). Le chargement de packs externes est prévu (US-030).
+Les données sont des fichiers JSON dans `game-data/`, validés au chargement. Le jeu livré les **intègre à la compilation**. Un dossier de données se valide sans recompiler :
+
+```sh
+cargo run -p fl-simulation-cli -- validate-data --data-dir chemin/vers/mon-pack
+```
+
+Le dossier contient un `manifest.json` qui liste les fichiers à charger, par type et dans l'ordre (voir `game-data/manifest.json`). La première compétition est celle de départ. Pour ajouter une compétition ou un fichier de clubs, ajoutez le fichier et inscrivez-le dans le manifeste : aucun changement de code. Les erreurs citent le fichier concerné. Le chargement de packs par le jeu lui-même reste prévu (US-030).
+
+## Pays (`countries/countries.json`)
+`code` (3 lettres majuscules, nation définie dans `international/nations.json`) et `name_key` (clé de traduction). Ces pays sont les nationalités proposées à la création de carrière, dans l'ordre du fichier. Chaque code pays de club, de compétition et de réserve de noms doit y figurer.
 
 ## Clubs (`clubs/*.json`)
 `key`, `name`, `short_name`, `city`, couleurs hexadécimales, `reputation`, `facilities`, `squad_level` (0-100) et `coach` (`philosophy` : possession, counter_attack, pressing, direct, organised, youth_development, results_first ; `formation` : f442, f433, f4231 ; `quality` ; `youth_trust`).
