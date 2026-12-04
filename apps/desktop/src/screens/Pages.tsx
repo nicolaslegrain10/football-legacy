@@ -428,9 +428,16 @@ export function LeaguePage({ view }: { view: GameView }) {
             )}
           </section>
           {view.other_leagues.map((l) => (
-            <details className="panel" key={l.name_key} data-testid={`division-${l.tier}`}>
+            <details
+              className="panel"
+              key={l.name_key}
+              data-testid={l.country === view.league.country ? `division-${l.tier}` : `abroad-${l.country}`}
+            >
               <summary>
                 <h3 style={{ display: 'inline' }}>{t(l.name_key)}</h3>
+                {l.country !== view.league.country && (
+                  <span className="dim"> · {t(`country.${l.country}`)}</span>
+                )}
               </summary>
               <LeagueTable view={view} rows={l.table} promoted={l.promoted} relegated={l.relegated} />
             </details>

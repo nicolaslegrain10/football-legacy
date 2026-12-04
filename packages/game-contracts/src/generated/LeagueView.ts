@@ -6,4 +6,8 @@ export type LeagueView = { name_key: string,
 /**
  * 1 = top of the senior pyramid, 0 = youth league.
  */
-tier: number, promoted: number, relegated: number, table: Array<TableRow>, fixtures: Array<Fixture>, };
+tier: number, 
+/**
+ * Country code of the league (lot 11).
+ */
+country: string, promoted: number, relegated: number, table: Array<TableRow>, fixtures: Array<Fixture>, };

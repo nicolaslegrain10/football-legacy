@@ -21,8 +21,23 @@ pub fn tier_defs() -> Vec<&'static CompetitionDef> {
         .iter()
         .filter(|c| c.tier > 0)
         .collect();
-    v.sort_by_key(|c| c.tier);
+    v.sort_by(|a, b| a.country.cmp(&b.country).then(a.tier.cmp(&b.tier)));
     v
+}
+
+/// Country the character plays in (his club's competition), which decides
+/// how much detail the other matches get.
+pub fn home_country(s: &GameState) -> String {
+    if let Some(d) = division_of(s, s.club) {
+        return d.country.clone();
+    }
+    let name = &s.club_ref().name;
+    GameData::embedded()
+        .clubs
+        .iter()
+        .find(|c| &c.name == name)
+        .map(|c| c.country.clone())
+        .unwrap_or_else(|| crate::data::HOME_COUNTRY.to_string())
 }
 
 pub fn def(id: &str) -> Option<&'static CompetitionDef> {
@@ -83,7 +98,7 @@ fn data_members(s: &mut GameState, d: &CompetitionDef) -> Vec<ClubId> {
 /// senior division for the next season (empty if the pyramid has not been
 /// played yet). Journals the character's club's fate.
 pub fn promotions(s: &mut GameState) -> BTreeMap<String, Vec<ClubId>> {
-    let mut tables: BTreeMap<u8, (String, Vec<ClubId>)> = BTreeMap::new();
+    let mut tables: BTreeMap<(String, u8), (String, Vec<ClubId>)> = BTreeMap::new();
     for c in senior_competitions(s) {
         let d = def(&c.id).expect("senior");
         let finished = !c.fixtures.is_empty() && c.fixtures.iter().all(|f| f.result.is_some());
@@ -95,7 +110,7 @@ pub fn promotions(s: &mut GameState) -> BTreeMap<String, Vec<ClubId>> {
         } else {
             c.clubs.clone()
         };
-        tables.insert(d.tier, (c.id.clone(), order));
+        tables.insert((d.country.clone(), d.tier), (c.id.clone(), order));
     }
     let mut next: BTreeMap<String, Vec<ClubId>> = tables
         .values()
@@ -104,11 +119,16 @@ pub fn promotions(s: &mut GameState) -> BTreeMap<String, Vec<ClubId>> {
     let my_club = s.club;
     let mut moved: Option<&'static str> = None;
     for d in tier_defs() {
-        let Some(below) = tier_defs().into_iter().find(|x| x.tier == d.tier + 1) else {
+        let Some(below) = tier_defs()
+            .into_iter()
+            .find(|x| x.country == d.country && x.tier == d.tier + 1)
+        else {
             continue;
         };
-        let (Some((_, upper)), Some((_, lower))) = (tables.get(&d.tier), tables.get(&below.tier))
-        else {
+        let (Some((_, upper)), Some((_, lower))) = (
+            tables.get(&(d.country.clone(), d.tier)),
+            tables.get(&(below.country.clone(), below.tier)),
+        ) else {
             continue;
         };
         let finished = |id: &str| {

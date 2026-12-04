@@ -149,8 +149,22 @@ fn gen_personality(rng: &mut Rng) -> Personality {
     }
 }
 
-fn gen_name(rng: &mut Rng, pools: &[NamesFile]) -> (String, String, String) {
-    let pool = rng.pick(pools).expect("validated: at least one pool");
+fn gen_name(
+    rng: &mut Rng,
+    pools: &[NamesFile],
+    country: &str,
+    id: PlayerId,
+) -> (String, String, String) {
+    // Mostly local players, some from abroad. The origin is drawn from a
+    // stream of its own so that adding name pools leaves every other draw of
+    // the world generation unchanged.
+    let mut origin = Rng::stream(id as u64, "nationality", &[]);
+    let local: Vec<&NamesFile> = pools.iter().filter(|p| p.nationality == country).collect();
+    let pool = if !local.is_empty() && origin.chance(0.85) {
+        local[0]
+    } else {
+        origin.pick(pools).expect("validated: at least one pool")
+    };
     (
         rng.pick(&pool.first_names).cloned().unwrap_or_default(),
         rng.pick(&pool.last_names).cloned().unwrap_or_default(),
@@ -168,8 +182,9 @@ pub fn gen_player(
     age: u8,
     club: Option<ClubId>,
     shirt: u8,
+    country: &str,
 ) -> Player {
-    let (first, last, nat) = gen_name(rng, &data.names);
+    let (first, last, nat) = gen_name(rng, &data.names, country, id);
     let secondary = match pos {
         Position::St => Some(Position::W),
         Position::W => Some(Position::Am),
@@ -258,6 +273,7 @@ pub fn new_career(input: &NewCareerInput) -> Result<GameState, String> {
                     13,
                     Some(club_id),
                     shirt,
+                    &def.country,
                 );
                 squad.push(p.id);
                 players.insert(p.id, p);
@@ -305,6 +321,7 @@ pub fn new_career(input: &NewCareerInput) -> Result<GameState, String> {
         13,
         Some(my_club),
         input.shirt_number,
+        crate::data::HOME_COUNTRY,
     );
     me.first_name = input.first_name.trim().to_string();
     me.last_name = input.last_name.trim().to_string();

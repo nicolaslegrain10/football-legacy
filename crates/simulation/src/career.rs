@@ -138,17 +138,27 @@ fn simulate_other_fixtures(s: &mut GameState) {
 /// Simulates every unplayed fixture matching `pick`, in the character's
 /// competition and in the background divisions.
 pub fn simulate_fixtures_where(s: &mut GameState, pick: impl Fn(&Fixture) -> bool) {
-    let mut todo: Vec<(Fixture, u8)> = Vec::new();
+    let home_country = crate::pyramid::home_country(s);
+    let mut todo: Vec<(Fixture, u8, bool)> = Vec::new();
     for c in std::iter::once(&s.competition).chain(s.leagues.iter()) {
+        // Matches abroad use the statistical level.
+        let detailed = crate::pyramid::def(&c.id)
+            .map(|d| d.country == home_country)
+            .unwrap_or(true);
         for f in &c.fixtures {
             if f.result.is_none() && pick(f) {
-                todo.push((f.clone(), c.half_length_minutes));
+                todo.push((f.clone(), c.half_length_minutes, detailed));
             }
         }
     }
-    for (f, half) in todo {
+    for (f, half, detailed) in todo {
         let home = s.club_by_id(f.home).clone();
         let away = s.club_by_id(f.away).clone();
+        if !detailed {
+            let r = crate::quick_match::simulate(s.seed, &f, &home, &away, &s.players, half);
+            apply_report(s, &r, false);
+            continue;
+        }
         let mut m = MatchSession::new(
             s.seed,
             &f,
@@ -533,6 +543,7 @@ pub fn start_next_season(s: &mut GameState) -> Result<(), String> {
                 .add(fl_domain::Attr::Speed, rng.range_f32(0.0, 1.5));
         }
     }
+    crate::lifecycle::new_season(s);
     let first_id = crate::pyramid::next_fixture_id(s);
     let memberships = crate::pyramid::promotions(s);
     crate::employment::new_season(s);
@@ -824,6 +835,7 @@ pub fn ensure_competition_clubs(
                         player_age,
                         Some(id),
                         shirt,
+                        &cdef.country,
                     );
                     s.players.insert(pid, p);
                     squad.push(pid);

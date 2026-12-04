@@ -86,13 +86,23 @@ fn club_id_by_key(s: &GameState, key: &str) -> Option<ClubId> {
 /// Where a player without a professional club lands: the strongest club of the
 /// lowest senior division.
 fn amateur_landing(s: &GameState) -> Option<ClubId> {
-    let lowest = pyramid::tier_defs().into_iter().last()?;
+    let country = pyramid::home_country(s);
+    let lowest = pyramid::tier_defs()
+        .into_iter()
+        .filter(|d| d.country == country)
+        .max_by_key(|d| d.tier)?;
     s.clubs
         .iter()
         .filter(|c| pyramid::division_of(s, c.id).map(|d| d.id == lowest.id) == Some(true))
         .filter_map(|c| club_def(&c.name).map(|d| (c.id, d.squad_level)))
         .max_by(|a, b| a.1.total_cmp(&b.1).then(b.0.cmp(&a.0)))
         .map(|x| x.0)
+}
+
+fn club_country(s: &GameState, club: ClubId) -> String {
+    club_competition(s, club)
+        .map(|c| c.country.clone())
+        .unwrap_or_else(|| crate::data::HOME_COUNTRY.to_string())
 }
 
 /// Senior clubs pay more than academies.
@@ -306,10 +316,14 @@ fn outside_candidates(
     let network_bonus = agent_def(s)
         .map(|a| a.network as f32 / 100.0 * 3.0)
         .unwrap_or(0.0);
+    // Only a well-connected agent reaches clubs abroad.
+    let abroad_reachable = agent_def(s).map(|a| a.network >= 60).unwrap_or(false);
+    let home = pyramid::home_country(s);
     let mut v: Vec<Candidate> = s
         .clubs
         .iter()
         .filter(|c| c.id != s.club && makes_offers(s, c.id))
+        .filter(|c| abroad_reachable || club_country(s, c.id) == home)
         .filter_map(|c| {
             let def = club_def(&c.name)?;
             let margin = evaluation(s, def) - club_threshold(def) + leniency;
@@ -474,7 +488,11 @@ fn loan_offer(s: &mut GameState, c: &PlayerContract) {
         .clubs
         .iter()
         .filter_map(|x| {
-            let tier = pyramid::division_of(s, x.id)?.tier;
+            let d = pyramid::division_of(s, x.id)?;
+            if d.country != div.country {
+                return None;
+            }
+            let tier = d.tier;
             let d = club_def(&x.name)?;
             (tier > div.tier).then(|| (x.id, tier, evaluation(s, d) - club_threshold(d)))
         })

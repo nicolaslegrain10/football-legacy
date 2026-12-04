@@ -70,6 +70,8 @@ fn at_eighteen_an_unsigned_player_joins_the_senior_pyramid() {
     assert_eq!(
         ids,
         vec![
+            ("liga_costa_atlantica".into(), 6),
+            ("ligue_deux_rives".into(), 6),
             ("ligue_pro_1".into(), 6),
             ("ligue_pro_2".into(), 6),
             ("national".into(), 6)

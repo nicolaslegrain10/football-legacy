@@ -14,9 +14,9 @@ Document vivant, **mis à jour à la fin de chaque lot**. Il permet de reprendre
 ## État courant
 | Clé | Valeur |
 |---|---|
-| Branche de travail | `feat/pro-leagues` (basée sur `feat/contracts` = PR #4) |
-| Dernier lot terminé | Lot 10 |
-| Lot en cours | Lot 11 (à détailler) |
+| Branche de travail | `feat/world` (basée sur `feat/pro-leagues` = PR #5) |
+| Dernier lot terminé | Lot 11 |
+| Lot en cours | Lot 12 (à détailler) |
 | Dernière mise à jour | 2026-12-04 |
 
 ## Définition de terminé (chaque lot)
@@ -134,10 +134,17 @@ Hypothèse prise (à revoir au lot 10) : un joueur libéré reste une saison « 
 
 À surveiller (lot 15) : 3,5 buts par match en Ligue Pro 1, dans la cible mais en haut ; un rythme propre aux seniors serait plus réaliste.
 
+### Lot 11 — Monde multi-pays, simulation à 3 niveaux, renouvellement des joueurs (V0.4) · ✅
+- [x] Pays : clubs et compétitions portent un code pays ; deux championnats étrangers fictifs (Liga Costa Atlântica au Portugal, Ligue des Deux Rives en Belgique), 12 clubs ; noms portugais et belges ; joueurs majoritairement locaux (tirage sur un flux séparé, ce qui laisse le monde de départ inchangé)
+- [x] Simulation à 3 niveaux : détaillé (le match du personnage), standard (les autres matchs de son pays, même moteur), statistique (les pays étrangers : score et buteurs tirés de la force des compositions, statistiques issues de ces buts simulés). Le niveau suit le pays du personnage s'il part à l'étranger
+- [x] Montées, descentes, prêts et transferts restent dans un pays ; seuls les agents au réseau étendu (60 et plus) ouvrent les clubs étrangers
+- [x] Renouvellement : déclin physique des joueurs de 31 ans et plus, retraites entre 33 et 37 ans, jeunes du centre (17-18 ans) pour compléter les effectifs ; les retraités inconnus du personnage quittent la sauvegarde (taille stable), les autres restent et un coéquipier proche qui se retire apparaît au journal
+- [x] Page Classement : championnats étrangers listés avec leur pays
+- [x] 6 tests Rust (cohérence du niveau statistique, effet de la force, championnats étrangers joués, départ à l'étranger, agents et étranger, retraites et effectifs), scénario E2E étendu ; section « renouvellement du monde » dans le `balance-report`
+
 ### Lots suivants (V0.3 et plus), à détailler au fur et à mesure
 | Lot | Contenu | Version |
 |---|---|---|
-| 11 | Monde multi-pays, simulation à 3 niveaux, génération/retraite des joueurs | V0.4 |
 | 12 | Sélections jeunes puis A, compétitions continentales et Coupe du monde fictives | V0.5 |
 | 13 | Rivalités persistantes, médias, sponsors, vie personnelle | V0.6 |
 | 14 | Vieillissement, reconversion de poste, retraite, biographie, Hall of Fame | V0.7 |
@@ -163,3 +170,4 @@ Voir [OPEN_POINTS.md](OPEN_POINTS.md). Hypothèses prises par défaut en attenda
 | 2026-12-04 | 8b | Illustrations animées originales sur les écrans d'action et de décision | b88fd78 |
 | 2026-12-04 | 9 | Premier contrat pro, agents, négociation, « Enregistrer sous » natif | 5b9f717 |
 | 2026-12-04 | 10 | Divisions seniors, montées et descentes, prêts, transferts | 652a24f |
+| 2026-12-04 | 11 | Pays étrangers, simulation à 3 niveaux, retraites et jeunes | f14d1df |
