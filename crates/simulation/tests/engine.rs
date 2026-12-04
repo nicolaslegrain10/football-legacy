@@ -293,6 +293,7 @@ fn intervention_flow_choose_qte_resolve() {
             QteKind::Power => QteInput::Power {
                 power: spec.target_power,
             },
+            _ => fl_simulation::defensive_qte::ideal_input(&spec).expect("gesture cue"),
         };
         e.apply(&Command::MatchSubmitQte { input }).unwrap();
         let m = e.view().unwrap().live_match.unwrap();
@@ -318,6 +319,7 @@ fn qte_quality_is_monotonic_and_bounded() {
         target_power: 0.6,
         drift: 0.2,
         untimed: false,
+        defence: None,
     };
     let mut last = 2.0;
     for err in [0, 40, 80, 120, 200, 400, 2000] {
