@@ -90,3 +90,9 @@ Mesuré par `balance-report` (20 attaquants jusqu'à la retraite ; le pilote aut
 | Buts par match en carrière (attaquant) | 0,2 à 0,9 | 0,50 |
 
 Le déclin reste modeste pour un attaquant, dont le niveau dépend surtout de qualités techniques et mentales ; à reprendre au lot 15 si les retours de jeu le demandent.
+
+## Équilibrage global (lot 15)
+- Rapport complet vérifié sur trois graines (42, 7, 99) : tous les indicateurs dans les cibles.
+- Seuil d'admission en centre de formation 53 → 54 : taux d'admission après essai 0,67 à 0,70 selon la graine (il atteignait 0,81 avec la graine 7).
+- L'arrivée en centre est mesurée au début de la 5ᵉ saison (les invitations s'arrêtent à 16 ans) : 8 à 10 % des carrières.
+- Héritage par poste (carrières complètes) : milieu 0,98, défenseur central 0,96, gardien 0,83 fois celui d'un attaquant (cible 0,6 à 1,5), après rééquilibrage des arrêts et des clean sheets.

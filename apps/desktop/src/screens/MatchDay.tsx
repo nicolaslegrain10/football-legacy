@@ -1,9 +1,11 @@
+import { useEffect } from 'react';
 import type { GameView, MatchReport, TeamStats } from '@fl/game-contracts';
 import { useGame } from '../engine/store';
 import { useI18n } from '../i18n';
 import { clubById, Crest, useEventText } from '../ui/components';
 import { Illustration } from '../ui/Illustration';
 import { RetirePanel } from './Legacy';
+import { sound } from '../audio/sound';
 
 export function PreMatch({ view }: { view: GameView }) {
   const { t } = useI18n();
@@ -259,6 +261,10 @@ export function SeasonEnd({
   const { t, num } = useI18n();
   const { send, busy } = useGame();
   const s = view.season_summary;
+  const won = s?.champion === view.club.id;
+  useEffect(() => {
+    if (won) sound.play('fanfare');
+  }, [won]);
   if (!s) return null;
   const champion = clubById(view, s.champion);
   const openOffers = view.contract.offers.filter((o) => o.status === 'open').length;
@@ -394,6 +400,19 @@ export function LeagueTable({
             <tr key={r.club} className={`${r.club === view.club.id ? 'mine' : ''} ${zone(i)}`.trim()}>
               <td className="num" title={zone(i) ? t(`league.${zone(i)}`) : undefined}>
                 {i + 1}
+                {/* Shape as well as colour, for colour-blind players and screen readers. */}
+                {zone(i) === 'zone-up' && (
+                  <span className="zone-mark">
+                    {' '}
+                    ▲<span className="sr-only">{t('league.zone-up')}</span>
+                  </span>
+                )}
+                {zone(i) === 'zone-down' && (
+                  <span className="zone-mark">
+                    {' '}
+                    ▼<span className="sr-only">{t('league.zone-down')}</span>
+                  </span>
+                )}
               </td>
               <td>
                 <Crest club={c} />

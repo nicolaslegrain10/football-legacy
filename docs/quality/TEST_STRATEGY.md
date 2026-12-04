@@ -8,6 +8,7 @@
 | Simulation statistique | `balance-report` | CLI | 15 métriques de match + 6 de carrière vs cibles, 0 incohérence buts/événements |
 | Déterminisme | `replay-check` | CLI | état identique après rejeu du journal de commandes |
 | Unitaires front | Vitest | `packages/qte`, `apps/desktop` | mesures QTE, clavier AZERTY/QWERTY, i18n (parité des clés et des placeholders fr/en), composants |
+| Accessibilité | axe-core via Playwright | `apps/desktop/tests/a11y.spec.ts` | WCAG 2.1 A et AA sur tous les écrans principaux, en contraste normal et élevé avec texte agrandi |
 | E2E web | Playwright | `apps/desktop/tests` | création → événement → entraînement → match avec QTE réels → résumé → sauvegarde → rechargement → journal ; mode accessibilité |
 | Smoke natif | `tools/smoke-native.sh` | Linux (Xvfb) | le binaire Tauri démarre et affiche l'écran titre via IPC |
 

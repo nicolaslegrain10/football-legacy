@@ -3,6 +3,7 @@ import type { BioLine, GameView, HallOfFameEntry, Position } from '@fl/game-cont
 import { useGame } from '../engine/store';
 import { useI18n } from '../i18n';
 import { Illustration } from '../ui/Illustration';
+import { sound } from '../audio/sound';
 
 function Line({ line }: { line: BioLine }) {
   const { t } = useI18n();
@@ -149,6 +150,7 @@ export function RetiredScreen({ view, onExit }: { view: GameView; onExit: () => 
   const { t } = useI18n();
   const entries = useHallOfFame();
   const me = view.protagonist;
+  useEffect(() => sound.play('fanfare'), []);
   const mine = entries?.find(
     (e) =>
       e.name === `${me.first_name} ${me.last_name}` && e.retired_season === view.biography.retired_season,

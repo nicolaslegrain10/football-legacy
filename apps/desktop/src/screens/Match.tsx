@@ -9,6 +9,7 @@ import type {
 } from '@fl/game-contracts';
 import type { KeyMap } from '@fl/qte';
 import { useGame } from '../engine/store';
+import { cuesForMatchUpdate, sound } from '../audio/sound';
 import { useI18n } from '../i18n';
 import { clubById, Crest, useEventText } from '../ui/components';
 import { Illustration, sceneForOutcome, sceneForSituation } from '../ui/Illustration';
@@ -44,7 +45,12 @@ function Scorebar({ view, m }: { view: GameView; m: MatchView }) {
         </span>
       </div>
       <div className="clock">
-        <div className="score num" data-testid="score">
+        <div
+          className="score num"
+          data-testid="score"
+          key={`${m.home_goals}-${m.away_goals}`}
+          aria-live="polite"
+        >
           {m.home_goals} – {m.away_goals}
         </div>
         <div className="minute">
@@ -64,11 +70,12 @@ function Scorebar({ view, m }: { view: GameView; m: MatchView }) {
 }
 
 function Feed({ view, m }: { view: GameView; m: MatchView }) {
+  const { t } = useI18n();
   const text = useEventText();
   const names = view.players as unknown as Record<string, string>;
   const items = [...m.feed].reverse().filter((e) => e.kind !== 'interception' || e.by_protagonist);
   return (
-    <aside className="feed" aria-label="Fil du match">
+    <aside className="feed" aria-label={t('a11y.match_feed')} tabIndex={0}>
       <ul>
         {items.map((e, i) => (
           <li key={i} className={`${e.by_protagonist ? 'mine' : ''}`}>
@@ -291,6 +298,14 @@ export function Match({
 }) {
   const { t } = useI18n();
   const { send, busy } = useGame();
+  // Sound cues follow what the match view shows.
+  const previous = useRef<MatchView | null>(null);
+  const live = view.live_match;
+  useEffect(() => {
+    if (!live) return;
+    for (const c of cuesForMatchUpdate(previous.current, live)) sound.play(c);
+    previous.current = live;
+  }, [live]);
   const m = view.live_match;
   const [acked, setAcked] = useState<number | null>(null);
   if (!m) return null;

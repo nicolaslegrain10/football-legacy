@@ -6,6 +6,7 @@
 | Icône de l'application (`apps/desktop/src-tauri/icons/`) | Générée pour le projet (terrain stylisé) | Projet | Desktop |
 | Écussons des clubs | Générés en CSS à partir des couleurs des données | Projet | Interface |
 | Terrain et QTE | Dessinés par code (CSS, Phaser Graphics) | Projet | Interface |
+| Effets sonores (`apps/desktop/src/audio/sound.ts`) | Générés par Web Audio à l'exécution ; aucun fichier audio | Projet | Match, QTE, événements, titres |
 | Illustrations animées « manga sportif » (`apps/desktop/src/ui/Illustration.tsx`) | Création originale, SVG procédural ; aucun personnage, logo ni motif repris d'une œuvre existante | Projet | Titre, événements, avant-match, actions de match, résultats, bilan |
 | Noms de clubs, joueurs, entraîneurs | Fictifs, combinaisons de prénoms et noms courants | Projet | Données |
 

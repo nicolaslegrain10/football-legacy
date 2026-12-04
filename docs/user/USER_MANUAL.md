@@ -19,10 +19,25 @@ Conseils : l'intensité « intense » fait progresser plus vite et plaît au coa
 - Le résumé donne ta note, tes statistiques et les temps forts.
 
 ## La saison
-Chaque saison compte 6 matchs de championnat. Au bilan : classement, récompenses, avis du coach et intérêt éventuel des recruteurs. La saison suivante, tu as un an de plus.
+Chaque saison est une année de ta vie. Les championnats jeunes comptent 6 matchs, les championnats seniors 10. Au bilan : classement, récompenses, avis du coach, intérêt des recruteurs, offres de contrat et de sponsors.
+
+## Contrat et agent (onglet Contrat)
+Vers 16-17 ans, des agents te proposent leurs services. Dès 17 ans, des clubs font des offres au bilan de saison : tu peux accepter, refuser ou négocier le rôle, la durée, le salaire et une clause de prolongation (2 ou 3 tours). Plus tard viennent les prêts (si tu joues peu) et les transferts (si tu domines).
+
+## Football senior et monde
+À 18 ans, tu passes en seniors : Ligue Pro 1, Ligue Pro 2 ou National amateur, avec une montée et une descente par saison. Des championnats étrangers existent ; seuls les agents bien connectés t'y emmènent.
+
+## Sélection nationale
+Si tu es retenu, tu joues un match international en semaine 7, puis les tournois de ta catégorie en fin de saison (page Joueur).
+
+## Vie, rival et médias (onglet Vie)
+Un rival de ta génération te suit toute ta carrière. La presse réagit à tes matchs, des marques te sponsorisent, et dès 18 ans tu gères tes économies et ton train de vie.
+
+## Fin de carrière
+Dès 30 ans, ton corps décline ; un changement de poste (page Joueur) peut prolonger ta carrière. Tu peux prendre ta retraite à chaque bilan dès 30 ans (obligatoire à 40). Ta biographie (onglet Journal) et ton score d'héritage entrent au Hall of Fame, commun à toutes tes parties (écran titre).
 
 ## Sauvegardes
 Une sauvegarde automatique est faite chaque semaine. Tu peux créer autant de sauvegardes manuelles que tu veux (sauf pendant un match). Écraser ou supprimer une sauvegarde en conserve une copie de secours.
 
 ## Paramètres
-Langue (français / anglais), difficulté, implication en match, assistance aux QTE, QTE sans contrainte de temps, résolution automatique des QTE, réduction des animations.
+Langue (français / anglais), difficulté, implication en match, assistance aux QTE, QTE sans contrainte de temps, résolution automatique des QTE, réduction des animations, taille du texte, contraste élevé, volume et coupure du son. Un lien « Aller au contenu » apparaît au premier appui sur Tab.

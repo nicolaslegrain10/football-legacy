@@ -12,6 +12,7 @@ import type {
 } from '@fl/game-contracts';
 import { useGame } from '../engine/store';
 import { exportSaveAs } from '../engine/client';
+import { sound } from '../audio/sound';
 import { BiographyPanel, PositionChangePanel } from './Legacy';
 import { useI18n, type Lang } from '../i18n';
 import { clubById, Crest, Meter, signed } from '../ui/components';
@@ -745,6 +746,11 @@ export interface UiPrefs {
   lang: Lang;
   reducedMotion: boolean;
   keymap: KeyMap;
+  /** Lot 15: sound, text size and contrast (display preferences only). */
+  volume: number;
+  muted: boolean;
+  textScale: number;
+  highContrast: boolean;
 }
 
 function KeyRemap({ prefs, setPrefs }: { prefs: UiPrefs; setPrefs: (p: UiPrefs) => void }) {
@@ -830,6 +836,57 @@ export function SettingsPage({
             />
             {t('settings.reduced_motion')}
           </label>
+          <label className="field">
+            {t('settings.text_size')}
+            <select
+              value={prefs.textScale}
+              onChange={(e) => setPrefs({ ...prefs, textScale: Number(e.target.value) })}
+              data-testid="text-size"
+            >
+              {[1, 1.15, 1.3].map((v) => (
+                <option key={v} value={v}>
+                  {t(`settings.text_size.${Math.round(v * 100)}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={prefs.highContrast}
+              onChange={(e) => setPrefs({ ...prefs, highContrast: e.target.checked })}
+              data-testid="high-contrast"
+            />
+            {t('settings.high_contrast')}
+          </label>
+          <div className="stack" style={{ gap: 8 }}>
+            <label className="field">
+              {t('settings.volume', { value: Math.round(prefs.volume * 100) })}
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={5}
+                value={Math.round(prefs.volume * 100)}
+                onChange={(e) => setPrefs({ ...prefs, volume: Number(e.target.value) / 100 })}
+                data-testid="volume"
+              />
+            </label>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={prefs.muted}
+                onChange={(e) => setPrefs({ ...prefs, muted: e.target.checked })}
+                data-testid="mute"
+              />
+              {t('settings.mute')}
+            </label>
+            <div>
+              <button className="btn btn-quiet" onClick={() => sound.play('goal_for')}>
+                {t('settings.test_sound')}
+              </button>
+            </div>
+          </div>
           <div>
             <h3>{t('settings.controls')}</h3>
             <p className="dim" style={{ marginBottom: 8 }}>
