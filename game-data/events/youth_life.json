@@ -586,13 +586,18 @@
     },
     {
       "id": "futsal_tournament",
-      "version": 1,
+      "version": 2,
       "category": "training",
       "priority": 20,
       "weight": 1.0,
       "cooldown_weeks": 30,
       "max_occurrences": 1,
       "conditions": [
+        {
+          "type": "age_between",
+          "min": 13,
+          "max": 17
+        },
         {
           "type": "week_between",
           "min": 6,
@@ -655,7 +660,9 @@
           ]
         }
       ],
-      "tags": []
+      "tags": [
+        "youth_only"
+      ]
     },
     {
       "id": "referee_controversy",
@@ -1031,13 +1038,19 @@
     },
     {
       "id": "older_player_advice",
-      "version": 1,
+      "version": 2,
       "category": "training",
       "priority": 10,
       "weight": 0.8,
       "cooldown_weeks": 30,
       "max_occurrences": 1,
-      "conditions": [],
+      "conditions": [
+        {
+          "type": "age_between",
+          "min": 13,
+          "max": 16
+        }
+      ],
       "characters": {},
       "title_key": "events.older_player_advice.title",
       "text_key": "events.older_player_advice.text",
@@ -1077,7 +1090,9 @@
           ]
         }
       ],
-      "tags": []
+      "tags": [
+        "youth_only"
+      ]
     },
     {
       "id": "mentor_session",

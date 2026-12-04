@@ -22,7 +22,7 @@
       "id": "atelier_crampon",
       "name": "L'Atelier du Crampon",
       "sector": "local_shop",
-      "min_attention": 30,
+      "min_attention": 35,
       "base_yearly": 1500,
       "clause": "image"
     },

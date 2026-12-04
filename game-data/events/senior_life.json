@@ -1,0 +1,194 @@
+{
+  "version": 1,
+  "events": [
+    {
+      "id": "transfer_rumour",
+      "version": 1,
+      "category": "media",
+      "priority": 10,
+      "weight": 1,
+      "cooldown_weeks": 26,
+      "conditions": [
+        { "type": "age_between", "min": 19, "max": 31 },
+        { "type": "stat", "stat": "media_attention", "op": "ge", "value": 35 }
+      ],
+      "characters": {},
+      "title_key": "events.transfer_rumour.title",
+      "text_key": "events.transfer_rumour.text",
+      "choices": [
+        {
+          "id": "deny",
+          "text_key": "events.transfer_rumour.choices.deny",
+          "outcome_key": "events.transfer_rumour.outcomes.deny",
+          "effects": [{ "type": "stat", "stat": "coach_confidence", "delta": 3 }]
+        },
+        {
+          "id": "smile",
+          "text_key": "events.transfer_rumour.choices.smile",
+          "outcome_key": "events.transfer_rumour.outcomes.smile",
+          "effects": [
+            { "type": "stat", "stat": "reputation_local", "delta": 2 },
+            { "type": "stat", "stat": "cohesion", "delta": -2 }
+          ]
+        },
+        {
+          "id": "ask_agent",
+          "text_key": "events.transfer_rumour.choices.ask_agent",
+          "outcome_key": "events.transfer_rumour.outcomes.ask_agent",
+          "conditions": [{ "type": "flag", "flag": "has_agent" }],
+          "effects": [{ "type": "stat", "stat": "motivation", "delta": 3 }]
+        }
+      ],
+      "tags": ["senior", "media"]
+    },
+    {
+      "id": "mentor_youngster",
+      "version": 1,
+      "category": "team",
+      "priority": 10,
+      "weight": 1,
+      "cooldown_weeks": 30,
+      "max_occurrences": 3,
+      "conditions": [{ "type": "age_between", "min": 27, "max": 39 }],
+      "characters": { "mate": "teammate" },
+      "title_key": "events.mentor_youngster.title",
+      "text_key": "events.mentor_youngster.text",
+      "choices": [
+        {
+          "id": "take_under_wing",
+          "text_key": "events.mentor_youngster.choices.take_under_wing",
+          "outcome_key": "events.mentor_youngster.outcomes.take_under_wing",
+          "effects": [
+            { "type": "relationship", "character": "mate", "affinity": 15, "trust": 10, "memory": "memory.mentored" },
+            { "type": "attr", "attr": "leadership", "delta": 0.5 },
+            { "type": "stat", "stat": "fatigue", "delta": 3 }
+          ]
+        },
+        {
+          "id": "one_advice",
+          "text_key": "events.mentor_youngster.choices.one_advice",
+          "outcome_key": "events.mentor_youngster.outcomes.one_advice",
+          "effects": [{ "type": "relationship", "character": "mate", "affinity": 5 }]
+        },
+        {
+          "id": "focus",
+          "text_key": "events.mentor_youngster.choices.focus",
+          "outcome_key": "events.mentor_youngster.outcomes.focus",
+          "effects": [{ "type": "stat", "stat": "motivation", "delta": 2 }]
+        }
+      ],
+      "tags": ["senior", "team"]
+    },
+    {
+      "id": "supporters_chant",
+      "version": 1,
+      "category": "fans",
+      "priority": 15,
+      "weight": 1,
+      "cooldown_weeks": 30,
+      "max_occurrences": 2,
+      "conditions": [
+        { "type": "age_between", "min": 19, "max": 40 },
+        { "type": "stat", "stat": "reputation_local", "op": "ge", "value": 40 },
+        { "type": "last_match", "metric": "goals", "op": "ge", "value": 1 },
+        { "type": "last_match_within", "weeks": 1 }
+      ],
+      "characters": {},
+      "title_key": "events.supporters_chant.title",
+      "text_key": "events.supporters_chant.text",
+      "choices": [
+        {
+          "id": "applaud",
+          "text_key": "events.supporters_chant.choices.applaud",
+          "outcome_key": "events.supporters_chant.outcomes.applaud",
+          "effects": [
+            { "type": "stat", "stat": "morale", "delta": 5 },
+            { "type": "stat", "stat": "reputation_local", "delta": 2 }
+          ]
+        },
+        {
+          "id": "stay_focused",
+          "text_key": "events.supporters_chant.choices.stay_focused",
+          "outcome_key": "events.supporters_chant.outcomes.stay_focused",
+          "effects": [{ "type": "stat", "stat": "motivation", "delta": 3 }]
+        }
+      ],
+      "tags": ["senior", "fans"]
+    },
+    {
+      "id": "veteran_leadership",
+      "version": 1,
+      "category": "team",
+      "priority": 15,
+      "weight": 1,
+      "cooldown_weeks": 26,
+      "conditions": [{ "type": "age_between", "min": 30, "max": 39 }],
+      "characters": {},
+      "title_key": "events.veteran_leadership.title",
+      "text_key": "events.veteran_leadership.text",
+      "choices": [
+        {
+          "id": "speak",
+          "text_key": "events.veteran_leadership.choices.speak",
+          "outcome_key": "events.veteran_leadership.outcomes.speak",
+          "effects": [
+            { "type": "attr", "attr": "leadership", "delta": 0.6 },
+            { "type": "stat", "stat": "cohesion", "delta": 5 }
+          ]
+        },
+        {
+          "id": "by_example",
+          "text_key": "events.veteran_leadership.choices.by_example",
+          "outcome_key": "events.veteran_leadership.outcomes.by_example",
+          "effects": [{ "type": "stat", "stat": "motivation", "delta": 4 }]
+        }
+      ],
+      "tags": ["senior", "team"]
+    },
+    {
+      "id": "charity_match",
+      "version": 1,
+      "category": "personal",
+      "priority": 10,
+      "weight": 1,
+      "cooldown_weeks": 40,
+      "max_occurrences": 2,
+      "conditions": [
+        { "type": "age_between", "min": 21, "max": 40 },
+        { "type": "stat", "stat": "media_attention", "op": "ge", "value": 25 }
+      ],
+      "characters": {},
+      "title_key": "events.charity_match.title",
+      "text_key": "events.charity_match.text",
+      "choices": [
+        {
+          "id": "accept",
+          "text_key": "events.charity_match.choices.accept",
+          "outcome_key": "events.charity_match.outcomes.accept",
+          "effects": [
+            { "type": "stat", "stat": "family", "delta": 5 },
+            { "type": "stat", "stat": "reputation_local", "delta": 3 },
+            { "type": "stat", "stat": "fatigue", "delta": 4 }
+          ]
+        },
+        {
+          "id": "donate",
+          "text_key": "events.charity_match.choices.donate",
+          "outcome_key": "events.charity_match.outcomes.donate",
+          "conditions": [{ "type": "stat", "stat": "savings", "op": "ge", "value": 2 }],
+          "effects": [
+            { "type": "stat", "stat": "savings", "delta": -2 },
+            { "type": "stat", "stat": "family", "delta": 3 }
+          ]
+        },
+        {
+          "id": "decline",
+          "text_key": "events.charity_match.choices.decline",
+          "outcome_key": "events.charity_match.outcomes.decline",
+          "effects": [{ "type": "stat", "stat": "fatigue", "delta": -3 }]
+        }
+      ],
+      "tags": ["senior", "personal"]
+    }
+  ]
+}
