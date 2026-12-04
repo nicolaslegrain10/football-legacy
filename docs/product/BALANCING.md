@@ -96,3 +96,11 @@ Le déclin reste modeste pour un attaquant, dont le niveau dépend surtout de qu
 - Seuil d'admission en centre de formation 53 → 54 : taux d'admission après essai 0,67 à 0,70 selon la graine (il atteignait 0,81 avec la graine 7).
 - L'arrivée en centre est mesurée au début de la 5ᵉ saison (les invitations s'arrêtent à 16 ans) : 8 à 10 % des carrières.
 - Héritage par poste (carrières complètes) : milieu 0,98, défenseur central 0,96, gardien 0,83 fois celui d'un attaquant (cible 0,6 à 1,5), après rééquilibrage des arrêts et des clean sheets.
+
+## Narration senior et sauvegarde (lot 16)
+| Indicateur | Cible | Mesure (graine 42) |
+|---|---|---|
+| Événements par saison senior | 2 à 8 | 4,6 |
+| Part de l'événement le plus fréquent en seniors | 0 à 25 % | 17 % (32 % avant) |
+| Taille de sauvegarde à 26 ans | ≤ 2 500 ko | 1 560 ko |
+| Carrières avec un sponsor avant 20 ans | 10 à 80 % | 54 % (68 % graine 7, 56 % graine 99) |

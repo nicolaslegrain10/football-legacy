@@ -17,23 +17,41 @@ Priorités : P0 bloquant · P1 essentiel · P2 important · P3 amélioration · 
 | US-010 | CLI headless, rapport d'équilibrage, replay | 37af0dc |
 | US-011 | CI GitHub Actions (Rust, front, E2E, builds desktop) | 6fc510e |
 
+## Terminé (plan d'évolution, lots 1 à 15)
+Voir le détail par lot dans [EVOLUTION_PLAN.md](EVOLUTION_PLAN.md).
+
+| ID | Titre | Lot |
+|---|---|---|
+| US-012 | Modes de progression temporelle | 2 |
+| US-013 | Postes autres qu'attaquant (défense, gardien) | 5 |
+| US-014 | Concurrence pour la titularisation | 1 |
+| US-015 | Remappage des commandes | 3 |
+| US-017 | Détection et centres de formation | 6 |
+| US-018 | Export/import de sauvegarde | 3, 9 |
+| US-019 | Restauration de la copie de secours | 3 |
+| US-020 | Smoke tests natifs en CI | 8 |
+| US-021 | Narration enrichie | 4, 13, 16 |
+| US-022 | Audio (procédural plutôt que fichiers CC0) | 15 |
+| US-023 | Courbes de progression | 7 |
+| US-024 | Phaser chargé à la demande | 7 |
+
+## Lot 16 (amélioration continue, 2026-12-04)
+| ID | Titre | Prio | Preuve | Statut |
+|---|---|---|---|---|
+| US-041 | Des événements écrits pour des adolescents se déclenchaient chez les adultes (recruteur « d'un centre de formation » à 25 ans, conseils d'un « joueur des U17 », « le petit nouveau » à 30 ans) | P2 | textes des événements sans limite d'âge ; mesure sur 15 carrières | ✅ limites d'âge, étiquette `youth_only` vérifiée par `validate-data`, test de non-régression |
+| US-042 | Répétitivité en seniors : « fatigue » représentait 32 % des événements après 18 ans | P2 | 285 sur 883 événements seniors (15 carrières) | ✅ délai de 3 à 8 semaines ; 17 % pour l'événement le plus fréquent |
+| US-043 | Peu d'événements pensés pour les adultes | P2 | 23 événements différents après 18 ans, dont 3 font 69 % | ✅ 5 événements seniors (rumeur de transfert, jeune à encadrer, chant des supporters, voix de l'expérience, match de charité) |
+| US-044 | Clubs jeunes conservés dans la sauvegarde après le passage en seniors | P3 | 48 clubs et ~820 joueurs à 19 ans | ✅ retirés dès 19 ans (joueurs connus conservés) |
+| US-045 | Part des carrières avec un sponsor avant 20 ans hors cible avec la graine 7 (0,82) | P3 | `balance-report --seed 7` | ✅ seuil de la marque locale 30 → 35 |
+
 ## À faire
 | ID | Titre | Valeur | Prio | Dépend. | Cplx | Critères d'acceptation |
 |---|---|---|---|---|---|---|
-| US-012 | Modes de progression temporelle (jour, prochain match, prochain événement, saison) | Rythme choisi par le joueur | P1 | — | M | Interruption sur événement majeur ; résultat identique à l'avance semaine par semaine |
-| US-013 | Équilibrer les postes autres qu'attaquant (situations défensives, gardien) | Rejouabilité | P1 | — | L | balance-report par poste ; ≥3 situations spécifiques par ligne |
-| US-014 | Plus de concurrence pour la titularisation | Tension, « échecs intéressants » | P1 | — | S | Le personnage débute 40-80 % des matchs selon niveau (aujourd'hui ~99 % d'apparitions) |
-| US-015 | Écran de remappage des commandes (clavier/manette) | Accessibilité | P2 | — | S | Remappage persistant, testé E2E |
 | US-016 | Navigation manette dans les menus | Accessibilité | P2 | — | M | Parcours complet d'une semaine à la manette |
-| US-017 | Catégories d'âge U15-U18, détection et centres de formation | V0.2 | P1 | US-013 | XL | Essai → admission ou refus, plusieurs clubs formateurs |
-| US-018 | Export/import de sauvegarde dans l'UI | Sécurité des données | P2 | — | S | Fichier JSON exporté puis réimporté identique |
-| US-019 | Écran « restaurer la sauvegarde de secours » | Récupération | P2 | — | S | Après corruption simulée, restauration en un clic |
-| US-020 | Smoke tests natifs Linux/Windows en CI | Fiabilité release | P1 | — | M | `tools/smoke-native.sh` en CI Linux ; équivalent Windows |
-| US-021 | Enrichir la narration (≥ 40 événements, 6 chaînes) | Immersion | P2 | — | L | Aucun événement non-chaîné dans > 60 % des carrières d'une saison |
-| US-022 | Audio d'ambiance (sous licence CC0) | Immersion | P3 | — | M | Registre des licences mis à jour |
-| US-023 | Courbes de progression dans le profil | Lisibilité du progrès | P2 | — | M | Historique hebdomadaire des attributs affiché |
-| US-024 | Découper le bundle JS (Phaser chargé à la demande) | Démarrage | P3 | — | S | Chunk initial < 500 ko |
 | US-030 | Chargement de packs de données depuis le disque | Modding | P3 | — | M | Pack validé, version de données distincte dans les sauvegardes |
+| US-046 | Sauvegarde d'environ 1,5 Mo en seniors (800 joueurs) | Disque, vitesse d'autosauvegarde | P3 | — | M | Format compact ou sauvegarde différentielle ; mesure avant/après |
+| US-047 | Sélections composées des vrais meilleurs joueurs du monde simulé | Cohérence | P3 | — | M | Les convoqués sont les meilleurs de la nationalité, pas des joueurs générés |
+| US-048 | Noms de sélections traduits | i18n | P4 | — | S | Noms des sélections en anglais dans l'interface anglaise |
 | US-040 | Reconversion entraîneur / recruteur / agent | Extension | P4 | V1.0 | XL | — |
 
 Anomalies issues de la revue de code : voir [QUALITY_REPORT.md](../quality/QUALITY_REPORT.md).

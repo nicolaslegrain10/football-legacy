@@ -240,3 +240,39 @@ pub fn rebuild(s: &mut GameState, memberships: BTreeMap<String, Vec<ClubId>>, fi
     s.competition = current;
     s.leagues = leagues;
 }
+
+/// Once the character plays senior football (19 and over), the youth clubs he
+/// left are no longer simulated: they leave the world, with their players
+/// unless the character knows them (relationships, rival). Keeps saves small.
+/// Returns the number of clubs removed.
+pub fn prune_youth(s: &mut GameState) -> usize {
+    let data = GameData::embedded();
+    if s.protagonist().age < 19 || def(&s.competition.id).map(|d| d.tier) == Some(0) {
+        return 0;
+    }
+    let youth_names: Vec<&str> = data
+        .competitions
+        .iter()
+        .filter(|c| c.tier == 0)
+        .flat_map(|c| c.clubs.iter())
+        .filter_map(|k| data.clubs.iter().find(|c| &c.key == k))
+        .map(|c| c.name.as_str())
+        .collect();
+    let me = s.career.player;
+    let (gone, kept): (Vec<_>, Vec<_>) = std::mem::take(&mut s.clubs)
+        .into_iter()
+        .partition(|c| youth_names.contains(&c.name.as_str()) && !c.squad.contains(&me));
+    s.clubs = kept;
+    for club in &gone {
+        for pid in &club.squad {
+            if s.career.relationships.contains_key(pid) {
+                if let Some(p) = s.players.get_mut(pid) {
+                    p.club = None;
+                }
+            } else {
+                s.players.remove(pid);
+            }
+        }
+    }
+    gone.len()
+}
