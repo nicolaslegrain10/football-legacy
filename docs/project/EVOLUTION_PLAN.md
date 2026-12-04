@@ -14,9 +14,9 @@ Document vivant, **mis à jour à la fin de chaque lot**. Il permet de reprendre
 ## État courant
 | Clé | Valeur |
 |---|---|
-| Branche de travail | `feat/evolutions` (PR #2, basée sur `chore/v0.1-validation` = PR #1) |
-| Dernier lot terminé | Lot 8 |
-| Lot en cours | Lot 9 (à démarrer) |
+| Branche de travail | `feat/illustrations` (basée sur `feat/evolutions` = PR #2) |
+| Dernier lot terminé | Lot 8b |
+| Lot en cours | Lot 9 (à démarrer, en attente de validation) |
 | Dernière mise à jour | 2026-12-04 |
 
 ## Définition de terminé (chaque lot)
@@ -100,6 +100,14 @@ Limite connue : dans l'application Tauri, le téléchargement passe par le navig
 - [x] Actions GitHub `checkout` et `setup-node` passées en v5 (Node 24)
 - [ ] Reporté : dialogue « Enregistrer sous » natif dans Tauri pour l'export (plugin `dialog`) → lot 9
 
+### Lot 8b — Illustrations animées « manga sportif » (demande du 2026-12-04) · ✅
+Des scènes animées originales dans l'esprit des mangas de football (lignes de vitesse, encrage, trame, éclats), sur les écrans où le joueur agit ou décide. Aucun personnage, logo ni motif emprunté à une œuvre existante.
+- [x] Composant `Illustration` en SVG procédural (aucun fichier image) : lignes de concentration, trame, cadre encré, silhouettes articulées aux couleurs du club (membres plus épais en haut, cheveux en pointes)
+- [x] 11 scènes : frappe, dribble, tête, penalty, pressing, tacle, plongeon, relance, célébration, regard, face-à-face
+- [x] Intégration : écran titre, bandeau des événements narratifs, avant-match (face-à-face aux couleurs de l'adversaire), situation de match (scène selon la situation, à côté du mini-terrain), résultat d'action (but, arrêt, ballon récupéré…), bilan de saison
+- [x] Animations CSS désactivées par « Réduire les animations » ou la préférence système ; jamais bloquantes
+- [x] 13 tests Vitest (rendu accessible de chaque scène, identifiants SVG uniques, correspondance situation → scène) ; captures relues ; galerie de développement `/?gallery` ; registre des licences et direction artistique mis à jour
+
 ### Lot 9 — Premier contrat et agent (V0.3, début) · ⏳
 - [ ] Domaine `Contract` (club, durée, salaire fictif, statut : espoir / rotation / titulaire, temps de jeu promis, clause de prolongation), stocké dans la carrière (champ rétrocompatible)
 - [ ] Agents fictifs (`game-data/agents/*.json`) : réseau, réputation, qualité de négociation, stratégie (prestige, temps de jeu, argent)
@@ -135,4 +143,5 @@ Voir [OPEN_POINTS.md](OPEN_POINTS.md). Hypothèses prises par défaut en attenda
 | 2026-12-04 | 5 | Défenseurs et gardiens jouables, stats et objectifs par poste | 4de77c6 |
 | 2026-12-04 | 6 | Détection, essai, centres de formation et championnat U16 | 79048d5 |
 | 2026-12-04 | 7 | Courbes de progression, Phaser à la demande, formats localisés | 824664e |
-| 2026-12-04 | 8 | Smoke natif et couverture (92,9 %) en CI, actions en Node 24 ; CI de la PR #2 entièrement verte | (ce commit) |
+| 2026-12-04 | 8 | Smoke natif et couverture (92,9 %) en CI, actions en Node 24 ; CI de la PR #2 entièrement verte | b88fd78 |
+| 2026-12-04 | 8b | Illustrations animées originales sur les écrans d'action et de décision | b88fd78 |

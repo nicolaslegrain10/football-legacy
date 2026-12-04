@@ -27,3 +27,12 @@ Le **dos de maillot** en haut de la navigation : nom de famille floqué et grand
 - Le mouvement est réservé aux QTE et aux retours sur une action du joueur, et peut être réduit.
 - Pas de photos, pas de logos réels : écussons générés (deux couleurs), terrain dessiné en CSS ou par Phaser.
 - 1920×1080 en référence, utilisable dès 1280×720.
+
+## Illustrations animées (lot 8b)
+Des scènes originales dans l'esprit des mangas de football, dessinées en SVG par du code :
+- lignes de concentration qui scintillent, trame de points, cadre de case encré ;
+- silhouettes encrées aux couleurs du club (adversaire aux couleurs du club adverse), avec images rémanentes pour la vitesse, traînées et éclats d'impact ;
+- 11 scènes : frappe, dribble, tête, penalty, pressing, tacle, plongeon, relance, célébration, regard, face-à-face.
+
+Usage : écran titre, événements (bandeau « regard »), avant-match (face-à-face), situations de match (selon la situation), résultat d'action (but, arrêt, ballon récupéré…), bilan de saison.
+Aucun personnage, logo ni motif emprunté à une œuvre existante. Les animations sont décoratives et non bloquantes, et elles s'arrêtent si les animations sont réduites. Galerie de développement : `pnpm dev`, puis ouvrir `/?gallery`.

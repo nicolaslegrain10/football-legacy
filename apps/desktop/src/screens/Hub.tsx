@@ -9,6 +9,7 @@ import type {
 import { useGame } from '../engine/store';
 import { useI18n } from '../i18n';
 import { ChoiceGroup, clubById, Crest, Meter, Modal, signed } from '../ui/components';
+import { Illustration } from '../ui/Illustration';
 
 const FOCUS: TrainingFocus[] = ['finishing', 'technique', 'playmaking', 'physical', 'mental', 'recovery'];
 const INTENSITY: Intensity[] = ['light', 'normal', 'intense'];
@@ -21,6 +22,7 @@ export function EventDialog({ view }: { view: GameView }) {
   if (!ev) return null;
   return (
     <Modal labelledBy="event-title">
+      <Illustration scene="eye" shirt={view.club.primary_color} label={t('ill.eye')} maxWidth={660} banner />
       <h2 id="event-title">{t(ev.title_key, ev.params)}</h2>
       <p className="story">{t(ev.text_key, ev.params)}</p>
       <div className="choices" data-testid="event-choices">

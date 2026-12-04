@@ -11,6 +11,7 @@ import type { KeyMap } from '@fl/qte';
 import { useGame } from '../engine/store';
 import { useI18n } from '../i18n';
 import { clubById, Crest, useEventText } from '../ui/components';
+import { Illustration, sceneForOutcome, sceneForSituation } from '../ui/Illustration';
 
 const SPOT: Record<SituationKind, [number, number]> = {
   edge_of_box: [76, 52],
@@ -98,8 +99,19 @@ function ResultBanner({
   const ref = useRef<HTMLButtonElement>(null);
   useEffect(() => ref.current?.focus(), []);
   const scorer = r.assisted != null ? view.players[r.assisted] : undefined;
+  const scene = sceneForOutcome(r.assisted != null ? 'goal' : r.outcome);
   return (
     <div className={`result-banner ${r.outcome === 'goal' ? 'goal' : ''}`} data-testid="intervention-result">
+      {scene && (
+        <div style={{ marginBottom: 14 }}>
+          <Illustration
+            scene={scene}
+            shirt={view.club.primary_color}
+            label={t(`ill.${scene}`)}
+            maxWidth={420}
+          />
+        </div>
+      )}
       <div className="big">{t(`outcome.${r.outcome}`)}</div>
       {scorer && <p style={{ marginTop: 6 }}>{t('outcome_detail.assisted', { player: scorer })}</p>}
       <p style={{ marginTop: 6, opacity: 0.9 }}>
@@ -185,6 +197,9 @@ function Situation({ inter, view }: { inter: Intervention; view: GameView }) {
   const { t, pct } = useI18n();
   const { send, busy } = useGame();
   const teammate = inter.teammate != null ? view.players[inter.teammate] : '';
+  const m = view.live_match;
+  const oppId = m ? (m.protagonist_side === 'home' ? m.fixture.away : m.fixture.home) : undefined;
+  const opponentColor = oppId != null ? view.clubs.find((c) => c.id === oppId)?.primary_color : undefined;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const n = Number(e.key);
@@ -201,21 +216,30 @@ function Situation({ inter, view }: { inter: Intervention; view: GameView }) {
         {t('match.minute', { minute: inter.minute })}
       </span>
       <p className="situation">{t(`situation.${inter.situation}`)}</p>
-      <div className="pitch" aria-hidden style={{ maxWidth: 420 }}>
-        <span className={`box ${x < 50 ? 'left' : ''}`} />
-        <span
-          style={{
-            position: 'absolute',
-            left: `${x}%`,
-            top: `${y}%`,
-            width: 16,
-            height: 16,
-            borderRadius: '50%',
-            background: 'var(--club)',
-            border: '2px solid var(--chalk)',
-            transform: 'translate(-50%,-50%)',
-          }}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-start' }}>
+        <Illustration
+          scene={sceneForSituation(inter.situation)}
+          shirt={view.club.primary_color}
+          rival={opponentColor}
+          label={t(`ill.${sceneForSituation(inter.situation)}`)}
+          maxWidth={460}
         />
+        <div className="pitch" aria-hidden style={{ width: 260, flex: '0 0 260px' }}>
+          <span className={`box ${x < 50 ? 'left' : ''}`} />
+          <span
+            style={{
+              position: 'absolute',
+              left: `${x}%`,
+              top: `${y}%`,
+              width: 16,
+              height: 16,
+              borderRadius: '50%',
+              background: 'var(--club)',
+              border: '2px solid var(--chalk)',
+              transform: 'translate(-50%,-50%)',
+            }}
+          />
+        </div>
       </div>
       <div>
         <div className="dim" style={{ fontSize: 'var(--fs-s)', marginTop: 8 }}>
