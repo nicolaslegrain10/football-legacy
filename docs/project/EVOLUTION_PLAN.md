@@ -170,4 +170,4 @@ Voir [OPEN_POINTS.md](OPEN_POINTS.md). Hypothèses prises par défaut en attenda
 | 2026-12-04 | 8b | Illustrations animées originales sur les écrans d'action et de décision | b88fd78 |
 | 2026-12-04 | 9 | Premier contrat pro, agents, négociation, « Enregistrer sous » natif | 5b9f717 |
 | 2026-12-04 | 10 | Divisions seniors, montées et descentes, prêts, transferts | 652a24f |
-| 2026-12-04 | 11 | Pays étrangers, simulation à 3 niveaux, retraites et jeunes | (ce commit) |
+| 2026-12-04 | 11 | Pays étrangers, simulation à 3 niveaux, retraites et jeunes | f14d1df |
