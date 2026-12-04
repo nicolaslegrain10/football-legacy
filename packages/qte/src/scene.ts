@@ -16,6 +16,7 @@ import {
   SequenceTracker,
   timingError,
 } from './logic';
+import { GestureTracker, guardTouchSurface } from './touch';
 
 export interface QteMountOptions {
   spec: QteSpec;
@@ -53,6 +54,9 @@ class QteScene extends Phaser.Scene {
   private keymap: KeyMap;
   private onKeyDown = (e: KeyboardEvent) => this.handleKey(e, true);
   private onKeyUp = (e: KeyboardEvent) => this.handleKey(e, false);
+  private gestures = new GestureTracker();
+  /** True while the app is in the background: the QTE clock is frozen. */
+  private suspended = false;
 
   constructor(private readonly opts: QteMountOptions) {
     super('qte');
@@ -65,12 +69,31 @@ class QteScene extends Phaser.Scene {
     this.g = this.add.graphics();
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('keyup', this.onKeyUp);
+    // Mouse and touch share one path: tap/hold = action, quick swipe = arrow.
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
+      if (!this.gestures.down(p.id, { x: p.x, y: p.y, t: this.elapsed })) return;
       this.pointerTo(p);
       this.control('action', true);
     });
-    this.input.on('pointerup', () => this.control('action', false));
+    const release = (p: Phaser.Input.Pointer) => {
+      const g = this.gestures.up(p.id, { x: p.x, y: p.y, t: this.elapsed });
+      if (!g) return;
+      if (g.kind === 'swipe') {
+        this.control(g.dir, true);
+        this.control(g.dir, false);
+      }
+      this.control('action', false);
+    };
+    this.input.on('pointerup', release);
+    // A finger lifted outside the canvas must still end the gesture.
+    this.input.on('pointerupoutside', release);
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.pointerTo(p));
+    // App sent to the background (Android home, call, notification shade):
+    // the loop sleeps; drop held inputs so nothing resolves on its own.
+    if (document.hidden) this.suspended = true; // mounted while in the background
+    this.game.events.on(Phaser.Core.Events.HIDDEN, this.suspend, this);
+    this.game.events.on(Phaser.Core.Events.VISIBLE, this.resume, this);
+    this.game.events.on(Phaser.Core.Events.BLUR, this.interrupt, this);
     const pad = (this.input as unknown as { gamepad?: Phaser.Input.Gamepad.GamepadPlugin }).gamepad;
     const padMap: Record<number, Control> = { 0: 'action', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
     pad?.on('down', (_p: unknown, b: { index: number }) => {
@@ -88,6 +111,30 @@ class QteScene extends Phaser.Scene {
   private cleanup(): void {
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('keyup', this.onKeyUp);
+    this.game?.events.off(Phaser.Core.Events.HIDDEN, this.suspend, this);
+    this.game?.events.off(Phaser.Core.Events.VISIBLE, this.resume, this);
+    this.game?.events.off(Phaser.Core.Events.BLUR, this.interrupt, this);
+  }
+
+  /**
+   * Background: Phaser only relies on the browser throttling animation
+   * frames, which a WebView does not guarantee; freeze the QTE clock here so
+   * no timeout can expire while the player is away.
+   */
+  private suspend(): void {
+    this.interrupt();
+    this.suspended = true;
+  }
+
+  private resume(): void {
+    this.suspended = false;
+  }
+
+  /** Cancels an in-progress press without submitting anything. */
+  private interrupt(): void {
+    this.gestures.cancel();
+    this.held = {};
+    this.powerStart = null;
   }
 
   private pointerTo(p: Phaser.Input.Pointer): void {
@@ -113,7 +160,7 @@ class QteScene extends Phaser.Scene {
   }
 
   private control(c: Control, down: boolean): void {
-    if (this.finished) return;
+    if (this.finished || this.suspended) return;
     this.held[c] = down;
     const spec = this.opts.spec;
     switch (spec.kind) {
@@ -157,6 +204,7 @@ class QteScene extends Phaser.Scene {
   }
 
   override update(_time: number, delta: number): void {
+    if (this.suspended) return;
     if (!this.finished) this.elapsed += delta;
     const spec = this.opts.spec;
     const timed = !spec.untimed;
@@ -300,6 +348,7 @@ class QteScene extends Phaser.Scene {
 
 /** Mounts a QTE into `parent`; returns a disposer. */
 export function mountQte(parent: HTMLElement, opts: QteMountOptions): () => void {
+  const unguard = guardTouchSurface(parent);
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent,
@@ -307,10 +356,13 @@ export function mountQte(parent: HTMLElement, opts: QteMountOptions): () => void
     height: H,
     backgroundColor: '#1d3a2f',
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-    input: { gamepad: true },
+    input: { gamepad: true, activePointers: 2 },
     audio: { noAudio: true },
     banner: false,
     scene: new QteScene(opts),
   });
-  return () => game.destroy(true);
+  return () => {
+    unguard();
+    game.destroy(true);
+  };
 }
