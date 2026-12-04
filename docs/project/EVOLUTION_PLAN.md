@@ -1,0 +1,105 @@
+# Plan d'évolution — Football Legacy
+
+Document vivant, **mis à jour à la fin de chaque lot**. Il permet de reprendre le travail à tout moment, par un humain ou par une nouvelle session Claude.
+
+## Comment reprendre
+1. Lire la section **État courant** ci-dessous.
+2. `git fetch && git checkout <branche indiquée>`.
+3. Reprendre le premier lot dont le statut n'est pas ✅, à la première case non cochée.
+4. À la fin d'un lot :
+   - tous les contrôles de la **Définition de terminé** passent ;
+   - le statut, les cases et le journal de ce document sont à jour ;
+   - un commit conventionnel est créé et poussé.
+
+## État courant
+| Clé | Valeur |
+|---|---|
+| Branche de travail | `feat/evolutions` (basée sur `chore/v0.1-validation`, PR #1) |
+| Dernier lot terminé | — |
+| Lot en cours | Lot 1 |
+| Dernière mise à jour | 2026-12-04 |
+
+## Définition de terminé (chaque lot)
+- `cargo fmt --all -- --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`
+- `pnpm format:check`, `pnpm -r typecheck`, `pnpm -r lint`, `pnpm -r test`
+- `pnpm e2e` quand l'UI est touchée
+- `balance-report` = ALL WITHIN TARGETS, et `replay-check` OK quand le moteur est touché
+- `tools/gen-contracts.sh` sans diff
+- Textes fr/en ajoutés ; docs produit mises à jour
+- Bug corrigé ⇒ test de non-régression
+
+## Lots
+
+Légende : ✅ terminé · 🔧 en cours · ⏳ à faire · 🧊 gelé (décision nécessaire)
+
+### Lot 1 — Concurrence et temps de jeu (US-014) · 🔧
+Rendre la place de titulaire méritée et incertaine.
+- [ ] Le coach évalue chaque joueur sur une forme récente (moyenne glissante des notes) en plus de l'entraînement
+- [ ] Hiérarchie au poste : le personnage a des concurrents crédibles (rival de poste plus fort en début de carrière)
+- [ ] La confiance du coach pèse davantage selon sa philosophie (formation des jeunes ↔ résultats immédiats)
+- [ ] Message clair du coach sur la place dans la hiérarchie (hub + composition)
+- [ ] Cible balance-report : le personnage débute 35-80 % des matchs (nouvelle métrique), joue 60-100 %
+- [ ] Tests : un joueur en grande forme finit titulaire ; un joueur en méforme peut être écarté
+
+### Lot 2 — Modes de progression du temps (US-012) · ⏳
+- [ ] Commande `advance_until { target: next_match | next_event | season_end }`
+- [ ] Arrêt automatique sur un événement narratif, une blessure ou le jour de match (sauf si la cible est la fin de saison : matchs simulés avec les attributs)
+- [ ] Le plan d'entraînement courant est reconduit
+- [ ] Boutons dans le hub ; E2E « simuler jusqu'à la fin de saison »
+- [ ] Test : avancer d'un coup ou semaine par semaine donne le même état
+
+### Lot 3 — Petites corrections et confort · ⏳
+- [ ] Récompenses : valeur numérique formatée par l'UI (7,58 et non 7.58)
+- [ ] Erreurs de création renvoyées par le moteur traduites (`invalid_text_length`, etc.)
+- [ ] Écran de sauvegardes : export JSON, import, restauration de la copie de secours (US-018, US-019)
+- [ ] Remappage des touches persistant (US-015)
+
+### Lot 4 — Profondeur narrative (US-021) · ⏳
+- [ ] +15 événements adaptés aux 13-15 ans (école, famille, amis, coach, adversaires, presse, recruteurs)
+- [ ] 2 nouvelles chaînes sur plusieurs semaines, dont une liée aux performances
+- [ ] Événements réagissant aux matchs : défaite lourde, but décisif, carton
+- [ ] Métrique : aucun événement ordinaire dans plus de 60 % des premières saisons
+
+### Lot 5 — Postes défensifs et gardien (US-013) · ⏳
+- [ ] Situations défensives : interception, tacle, duel aérien, contre d'une frappe, couverture
+- [ ] Situations de gardien : arrêt réflexe, un contre un, sortie aérienne, arrêt de penalty, relance
+- [ ] Attribution des stats défensives depuis ces interventions
+- [ ] Objectifs du coach adaptés au poste (clean sheets, duels…)
+- [ ] balance-report par poste (attaquant, milieu, défenseur, gardien)
+
+### Lot 6 — Carrière junior : détection et centre de formation (US-017, V0.2) · ⏳
+- [ ] Catégories d'âge U14 → U15 → U16 (nom de compétition selon l'âge)
+- [ ] Essai en centre de formation (journée d'essai jouée : mini-match + évaluation)
+- [ ] Admission ou refus ; nouveau club (centre) avec sa propre ligue U16-U17
+- [ ] Possibilité de ne pas être détecté et de rester au club amateur
+- [ ] Sauvegardes : migration du format d'état (state_format 2)
+
+### Lot 7 — Lisibilité de la progression (US-023) et performance front (US-024) · ⏳
+- [ ] Historique hebdomadaire des attributs clés et graphiques dans le profil
+- [ ] Phaser chargé à la demande (chunk initial < 500 ko)
+
+### Lot 8 — Qualité continue · ⏳
+- [ ] Smoke test natif dans la CI Linux (US-020)
+- [ ] Couverture Rust mesurée (`cargo llvm-cov`) avec un seuil sur les modules métier
+- [ ] Montée de version des actions GitHub (avertissement Node 20)
+
+### Lots suivants (V0.3 et plus), à détailler au fur et à mesure
+| Lot | Contenu | Version |
+|---|---|---|
+| 9 | Premier contrat pro, agents, négociation | V0.3 |
+| 10 | Championnats pros à divisions, promotions/relégations, prêts, transferts | V0.3 |
+| 11 | Monde multi-pays, simulation à 3 niveaux, génération/retraite des joueurs | V0.4 |
+| 12 | Sélections jeunes puis A, compétitions continentales et Coupe du monde fictives | V0.5 |
+| 13 | Rivalités persistantes, médias, sponsors, vie personnelle | V0.6 |
+| 14 | Vieillissement, reconversion de poste, retraite, biographie, Hall of Fame | V0.7 |
+| 15 | Équilibrage massif, son, animations, accessibilité complète | V0.8 |
+
+## Décisions en attente (bloquantes pour certains lots)
+Voir [OPEN_POINTS.md](OPEN_POINTS.md). Hypothèses prises par défaut en attendant :
+- A1 (club de départ) : inchangé. Le personnage commence au club le plus modeste.
+- A3 (postes) : le lot 5 traite tous les postes, défense et gardien compris.
+
+## Journal
+| Date | Lot | Résumé | Commit |
+|---|---|---|---|
+| 2026-12-04 | — | Création du plan | (ce commit) |
