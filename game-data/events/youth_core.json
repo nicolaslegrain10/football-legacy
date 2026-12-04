@@ -599,11 +599,11 @@
     },
     {
       "id": "fatigue_warning",
-      "version": 1,
+      "version": 2,
       "category": "recovery",
       "priority": 40,
       "weight": 1.0,
-      "cooldown_weeks": 3,
+      "cooldown_weeks": 8,
       "conditions": [
         {
           "type": "stat",
@@ -732,13 +732,18 @@
     },
     {
       "id": "scout_in_stands",
-      "version": 1,
+      "version": 2,
       "category": "detection",
       "priority": 35,
       "weight": 1.0,
       "cooldown_weeks": 6,
       "max_occurrences": 2,
       "conditions": [
+        {
+          "type": "age_between",
+          "min": 13,
+          "max": 17
+        },
         {
           "type": "last_match",
           "metric": "rating",
@@ -815,7 +820,9 @@
           ]
         }
       ],
-      "tags": []
+      "tags": [
+        "youth_only"
+      ]
     },
     {
       "id": "captain_for_a_day",

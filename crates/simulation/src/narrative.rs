@@ -272,6 +272,19 @@ pub fn validate_events(events: &[EventDef]) -> Vec<String> {
                 }
             }
         }
+        // Events written for teenagers must not reach adult careers.
+        if e.tags.iter().any(|t| t == "youth_only") {
+            let max = e.conditions.iter().find_map(|c| match c {
+                Condition::AgeBetween { max, .. } => Some(*max),
+                _ => None,
+            });
+            if max.map(|m| m > 21).unwrap_or(true) {
+                p.push(format!(
+                    "event '{}': youth_only needs an age limit of 21 or less",
+                    e.id
+                ));
+            }
+        }
         if e.weight <= 0.0 && !e.follow_up_only {
             p.push(format!("event '{}': weight must be > 0", e.id));
         }

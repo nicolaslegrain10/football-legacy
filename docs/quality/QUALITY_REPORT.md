@@ -1,3 +1,19 @@
+# Rapport qualité
+
+## Lot 16 — audit d'amélioration continue (2026-12-04)
+Mesures relancées : fmt, clippy, 215 tests Rust, Vitest (33), 10 scénarios E2E (dont 2 d'accessibilité), validate-data, replay-check, `balance-report` sur les graines 42, 7 et 99, benchmark (7,9 ms par saison jeune), diagnostic d'une carrière de 13 à 36 ans (80-130 ms par saison senior, sauvegarde de 1,5 à 1,8 Mo). `cargo audit` n'est pas installé localement : il tourne en CI.
+
+| Problème | Sévérité | Avant | Après |
+|---|---|---|---|
+| Événements d'adolescents déclenchés chez les adultes (US-041) | P2 | 4 événements sans limite d'âge | limites d'âge + règle de validation + test |
+| Événement « fatigue » répétitif en seniors (US-042) | P2 | 32 % des événements seniors | événement le plus fréquent : 17 % |
+| Peu de contenu adulte (US-043) | P2 | 23 événements distincts | 25 dans le rapport, 5 événements seniors ajoutés |
+| Clubs jeunes conservés (US-044) | P3 | 48 clubs à 19 ans | clubs jeunes retirés ; sauvegarde à 26 ans : 1,56 Mo |
+| Sponsors hors cible avec la graine 7 (US-045) | P3 | 0,82 | 0,54 à 0,68 selon la graine |
+
+Reportés : US-046 (taille de sauvegarde), US-047 (sélections issues du monde simulé), US-048 (noms des sélections traduits).
+La revue indépendante par agent n'a pas été relancée (elle avait été interrompue à la demande de l'utilisateur) ; auto-revue des changements faite.
+
 # Rapport qualité — V0.1 (2026-12-04)
 
 ## Tests exécutés (résultats réels)

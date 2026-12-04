@@ -215,13 +215,18 @@
     },
     {
       "id": "rival_banter",
-      "version": 1,
+      "version": 2,
       "category": "rivalry",
       "priority": 10,
       "weight": 1.0,
       "cooldown_weeks": 20,
       "max_occurrences": 1,
       "conditions": [
+        {
+          "type": "age_between",
+          "min": 13,
+          "max": 21
+        },
         {
           "type": "week_between",
           "min": 2,
@@ -295,7 +300,9 @@
           ]
         }
       ],
-      "tags": []
+      "tags": [
+        "youth_only"
+      ]
     },
     {
       "id": "rival_rematch",
