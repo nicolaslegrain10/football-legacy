@@ -327,6 +327,26 @@ pub fn new_career(input: &NewCareerInput) -> Result<GameState, String> {
             p.shirt_number = 99 - (p.id % 50) as u8;
         }
     }
+    // An established competitor at the same position: the place has to be earned.
+    let rival = clubs[0]
+        .squad
+        .iter()
+        .copied()
+        .filter(|id| players[id].position == input.position)
+        .max_by(|a, b| {
+            players[a]
+                .overall()
+                .total_cmp(&players[b].overall())
+                .then(b.cmp(a))
+        });
+    if let Some(rid) = rival {
+        let r = players.get_mut(&rid).expect("rival exists");
+        for (attr, _) in input.position.key_attributes() {
+            r.attributes.add(*attr, 1.5);
+        }
+        r.state.coach_confidence = 62.0;
+        r.state.form = 58.0;
+    }
     clubs[0].squad.push(my_id);
     players.insert(my_id, me);
 

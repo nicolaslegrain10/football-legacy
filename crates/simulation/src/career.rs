@@ -7,7 +7,7 @@ use crate::rng::Rng;
 use crate::state::GameState;
 use crate::training;
 use fl_domain::career::{JournalEntry, SeasonRecord, Settings};
-use fl_domain::contracts::{Award, Objective, Phase, SeasonSummary};
+use fl_domain::contracts::{Award, Objective, Phase, SeasonSummary, SquadStatus};
 use fl_domain::matchday::{MatchReport, Side};
 use fl_domain::player::{Position, SeasonStats};
 use fl_domain::world::{Fixture, FixtureResult};
@@ -209,6 +209,9 @@ pub fn apply_report(s: &mut GameState, r: &MatchReport, involves_me: bool) {
         p.state.fatigue = (p.state.fatigue + l.minutes as f32 / 3.2).min(100.0);
         if l.player != me {
             training::match_experience(p, l.minutes, total, l.rating, None);
+            // Coaches revise their judgement of everyone, not only of the character.
+            p.state.coach_confidence =
+                (p.state.coach_confidence + (l.rating - 6.4) * 4.0).clamp(0.0, 100.0);
         }
     }
     if !involves_me {
@@ -550,4 +553,54 @@ pub fn objectives(s: &GameState) -> Vec<Objective> {
             o.progress >= o.target && (o.key != "objective.avg_rating" || p.season.appearances > 0);
     }
     v
+}
+
+/// The coach's pecking order at the character's position (deterministic: no noise).
+pub fn squad_status(s: &GameState) -> Option<SquadStatus> {
+    let club = s.club_ref();
+    let me = s.protagonist();
+    let pos = me.position;
+    let slots = club
+        .coach
+        .formation
+        .slots()
+        .iter()
+        .filter(|p| **p == pos)
+        .count() as u8;
+    if slots == 0 {
+        return None;
+    }
+    let mut ranked: Vec<(fl_domain::PlayerId, f32)> = club
+        .squad
+        .iter()
+        .filter_map(|id| s.players.get(id))
+        .filter(|p| p.is_available() && (p.position == pos || p.secondary_position == Some(pos)))
+        .map(|p| (p.id, crate::match_engine::selection_score(p, pos, club)))
+        .collect();
+    ranked.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+    let idx = ranked.iter().position(|(id, _)| *id == me.id)?;
+    let rank = idx as u8 + 1;
+    let main_rival = if idx == 0 {
+        ranked.get(1)
+    } else {
+        ranked.get(idx - 1)
+    }
+    .map(|x| x.0);
+    let gap_to_next = ranked.get(1).map(|x| ranked[0].1 - x.1).unwrap_or(99.0);
+    let key = if rank == 1 && gap_to_next > 4.0 {
+        "status.key_player"
+    } else if rank <= slots {
+        "status.starter"
+    } else if rank == slots + 1 {
+        "status.rotation"
+    } else {
+        "status.backup"
+    };
+    Some(SquadStatus {
+        rank,
+        slots,
+        competitors: ranked.len() as u8 - 1,
+        main_rival,
+        key: key.into(),
+    })
 }

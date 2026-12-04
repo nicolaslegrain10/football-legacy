@@ -123,6 +123,24 @@ export function Hub({ view }: { view: GameView }) {
           </section>
         </div>
         <div className="stack">
+          {view.squad_status && (
+            <section className="panel" aria-labelledby="status" data-testid="squad-status">
+              <h3 id="status">{t('status.title')}</h3>
+              <p style={{ fontSize: 'var(--fs-l)' }}>{t(view.squad_status.key)}</p>
+              <p className="dim" style={{ marginTop: 8, fontSize: 'var(--fs-s)' }}>
+                {t('status.rank', {
+                  rank: view.squad_status.rank,
+                  total: view.squad_status.competitors + 1,
+                  slots: view.squad_status.slots,
+                })}
+              </p>
+              {view.squad_status.main_rival != null && (
+                <p className="dim" style={{ fontSize: 'var(--fs-s)' }}>
+                  {t('status.rival', { name: view.players[view.squad_status.main_rival] })}
+                </p>
+              )}
+            </section>
+          )}
           <section className="panel" aria-labelledby="state">
             <h3 id="state">{t('hub.state')}</h3>
             <div className="meters">

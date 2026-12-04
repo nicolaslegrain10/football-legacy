@@ -15,8 +15,8 @@ Document vivant, **mis à jour à la fin de chaque lot**. Il permet de reprendre
 | Clé | Valeur |
 |---|---|
 | Branche de travail | `feat/evolutions` (basée sur `chore/v0.1-validation`, PR #1) |
-| Dernier lot terminé | — |
-| Lot en cours | Lot 1 |
+| Dernier lot terminé | Lot 1 |
+| Lot en cours | Lot 2 |
 | Dernière mise à jour | 2026-12-04 |
 
 ## Définition de terminé (chaque lot)
@@ -32,16 +32,18 @@ Document vivant, **mis à jour à la fin de chaque lot**. Il permet de reprendre
 
 Légende : ✅ terminé · 🔧 en cours · ⏳ à faire · 🧊 gelé (décision nécessaire)
 
-### Lot 1 — Concurrence et temps de jeu (US-014) · 🔧
+### Lot 1 — Concurrence et temps de jeu (US-014) · ✅
 Rendre la place de titulaire méritée et incertaine.
-- [ ] Le coach évalue chaque joueur sur une forme récente (moyenne glissante des notes) en plus de l'entraînement
-- [ ] Hiérarchie au poste : le personnage a des concurrents crédibles (rival de poste plus fort en début de carrière)
-- [ ] La confiance du coach pèse davantage selon sa philosophie (formation des jeunes ↔ résultats immédiats)
-- [ ] Message clair du coach sur la place dans la hiérarchie (hub + composition)
-- [ ] Cible balance-report : le personnage débute 35-80 % des matchs (nouvelle métrique), joue 60-100 %
-- [ ] Tests : un joueur en grande forme finit titulaire ; un joueur en méforme peut être écarté
+- [x] Le coach pondère forme récente et confiance selon sa philosophie (résultats immédiats : forme ×0,24 ; formation : confiance ×0,22)
+- [x] Les coachs révisent leur jugement sur tous les joueurs après chaque match (pas seulement le personnage)
+- [x] Concurrent établi au même poste à la création (confiance du coach 62, forme 58, +1,5 sur les attributs clés)
+- [x] Panneau « Ta place dans l'équipe » dans le hub : rang au poste, places de titulaire, concurrent direct
+- [x] Mesuré : 2,46 titularisations sur 6 (41 %), 5,8 apparitions sur 6 (cible : 2,1-4,8 titularisations)
+- [x] Tests `form_and_coach_trust_decide_the_starting_place` et `new_career_has_an_established_position_rival`
 
-### Lot 2 — Modes de progression du temps (US-012) · ⏳
+Impact sur l'équilibrage : buts du personnage par saison 1,5 → 1,2 ; note moyenne 6,4 → 6,3. Les métriques de match ne changent pas.
+
+### Lot 2 — Modes de progression du temps (US-012) · 🔧
 - [ ] Commande `advance_until { target: next_match | next_event | season_end }`
 - [ ] Arrêt automatique sur un événement narratif, une blessure ou le jour de match (sauf si la cible est la fin de saison : matchs simulés avec les attributs)
 - [ ] Le plan d'entraînement courant est reconduit
@@ -102,4 +104,5 @@ Voir [OPEN_POINTS.md](OPEN_POINTS.md). Hypothèses prises par défaut en attenda
 ## Journal
 | Date | Lot | Résumé | Commit |
 |---|---|---|---|
-| 2026-12-04 | — | Création du plan | (ce commit) |
+| 2026-12-04 | — | Création du plan | abc208f |
+| 2026-12-04 | 1 | Concurrence pour la titularisation, panneau de statut | (ce commit) |

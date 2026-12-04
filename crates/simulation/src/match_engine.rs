@@ -140,9 +140,15 @@ pub fn selection_score(p: &Player, slot: Position, club: &Club) -> f32 {
     };
     let s = &p.state;
     let trust = club.coach.youth_trust / 100.0;
+    // Each philosophy weighs recent form vs. the coach's own judgement differently.
+    let (form_w, trust_w) = match club.coach.philosophy {
+        Philosophy::ResultsFirst => (0.24, 0.10),
+        Philosophy::YouthDevelopment => (0.12, 0.22),
+        _ => (0.17, 0.15),
+    };
     p.ability_at(slot) * fit
-        + (s.form - 50.0) * 0.12
-        + (s.coach_confidence - 50.0) * (0.08 + 0.08 * trust)
+        + (s.form - 50.0) * form_w
+        + (s.coach_confidence - 50.0) * trust_w * (0.6 + 0.8 * trust)
         - (s.fatigue - 45.0).max(0.0) * 0.12
         + p.attributes.get(Attr::Professionalism) * 0.02
 }

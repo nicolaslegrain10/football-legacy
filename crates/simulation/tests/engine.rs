@@ -359,7 +359,15 @@ fn qte_quality_is_monotonic_and_bounded() {
 fn qte_outcomes_are_nuanced() {
     let data = GameData::embedded();
     let e = manual_engine(3);
-    let s = e.state.unwrap();
+    let mut s = e.state.unwrap();
+    // Make sure the character starts so that every sample is usable.
+    {
+        let me = s.career.player;
+        let p = s.players.get_mut(&me).unwrap();
+        p.state.form = 95.0;
+        p.state.coach_confidence = 95.0;
+    }
+    let s = s;
     let f = s
         .competition
         .fixtures
@@ -422,6 +430,10 @@ fn qte_outcomes_are_nuanced() {
             missed_goals += (r.outcome == OutcomeKind::Goal) as u32;
         }
     }
+    assert!(
+        perfect_total > 200 && missed_total > 200,
+        "not enough samples"
+    );
     let pr = perfect_goals as f32 / perfect_total as f32;
     let mr = missed_goals as f32 / missed_total.max(1) as f32;
     assert!(pr < 0.9, "perfect QTE converts {pr}");
@@ -536,4 +548,59 @@ proptest! {
         let h: Vec<_> = r.lines.iter().filter(|l| l.side == Some(Side::Home)).map(|l| l.player).collect();
         prop_assert!(r.lines.iter().filter(|l| l.side == Some(Side::Away)).all(|l| !h.contains(&l.player)));
     }
+}
+
+#[test]
+fn form_and_coach_trust_decide_the_starting_place() {
+    let e = engine(55);
+    let mut s = e.state.unwrap();
+    let me = s.career.player;
+    let club = s.club_ref().clone();
+    let mut rng = fl_simulation::rng::Rng::new(1);
+    {
+        let p = s.players.get_mut(&me).unwrap();
+        p.state.form = 95.0;
+        p.state.coach_confidence = 95.0;
+        p.state.fatigue = 10.0;
+    }
+    let (xi, _) = fl_simulation::match_engine::select_lineup(&club, &s.players, &mut rng);
+    assert!(
+        xi.iter().any(|(id, _)| *id == me),
+        "in-form player must start"
+    );
+    assert_eq!(fl_simulation::career::squad_status(&s).unwrap().rank, 1);
+    {
+        let p = s.players.get_mut(&me).unwrap();
+        p.state.form = 5.0;
+        p.state.coach_confidence = 5.0;
+        p.state.fatigue = 90.0;
+    }
+    let (xi, _) = fl_simulation::match_engine::select_lineup(&club, &s.players, &mut rng);
+    assert!(
+        !xi.iter().any(|(id, _)| *id == me),
+        "out-of-form, exhausted player is dropped"
+    );
+    let st = fl_simulation::career::squad_status(&s).unwrap();
+    assert!(st.rank > 1);
+    assert!(matches!(
+        st.key.as_str(),
+        "status.rotation" | "status.backup"
+    ));
+    assert!(st.main_rival.is_some());
+}
+
+#[test]
+fn new_career_has_an_established_position_rival() {
+    let e = engine(9);
+    let s = e.state.unwrap();
+    let me = s.protagonist();
+    let rival_conf = s
+        .club_ref()
+        .squad
+        .iter()
+        .map(|id| &s.players[id])
+        .filter(|p| p.id != me.id && p.position == me.position)
+        .map(|p| p.state.coach_confidence)
+        .fold(0.0f32, f32::max);
+    assert!(rival_conf > me.state.coach_confidence);
 }

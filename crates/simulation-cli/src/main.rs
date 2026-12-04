@@ -433,6 +433,7 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
 
     println!("\n## Careers (character on autopilot, 1 season each)");
     let mut apps = Acc::default();
+    let mut starts = Acc::default();
     let mut c_goals = Acc::default();
     let mut c_rating = Acc::default();
     let mut c_inter = Acc::default();
@@ -447,6 +448,7 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
         let s = e.state.as_ref().expect("state");
         let v = e.view().expect("view");
         apps.add(v.protagonist.season.appearances as f64);
+        starts.add(v.protagonist.season.starts as f64);
         c_goals.add(v.protagonist.season.goals as f64);
         if v.protagonist.season.appearances > 0 {
             c_rating.add(v.protagonist.season.avg_rating() as f64);
@@ -468,7 +470,8 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
         }
     }
     let dt = t0.elapsed();
-    ok &= check("character appearances / 6", apps.mean(), 3.0, 6.0);
+    ok &= check("character appearances / 6", apps.mean(), 3.6, 6.0);
+    ok &= check("character starts / 6", starts.mean(), 2.1, 4.8);
     ok &= check("character goals per season", c_goals.mean(), 1.0, 6.0);
     ok &= check("character average rating", c_rating.mean(), 6.1, 7.2);
     ok &= check("interventions in last match", c_inter.mean(), 1.0, 6.0);

@@ -66,6 +66,7 @@ export type { SeasonSummary } from './generated/SeasonSummary';
 export type { Settings } from './generated/Settings';
 export type { Side } from './generated/Side';
 export type { SituationKind } from './generated/SituationKind';
+export type { SquadStatus } from './generated/SquadStatus';
 export type { TableRow } from './generated/TableRow';
 export type { TeamStats } from './generated/TeamStats';
 export type { TrainingFocus } from './generated/TrainingFocus';

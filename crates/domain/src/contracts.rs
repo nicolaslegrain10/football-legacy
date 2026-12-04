@@ -284,6 +284,20 @@ pub struct SeasonSummary {
     pub scout_interest: bool,
 }
 
+/// Where the character stands in the coach's pecking order at his position.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct SquadStatus {
+    /// 1 = first choice.
+    pub rank: u8,
+    /// Starting places at this position in the coach's formation.
+    pub slots: u8,
+    pub competitors: u8,
+    /// Best-ranked competitor ahead of (or just behind) the character.
+    pub main_rival: Option<PlayerId>,
+    pub key: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct GameView {
@@ -308,6 +322,7 @@ pub struct GameView {
     pub last_report: Option<MatchReport>,
     pub journal: Vec<JournalEntry>,
     pub objectives: Vec<Objective>,
+    pub squad_status: Option<SquadStatus>,
     pub season_summary: Option<SeasonSummary>,
     pub settings: Settings,
 }
