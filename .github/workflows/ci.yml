@@ -123,6 +123,10 @@ jobs:
       NDK_VERSION: 27.2.12479018
     steps:
       - uses: actions/checkout@v5
+      - name: Free disk space (two Android Rust targets fill the default runner)
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost /opt/hostedtoolcache/CodeQL
+          df -h /
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 17 }
       - name: Install the pinned Android NDK
