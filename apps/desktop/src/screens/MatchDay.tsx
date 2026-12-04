@@ -3,6 +3,7 @@ import { useGame } from '../engine/store';
 import { useI18n } from '../i18n';
 import { clubById, Crest, useEventText } from '../ui/components';
 import { Illustration } from '../ui/Illustration';
+import { RetirePanel } from './Legacy';
 
 export function PreMatch({ view }: { view: GameView }) {
   const { t } = useI18n();
@@ -268,7 +269,7 @@ export function SeasonEnd({
         <h1>{t('season.title', { season: s.season })}</h1>
         <button
           className="btn btn-primary"
-          disabled={busy}
+          disabled={busy || view.retirement.forced}
           onClick={() => void send({ type: 'start_next_season' })}
           data-testid="next-season"
         >
@@ -283,6 +284,7 @@ export function SeasonEnd({
           </button>
         </section>
       )}
+      <RetirePanel view={view} />
       {openSponsors > 0 && (
         <section className="panel offers-callout" data-testid="sponsors-callout">
           <p style={{ fontSize: 'var(--fs-l)' }}>{t('season_end.sponsors', { count: openSponsors })}</p>

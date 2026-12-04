@@ -54,7 +54,7 @@ pub fn play_season(e: &mut Engine, seed: u64, max_steps: usize) -> usize {
     while steps < max_steps {
         let Some(v) = e.view() else { break };
         let cmd = match v.phase {
-            Phase::Title | Phase::SeasonEnd => break,
+            Phase::Title | Phase::SeasonEnd | Phase::Retired => break,
             Phase::Week => {
                 if let Some(ev) = &v.pending_event {
                     let avail: Vec<_> = ev.choices.iter().filter(|c| c.available).collect();

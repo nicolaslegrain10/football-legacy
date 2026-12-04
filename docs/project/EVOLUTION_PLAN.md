@@ -14,9 +14,9 @@ Document vivant, **mis à jour à la fin de chaque lot**. Il permet de reprendre
 ## État courant
 | Clé | Valeur |
 |---|---|
-| Branche de travail | `feat/life` (basée sur `feat/international` = PR #7) |
-| Dernier lot terminé | Lot 13 |
-| Lot en cours | Lot 14 (à détailler) |
+| Branche de travail | `feat/legacy` (basée sur `feat/life` = PR #8) |
+| Dernier lot terminé | Lot 14 |
+| Lot en cours | Lot 15 (à détailler) |
 | Dernière mise à jour | 2026-12-04 |
 
 ## Définition de terminé (chaque lot)
@@ -162,10 +162,18 @@ Limites connues : les sélections sont composées de joueurs générés et non d
 - [x] Correction : les centres de formation ne font plus d'offre aux joueurs de 18 ans et plus (test de non-régression)
 - [x] 9 tests Rust + 1 de non-régression, scénario E2E étendu ; section « rival, médias, argent » dans le `balance-report`
 
+### Lot 14 — Vieillissement, changement de poste, retraite, biographie, Hall of Fame (V0.7) · ✅
+- [x] Vieillissement du personnage : déclin physique dès 30 ans, puis perte de finesse technique dès 31 ans, atténués par le professionnalisme ; croissance tardive réduite (facteur d'âge 29-31 : 0,08 → 0,04)
+- [x] Changement de poste : poste secondaire, poste au niveau proche (4 points) ou poste voisin (10 points) ; ancien poste devenu secondaire, confiance du coach en baisse, journal
+- [x] Retraite : possible à chaque bilan dès 30 ans, obligatoire à 40 ans ; nouvelle phase `retired` ; événement « Et après ? » de 33 à 39 ans
+- [x] Palmarès enregistré (titres, meilleur buteur ou joueur, montées, tournois) et biographie construite à partir des saisons et des moments marquants simulés (chapitres par club, meilleure saison, chaque moment raconté une fois)
+- [x] Score d'héritage et Hall of Fame commun à toutes les sauvegardes (table SQLite, schéma v2 avec migration), alimenté à la retraite ; consultable depuis l'écran titre et l'écran de fin de carrière
+- [x] Paramètres de traduction imbriqués (`*_key`) pour les noms de compétitions et de postes dans les textes
+- [x] 6 tests Rust de simulation (dont 1 de non-régression), 2 tests de persistance, 1 test d'API, 1 test i18n, 1 scénario E2E et un scénario étendu ; section « carrières complètes » dans le `balance-report`
+
 ### Lots suivants (V0.3 et plus), à détailler au fur et à mesure
 | Lot | Contenu | Version |
 |---|---|---|
-| 14 | Vieillissement, reconversion de poste, retraite, biographie, Hall of Fame | V0.7 |
 | 15 | Équilibrage massif, son, animations, accessibilité complète | V0.8 |
 
 ## Décisions en attente (bloquantes pour certains lots)
@@ -191,3 +199,4 @@ Voir [OPEN_POINTS.md](OPEN_POINTS.md). Hypothèses prises par défaut en attenda
 | 2026-12-04 | 11 | Pays étrangers, simulation à 3 niveaux, retraites et jeunes | f14d1df |
 | 2026-12-04 | 12 | Sélections nationales, fenêtre internationale, tournois | 4c11b7e |
 | 2026-12-04 | 13 | Rival, médias, sponsors, finances et vie personnelle | ee07d4b |
+| 2026-12-04 | 14 | Vieillissement, changement de poste, retraite, biographie, Hall of Fame | add5b1d |

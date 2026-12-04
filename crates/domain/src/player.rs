@@ -18,6 +18,17 @@ pub enum Position {
 }
 
 impl Position {
+    pub const ALL: [Position; 8] = [
+        Position::Gk,
+        Position::Cb,
+        Position::Fb,
+        Position::Dm,
+        Position::Cm,
+        Position::Am,
+        Position::W,
+        Position::St,
+    ];
+
     pub fn is_attacker(self) -> bool {
         matches!(self, Position::St | Position::W | Position::Am)
     }

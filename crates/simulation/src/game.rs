@@ -40,6 +40,7 @@ impl Engine {
                 return Ok(());
             }
             Command::ListSaves
+            | Command::ListHallOfFame
             | Command::Save { .. }
             | Command::Load { .. }
             | Command::DeleteSave { .. } => {
@@ -96,6 +97,8 @@ impl Engine {
                 crate::life::answer_sponsor(s, *offer, *accept)
             }
             Command::SetLifestyle { lifestyle } => crate::life::set_lifestyle(s, *lifestyle),
+            Command::ChangePosition { position } => crate::legacy::change_position(s, *position),
+            Command::Retire => crate::legacy::retire(s),
             Command::StartNextSeason => career::start_next_season(s),
             Command::UpdateSettings { settings } => {
                 s.career.settings = settings.clone();
@@ -307,6 +310,9 @@ pub fn view(s: &GameState) -> GameView {
         contract: crate::employment::view(s),
         international: crate::international::view(s),
         life: crate::life::view(s),
+        biography: crate::legacy::biography(s),
+        position_options: crate::legacy::position_options(s),
+        retirement: crate::legacy::retirement_view(s),
         match_team: s
             .session
             .as_ref()

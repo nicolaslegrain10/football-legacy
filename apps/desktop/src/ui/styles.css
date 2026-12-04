@@ -1018,3 +1018,9 @@ details.panel[open] > summary {
 .headlines .dim {
   font-size: var(--fs-xs);
 }
+
+/* ---------- Biography (lot 14) ---------- */
+.chapter h4 {
+  font: 700 var(--fs-l) / 1.2 var(--font-display);
+  margin: 8px 0 4px;
+}

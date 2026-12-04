@@ -170,6 +170,9 @@ test('fast-forward to the end of the season', async ({ page }) => {
   await page.getByTestId('nav-life').click();
   await expect(page.getByTestId('rival')).toBeVisible();
   await expect(page.getByTestId('head-to-head')).toContainText(/victoire/);
+  // Journal page: the biography is written from the simulated season.
+  await page.getByTestId('nav-journal').click();
+  await expect(page.getByTestId('biography')).toContainText('US Bellerive');
   await page.getByTestId('nav-league').click();
   await expect(page.locator('table.data').first()).toContainText('6');
 });
@@ -316,4 +319,10 @@ test('senior divisions: league page shows the pyramid, the zones and the leagues
   await expect(page.locator('[data-testid^="abroad-"]')).toHaveCount(2);
   await others.first().locator('summary').click();
   await expect(others.first().locator('table')).toBeVisible();
+});
+
+test('the Hall of Fame is reachable from the title screen', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('hall-of-fame-button').click();
+  await expect(page.getByRole('heading', { name: 'Hall of Fame' })).toBeVisible();
 });

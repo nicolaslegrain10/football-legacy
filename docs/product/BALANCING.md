@@ -78,3 +78,15 @@ Mesuré par `balance-report` (attaquant, 8 saisons, pilote automatique qui accep
 | Économies moyennes à 20 ans | 0 à 400 000 € | environ 18 000 € |
 
 Les centres de formation ne recrutent plus d'adultes : offre pro avant 18 ans 57 % (contre 73 %), club pro à 20 ans 46 % (contre 72 %). Les transferts mesurés au lot 10 étaient surtout des passages par un centre ; un vrai transfert vers un club plus réputé n'arrive pas avant 20 ans avec le pilote automatique.
+
+## Carrières complètes (lot 14)
+Mesuré par `balance-report` (20 attaquants jusqu'à la retraite ; le pilote automatique prend sa retraite à 35 ans, ou dès 33 ans sans contrat) :
+
+| Indicateur | Cible | Mesure (2026-12-04) |
+|---|---|---|
+| Âge de la retraite | 33 à 40 ans | 34,9 |
+| Âge d'arrivée au plateau (à 1 point du meilleur niveau) | 23 à 30 ans | 26,2 |
+| Évolution du niveau entre 28 et 33 ans | -12 à -1 | -1,7 |
+| Buts par match en carrière (attaquant) | 0,2 à 0,9 | 0,50 |
+
+Le déclin reste modeste pour un attaquant, dont le niveau dépend surtout de qualités techniques et mentales ; à reprendre au lot 15 si les retours de jeu le demandent.

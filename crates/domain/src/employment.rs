@@ -379,3 +379,85 @@ pub struct LifeView {
     /// Lifestyles the character can choose now.
     pub lifestyle_allowed: Vec<Lifestyle>,
 }
+
+// ---------------------------------------------------------------------------
+// Ageing, retirement, biography, Hall of Fame (lot 14)
+// ---------------------------------------------------------------------------
+
+/// A localised line: a key and its parameters. Parameters whose name ends
+/// with `_key` are themselves localisation keys.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct BioLine {
+    pub key: String,
+    pub params: std::collections::BTreeMap<String, String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Honour {
+    pub season: u16,
+    pub line: BioLine,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct BioChapter {
+    pub title: BioLine,
+    pub lines: Vec<BioLine>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Biography {
+    pub chapters: Vec<BioChapter>,
+    pub honours: Vec<Honour>,
+    pub totals: crate::player::SeasonStats,
+    pub caps: u32,
+    pub international_goals: u32,
+    pub best_season: Option<BioLine>,
+    /// Legacy score used by the Hall of Fame.
+    pub legacy: f32,
+    pub retired_season: Option<u16>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct HallOfFameEntry {
+    pub career_id: String,
+    pub name: String,
+    pub nationality: String,
+    pub position: crate::player::Position,
+    pub retired_season: u16,
+    pub retired_age: u8,
+    pub seasons: u16,
+    pub clubs: Vec<String>,
+    pub appearances: u32,
+    pub goals: u32,
+    pub assists: u32,
+    pub caps: u32,
+    pub honours: u32,
+    pub legacy: f32,
+    /// Set by the save store.
+    pub recorded_at: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct PositionOption {
+    pub position: crate::player::Position,
+    /// Ability at that position, from the current attributes.
+    pub ability: f32,
+    pub allowed: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct RetirementView {
+    /// The character may hang up his boots now (season review, 30 or older).
+    pub can_retire: bool,
+    /// The character must retire before a new season.
+    pub forced: bool,
+    pub min_age: u8,
+    pub max_age: u8,
+}

@@ -4,6 +4,7 @@ import type { Archetype } from "./Archetype";
 import type { FamilyBackground } from "./FamilyBackground";
 import type { Finances } from "./Finances";
 import type { Headline } from "./Headline";
+import type { Honour } from "./Honour";
 import type { JournalEntry } from "./JournalEntry";
 import type { Loan } from "./Loan";
 import type { PlayerContract } from "./PlayerContract";
@@ -73,4 +74,12 @@ tournaments: Array<TournamentRecord>,
 /**
  * Lot 13: rival, press, sponsors and money.
  */
-rivalry: Rivalry | null, headlines: Array<Headline>, sponsors: Array<SponsorDeal>, sponsor_offers: Array<SponsorOffer>, finances: Finances, };
+rivalry: Rivalry | null, headlines: Array<Headline>, sponsors: Array<SponsorDeal>, sponsor_offers: Array<SponsorOffer>, finances: Finances, 
+/**
+ * Titles and awards (lot 14).
+ */
+honours: Array<Honour>, 
+/**
+ * Season the character retired (lot 14).
+ */
+retired_season: number | null, };

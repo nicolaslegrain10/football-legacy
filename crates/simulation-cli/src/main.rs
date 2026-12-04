@@ -875,6 +875,89 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
         ok &= check("savings at 20 (EUR)", savings.mean(), 0.0, 400_000.0);
     }
 
+    println!("\n## Whole careers (striker, autopilot until retirement)");
+    {
+        let n = (careers / 10).max(12);
+        let mut retire_age = Acc::default();
+        let mut peak_age = Acc::default();
+        let mut decline = Acc::default();
+        let mut goals_per_app = Acc::default();
+        let mut legacy = Acc::default();
+        let mut seasons_played = Acc::default();
+        for i in 0..n {
+            let mut e = new_engine(seed.wrapping_mul(43).wrapping_add(i), Position::St);
+            let mut best = (0.0f32, 0u8);
+            let mut by_age: Vec<(u8, f32)> = Vec::new();
+            for season in 0..30u64 {
+                play_season(&mut e, i as u64 * 10 + season, 5000);
+                let v = e.view().expect("view");
+                by_age.push((v.protagonist.age, v.protagonist.overall));
+                if v.protagonist.overall > best.0 {
+                    best = (v.protagonist.overall, v.protagonist.age);
+                }
+                if let Some(o) = v
+                    .contract
+                    .offers
+                    .iter()
+                    .find(|o| o.status == fl_domain::employment::OfferStatus::Open)
+                {
+                    let _ = e.apply(&Command::AnswerOffer {
+                        offer: o.id,
+                        accept: true,
+                    });
+                }
+                let v = e.view().expect("view");
+                let age = v.protagonist.age;
+                // Autopilot: retires at 35, or from 33 without a contract.
+                if v.retirement.can_retire
+                    && (age >= 35
+                        || v.retirement.forced
+                        || (age >= 33 && v.contract.current.is_none()))
+                {
+                    let _ = e.apply(&Command::Retire);
+                    break;
+                }
+                let _ = e.apply(&Command::StartNextSeason);
+            }
+            let s = e.state.as_ref().expect("state");
+            if s.career.retired_season.is_some() {
+                retire_age.add(s.protagonist().age as f64);
+            }
+            // Start of the plateau: first age within one point of the best level.
+            if let Some((a, _)) = by_age.iter().find(|(_, o)| *o >= best.0 - 1.0) {
+                peak_age.add(*a as f64);
+            }
+            let at = |age: u8| by_age.iter().find(|(a, _)| *a == age).map(|x| x.1);
+            if let (Some(o28), Some(o33)) = (at(28), at(33)) {
+                decline.add((o33 - o28) as f64);
+            }
+            let t = &s.career.career_totals;
+            goals_per_app.add(t.goals as f64 / t.appearances.max(1) as f64);
+            legacy.add(fl_simulation::legacy::legacy_score(s) as f64);
+            seasons_played.add(s.career.season_history.len() as f64);
+        }
+        println!(
+            "  retired {:.0}/{n}, seasons {:.1}, legacy {:.0}",
+            retire_age.n,
+            seasons_played.mean(),
+            legacy.mean()
+        );
+        ok &= check("retirement age", retire_age.mean(), 33.0, 40.0);
+        ok &= check(
+            "age reaching the peak level (within 1 point)",
+            peak_age.mean(),
+            23.0,
+            30.0,
+        );
+        ok &= check("overall change from 28 to 33", decline.mean(), -12.0, -1.0);
+        ok &= check(
+            "career goals per appearance (striker)",
+            goals_per_app.mean(),
+            0.2,
+            0.9,
+        );
+    }
+
     println!("\n## World renewal (12 seasons, autopilot)");
     {
         let n = 6u32;

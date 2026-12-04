@@ -495,6 +495,28 @@ fn season_end(s: &mut GameState) {
             &[("club", s.club_ref().name.clone())],
             3,
         );
+        let season = s.date.season;
+        let params = [
+            ("club", s.club_ref().name.clone()),
+            ("competition_key", s.competition.name_key.clone()),
+            ("age", (me.age + 1).to_string()),
+        ];
+        crate::legacy::honour(s, season, "honour.league_title", &params);
+    }
+    for a in &awards {
+        if a.player == me.id {
+            let key = if a.key == "award.top_scorer" {
+                "honour.top_scorer"
+            } else {
+                "honour.best_player"
+            };
+            let season = s.date.season;
+            let params = [
+                ("competition_key", s.competition.name_key.clone()),
+                ("age", (me.age + 1).to_string()),
+            ];
+            crate::legacy::honour(s, season, key, &params);
+        }
     }
     journal(
         s,
@@ -535,6 +557,9 @@ pub fn start_next_season(s: &mut GameState) -> Result<(), String> {
     if s.phase != Phase::SeasonEnd {
         return Err("season not finished".into());
     }
+    if s.protagonist().age >= crate::legacy::RETIREMENT_MAX_AGE {
+        return Err("time to retire".into());
+    }
     let mut rng = Rng::stream(s.seed, "new-season", &[s.date.season as u64]);
     for p in s.players.values_mut() {
         p.age += 1;
@@ -554,6 +579,7 @@ pub fn start_next_season(s: &mut GameState) -> Result<(), String> {
                 .add(fl_domain::Attr::Speed, rng.range_f32(0.0, 1.5));
         }
     }
+    crate::legacy::age_protagonist(s);
     crate::lifecycle::new_season(s);
     crate::international::prune(s);
     let first_id = crate::pyramid::next_fixture_id(s);

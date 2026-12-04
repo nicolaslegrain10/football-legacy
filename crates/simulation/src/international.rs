@@ -540,6 +540,12 @@ pub fn season_tournaments(s: &mut GameState) {
                 if key == "won" { 3 } else { 2 },
             );
             if key == "won" {
+                crate::legacy::honour(
+                    s,
+                    season,
+                    "honour.tournament",
+                    &[("tournament_key", t.name_key.clone())],
+                );
                 crate::life::headline(s, &format!("media.{}.won", t.id), &[], Tone::Positive);
             }
         }

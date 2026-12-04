@@ -12,6 +12,7 @@ import type {
 } from '@fl/game-contracts';
 import { useGame } from '../engine/store';
 import { exportSaveAs } from '../engine/client';
+import { BiographyPanel, PositionChangePanel } from './Legacy';
 import { useI18n, type Lang } from '../i18n';
 import { clubById, Crest, Meter, signed } from '../ui/components';
 import { LeagueTable } from './MatchDay';
@@ -333,6 +334,7 @@ export function PlayerPage({ view }: { view: GameView }) {
             <StatsLine s={me.career} />
           </section>
           <NationalTeamPanel view={view} />
+          <PositionChangePanel view={view} />
           <section className="panel">
             <h3>{t('player.personal')}</h3>
             <div className="meters">
@@ -541,6 +543,9 @@ export function JournalPage({ view }: { view: GameView }) {
     <>
       <div className="page-head">
         <h1>{t('journal.title')}</h1>
+      </div>
+      <div style={{ maxWidth: 760, marginBottom: 24 }}>
+        <BiographyPanel view={view} />
       </div>
       {view.journal.length === 0 ? (
         <p className="empty">{t('journal.empty')}</p>
