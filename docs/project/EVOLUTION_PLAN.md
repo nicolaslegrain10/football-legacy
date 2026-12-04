@@ -148,4 +148,4 @@ Voir [OPEN_POINTS.md](OPEN_POINTS.md). Hypothèses prises par défaut en attenda
 | 2026-12-04 | 7 | Courbes de progression, Phaser à la demande, formats localisés | 824664e |
 | 2026-12-04 | 8 | Smoke natif et couverture (92,9 %) en CI, actions en Node 24 ; CI de la PR #2 entièrement verte | b88fd78 |
 | 2026-12-04 | 8b | Illustrations animées originales sur les écrans d'action et de décision | b88fd78 |
-| 2026-12-04 | 9 | Premier contrat pro, agents, négociation, « Enregistrer sous » natif | (ce commit) |
+| 2026-12-04 | 9 | Premier contrat pro, agents, négociation, « Enregistrer sous » natif | 5b9f717 |
