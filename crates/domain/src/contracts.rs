@@ -383,4 +383,9 @@ pub struct GameView {
     pub contract: crate::employment::ContractView,
     /// The other divisions of the senior pyramid, top first (lot 10).
     pub other_leagues: Vec<LeagueView>,
+    /// National team (lot 12).
+    pub international: crate::employment::InternationalView,
+    /// Team the character plays for in the pending or current match (his club
+    /// or his national team).
+    pub match_team: Option<ClubId>,
 }

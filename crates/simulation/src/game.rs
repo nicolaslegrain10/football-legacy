@@ -286,7 +286,11 @@ pub fn view(s: &GameState) -> GameView {
         last_training: s.last_training.clone(),
         pending_event: crate::narrative::view(s),
         last_event_outcome: s.narrative.last_outcome.clone(),
-        next_fixture: career::next_fixture(s),
+        next_fixture: s
+            .session
+            .as_ref()
+            .map(|m| m.fixture.clone())
+            .or_else(|| career::next_fixture(s)),
         lineup: s.lineup.clone(),
         live_match,
         last_report: s.last_report.clone(),
@@ -297,6 +301,11 @@ pub fn view(s: &GameState) -> GameView {
         season_summary: s.season_summary.clone(),
         settings: s.career.settings.clone(),
         contract: crate::employment::view(s),
+        international: crate::international::view(s),
+        match_team: s
+            .session
+            .as_ref()
+            .map(|_| s.international.current.unwrap_or(s.club)),
         other_leagues: {
             // The character's country first, then the leagues abroad.
             let home = crate::pyramid::home_country(s);

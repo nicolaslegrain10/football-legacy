@@ -54,3 +54,14 @@ Mesuré par `balance-report` (6 carrières de 12 saisons) :
 | Buts par match à l'étranger (niveau statistique) | 2,2 à 3,4 | 2,83 |
 
 Le renouvellement fait aussi baisser la Ligue Pro 1 de 3,50 à 3,02 buts par match. Une sauvegarde compte environ 650 joueurs après 12 saisons.
+
+## Sélections nationales (lot 12)
+Mesuré par `balance-report` (attaquant, 8 saisons) :
+
+| Indicateur | Cible | Mesure (2026-12-04) |
+|---|---|---|
+| Carrières avec au moins une sélection jeune | 10 à 70 % | 34 % |
+| Carrières avec une sélection A avant 20 ans | 0 à 25 % | 0 % |
+| Note moyenne en sélection jeune | 5,8 à 7,6 | 7,43 |
+
+Un joueur est convoqué s'il atteint le niveau de la sélection moins 3,5 points. Les sections Matchs et Filière jeunes sont identiques au lot 11 ; un club pro à 20 ans passe de 62 à 72 % (les sélections augmentent l'intérêt des recruteurs), dans la cible mais près de sa borne haute.

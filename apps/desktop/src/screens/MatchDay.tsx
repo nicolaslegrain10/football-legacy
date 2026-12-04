@@ -10,7 +10,7 @@ export function PreMatch({ view }: { view: GameView }) {
   const l = view.lineup;
   const f = view.next_fixture;
   if (!l || !f) return null;
-  const meHome = f.home === view.club.id;
+  const meHome = f.home === (view.match_team ?? view.club.id);
   const mine = meHome ? l.home : l.away;
   const bench = meHome ? l.home_bench : l.away_bench;
   const me = view.protagonist.id;
@@ -25,7 +25,9 @@ export function PreMatch({ view }: { view: GameView }) {
           {home?.name}
         </span>
         <span className="dim num" style={{ fontSize: 'var(--fs-xl)' }}>
-          {t('league.week', { week: f.week })}
+          {view.match_team != null && view.match_team !== view.club.id
+            ? t('intl.friendly')
+            : t('league.week', { week: f.week })}
         </span>
         <span className="team away">
           {away?.name}
@@ -53,7 +55,7 @@ export function PreMatch({ view }: { view: GameView }) {
         <section className="panel stack" aria-labelledby="st">
           <Illustration
             scene="faceoff"
-            shirt={view.club.primary_color}
+            shirt={(meHome ? home : away)?.primary_color ?? view.club.primary_color}
             rival={(meHome ? away : home)?.primary_color}
             label={t('ill.faceoff')}
           />

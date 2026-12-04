@@ -87,6 +87,8 @@ pub fn advance_week(s: &mut GameState) -> Result<(), String> {
         s.lineup = Some(session.lineup.clone());
         s.session = Some(session);
         s.phase = Phase::PreMatch;
+    } else if crate::international::open_window(s) {
+        // The national team plays this week (pre-match screen).
     } else {
         simulate_other_fixtures(s);
         end_week(s);
@@ -114,7 +116,11 @@ pub fn after_match_step(s: &mut GameState) {
     }
     let session = s.session.as_ref().expect("checked").clone();
     let report = session.report();
-    apply_report(s, &report, true);
+    if s.international.current.is_some() {
+        crate::international::apply_window_report(s, &report);
+    } else {
+        apply_report(s, &report, true);
+    }
     s.last_report = Some(report);
     s.phase = Phase::PostMatch;
 }
@@ -125,6 +131,7 @@ pub fn finish_match_day(s: &mut GameState) -> Result<(), String> {
     }
     s.session = None;
     s.lineup = None;
+    crate::international::close_window(s);
     simulate_other_fixtures(s);
     end_week(s);
     Ok(())
@@ -517,6 +524,7 @@ fn season_end(s: &mut GameState) {
         scout_interest: scout,
     });
     s.phase = Phase::SeasonEnd;
+    crate::international::season_tournaments(s);
     crate::employment::season_end(s);
 }
 
@@ -544,6 +552,7 @@ pub fn start_next_season(s: &mut GameState) -> Result<(), String> {
         }
     }
     crate::lifecycle::new_season(s);
+    crate::international::prune(s);
     let first_id = crate::pyramid::next_fixture_id(s);
     let memberships = crate::pyramid::promotions(s);
     crate::employment::new_season(s);

@@ -235,6 +235,15 @@ pub struct Career {
     /// Current or announced loan (lot 10).
     #[serde(default)]
     pub loan: Option<crate::employment::Loan>,
+    /// Senior international appearances (lot 12).
+    #[serde(default)]
+    pub international_totals: crate::player::SeasonStats,
+    /// Youth international appearances (lot 12).
+    #[serde(default)]
+    pub youth_international_totals: crate::player::SeasonStats,
+    /// International tournaments followed during the career (lot 12).
+    #[serde(default)]
+    pub tournaments: Vec<crate::employment::TournamentRecord>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]

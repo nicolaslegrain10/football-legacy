@@ -162,11 +162,11 @@ pub fn simulate(
                     l.goals += 1;
                     l.shots += 1;
                     l.shots_on_target += 1;
-                    l.rating += 0.9;
+                    l.rating += 0.7;
                 }
                 if Some(l.player) == assist {
                     l.assists += 1;
-                    l.rating += 0.5;
+                    l.rating += 0.4;
                 }
             }
         }

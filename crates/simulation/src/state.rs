@@ -48,6 +48,9 @@ pub struct GameState {
     /// Senior divisions simulated in the background (lot 10).
     #[serde(default)]
     pub leagues: Vec<Competition>,
+    /// National teams and the current international match (lot 12).
+    #[serde(default)]
+    pub international: crate::international::InternationalState,
     /// Gameplay commands applied since the career started (replay log).
     pub command_log: Vec<Command>,
 }

@@ -5,6 +5,7 @@ import type { EventOutcomeView } from "./EventOutcomeView";
 import type { EventView } from "./EventView";
 import type { Fixture } from "./Fixture";
 import type { GameDate } from "./GameDate";
+import type { InternationalView } from "./InternationalView";
 import type { JournalEntry } from "./JournalEntry";
 import type { LeagueView } from "./LeagueView";
 import type { LineupView } from "./LineupView";
@@ -29,4 +30,13 @@ contract: ContractView,
 /**
  * The other divisions of the senior pyramid, top first (lot 10).
  */
-other_leagues: Array<LeagueView>, };
+other_leagues: Array<LeagueView>, 
+/**
+ * National team (lot 12).
+ */
+international: InternationalView, 
+/**
+ * Team the character plays for in the pending or current match (his club
+ * or his national team).
+ */
+match_team: number | null, };

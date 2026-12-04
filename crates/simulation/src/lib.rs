@@ -11,6 +11,7 @@ pub mod data;
 pub mod defending;
 pub mod employment;
 pub mod game;
+pub mod international;
 pub mod intervention;
 pub mod lifecycle;
 pub mod match_engine;

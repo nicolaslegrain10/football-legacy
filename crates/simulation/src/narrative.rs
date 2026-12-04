@@ -415,7 +415,11 @@ fn condition_holds(s: &GameState, c: &Condition, b: &BTreeMap<String, PlayerId>)
                 LastMatchMetric::Minutes => line.map(|l| l.minutes as f32).unwrap_or(0.0),
                 LastMatchMetric::Started => line.map(|l| l.started as u8 as f32).unwrap_or(0.0),
                 LastMatchMetric::Won | LastMatchMetric::GoalDifference => {
-                    let home = r.home == s.club;
+                    // The character's side (his club or his national team).
+                    let home = match line.and_then(|l| l.side) {
+                        Some(side) => side == fl_domain::matchday::Side::Home,
+                        None => r.home == s.club,
+                    };
                     let (gf, ga) = if home {
                         (r.home_goals, r.away_goals)
                     } else {
