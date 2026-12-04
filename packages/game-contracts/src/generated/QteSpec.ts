@@ -30,4 +30,9 @@ target_power: number,
 /**
  * Direction QTE: reticle drift amplitude 0..1.
  */
-drift: number, untimed: boolean, };
+drift: number, untimed: boolean, 
+/**
+ * Strike/Penalty: time (ms) for the power to rise from 0 to 1 while
+ * held. 0 for QTE kinds without a charge.
+ */
+charge_ms: number, };

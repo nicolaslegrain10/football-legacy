@@ -16,4 +16,21 @@ zone: number,
 /**
  * Distance of the reticle from the zone centre at release, 0..1.
  */
-offset: number, } | { "kind": "sequence", correct: number, total: number, elapsed_ms: number, } | { "kind": "power", power: number, } | { "kind": "auto" };
+offset: number, } | { "kind": "sequence", correct: number, total: number, elapsed_ms: number, } | { "kind": "power", power: number, } | { "kind": "strike", aim_x: number, aim_y: number, 
+/**
+ * Power at release, 0..1.
+ */
+power: number, } | { "kind": "contact", 
+/**
+ * Signed distance (ms) between the contact and the ball's arrival;
+ * negative = too early.
+ */
+error_ms: number, 
+/**
+ * Side of the goal aimed, 0 (left post) .. 1 (right post).
+ */
+aim_x: number, } | { "kind": "penalty", aim_x: number, aim_y: number, power: number, 
+/**
+ * How long (ms) the reticle stayed still right before the strike.
+ */
+still_ms: number, } | { "kind": "auto" };

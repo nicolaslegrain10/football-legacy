@@ -293,6 +293,21 @@ fn intervention_flow_choose_qte_resolve() {
             QteKind::Power => QteInput::Power {
                 power: spec.target_power,
             },
+            QteKind::Strike => QteInput::Strike {
+                aim_x: 0.12,
+                aim_y: 0.7,
+                power: spec.target_power,
+            },
+            QteKind::Contact => QteInput::Contact {
+                error_ms: 10,
+                aim_x: 0.15,
+            },
+            QteKind::Penalty => QteInput::Penalty {
+                aim_x: 0.12,
+                aim_y: 0.3,
+                power: spec.target_power,
+                still_ms: 0,
+            },
         };
         e.apply(&Command::MatchSubmitQte { input }).unwrap();
         let m = e.view().unwrap().live_match.unwrap();
@@ -318,6 +333,7 @@ fn qte_quality_is_monotonic_and_bounded() {
         target_power: 0.6,
         drift: 0.2,
         untimed: false,
+        charge_ms: 0,
     };
     let mut last = 2.0;
     for err in [0, 40, 80, 120, 200, 400, 2000] {
@@ -406,7 +422,16 @@ fn qte_outcomes_are_nuanced() {
         );
         intervention::choose(&mut m, ActionKind::FirstTimeShot, &s.players).unwrap();
         let err = if i % 2 == 0 { 0 } else { 5000 };
-        intervention::submit(&mut m, &QteInput::Timing { error_ms: err }, &s.players).unwrap();
+        // FOO-6: the first-time shot is a contact QTE (timing + side aimed).
+        intervention::submit(
+            &mut m,
+            &QteInput::Contact {
+                error_ms: err,
+                aim_x: 0.15,
+            },
+            &s.players,
+        )
+        .unwrap();
         let r = m.last_result.clone().unwrap();
         // Regression: the outcome shown to the player must match the recorded event.
         let ev = m
