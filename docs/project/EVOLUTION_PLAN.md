@@ -215,4 +215,4 @@ Voir [OPEN_POINTS.md](OPEN_POINTS.md). Hypothèses prises par défaut en attenda
 | 2026-12-04 | 13 | Rival, médias, sponsors, finances et vie personnelle | ee07d4b |
 | 2026-12-04 | 14 | Vieillissement, changement de poste, retraite, biographie, Hall of Fame | add5b1d |
 | 2026-12-04 | 15 | Accessibilité vérifiée (axe), son procédural, animations, équilibrage sur trois graines | 2631c14 |
-| 2026-12-04 | 16 | Audit continu : événements adaptés à l'âge, narration senior, clubs jeunes retirés | (ce commit) |
+| 2026-12-04 | 16 | Audit continu : événements adaptés à l'âge, narration senior, clubs jeunes retirés | 93d3341 |
