@@ -53,6 +53,21 @@ class HttpClient implements EngineClient {
   }
 }
 
+/**
+ * Native "Save as…" for an exported save (desktop only). Returns the written
+ * path, null if the player cancelled, or undefined outside the desktop app.
+ */
+export async function exportSaveAs(slot: string, fileName: string): Promise<string | null | undefined> {
+  if (!isTauri()) return undefined;
+  const { invoke } = await import('@tauri-apps/api/core');
+  try {
+    return await invoke<string | null>('export_save_as', { slot, fileName });
+  } catch (e) {
+    const err = e as ApiError;
+    throw new EngineError(err.code ?? 'ipc_error', err.message ?? String(e));
+  }
+}
+
 export function createClient(): EngineClient {
   return isTauri() ? new TauriClient() : new HttpClient();
 }

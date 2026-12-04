@@ -18,6 +18,7 @@ interface GameStore {
   /** Resolves to the engine response, or null when the command failed. */
   send: (cmd: Command) => Promise<Response | null>;
   dismiss: (id: number) => void;
+  notify: (t: Omit<Toast, 'id'>) => void;
 }
 
 const Ctx = createContext<GameStore | null>(null);
@@ -83,8 +84,9 @@ export function GameProvider({ children, client }: { children: ReactNode; client
       reachable,
       send,
       dismiss: (id: number) => setToasts((t) => t.filter((x) => x.id !== id)),
+      notify: push,
     }),
-    [view, saves, busy, toasts, reachable, send],
+    [view, saves, busy, toasts, reachable, send, push],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

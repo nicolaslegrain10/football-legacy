@@ -244,12 +244,13 @@ export function PostMatch({ view, report }: { view: GameView; report: MatchRepor
   );
 }
 
-export function SeasonEnd({ view }: { view: GameView }) {
+export function SeasonEnd({ view, onOffers }: { view: GameView; onOffers?: () => void }) {
   const { t, num } = useI18n();
   const { send, busy } = useGame();
   const s = view.season_summary;
   if (!s) return null;
   const champion = clubById(view, s.champion);
+  const openOffers = view.contract.offers.filter((o) => o.status === 'open').length;
   return (
     <>
       <div className="page-head">
@@ -263,6 +264,14 @@ export function SeasonEnd({ view }: { view: GameView }) {
           {t('season.next')}
         </button>
       </div>
+      {openOffers > 0 && (
+        <section className="panel offers-callout" data-testid="offers-callout">
+          <p style={{ fontSize: 'var(--fs-l)' }}>{t('season_end.offers', { count: openOffers })}</p>
+          <button className="btn btn-primary" onClick={onOffers} data-testid="see-offers">
+            {t('season_end.see_offers')}
+          </button>
+        </section>
+      )}
       <div className="grid-2">
         <div className="stack">
           <section className="panel stack">

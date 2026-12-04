@@ -9,6 +9,7 @@ pub mod calendar;
 pub mod career;
 pub mod data;
 pub mod defending;
+pub mod employment;
 pub mod game;
 pub mod intervention;
 pub mod match_engine;

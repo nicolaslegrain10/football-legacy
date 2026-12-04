@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "events": [
+    {
+      "id": "agent_approach",
+      "version": 1,
+      "category": "career",
+      "priority": 50,
+      "weight": 5,
+      "max_occurrences": 1,
+      "conditions": [
+        { "type": "age_between", "min": 16, "max": 17 },
+        { "type": "week_between", "min": 2, "max": 9 },
+        { "type": "not_flag", "flag": "has_agent" },
+        { "type": "not_flag", "flag": "agent_declined" }
+      ],
+      "characters": {},
+      "title_key": "events.agent_approach.title",
+      "text_key": "events.agent_approach.text",
+      "choices": [
+        {
+          "id": "prestige",
+          "text_key": "events.agent_approach.choices.prestige",
+          "outcome_key": "events.agent_approach.outcomes.prestige",
+          "conditions": [{ "type": "flag", "flag": "academy_joined" }],
+          "effects": [
+            { "type": "hire_agent", "agent": "agent_morel" },
+            { "type": "stat", "stat": "motivation", "delta": 4 }
+          ]
+        },
+        {
+          "id": "money",
+          "text_key": "events.agent_approach.choices.money",
+          "outcome_key": "events.agent_approach.outcomes.money",
+          "conditions": [{ "type": "stat", "stat": "scout_interest", "op": "ge", "value": 25 }],
+          "effects": [
+            { "type": "hire_agent", "agent": "agent_kessler" },
+            { "type": "stat", "stat": "family", "delta": -3 }
+          ]
+        },
+        {
+          "id": "playing_time",
+          "text_key": "events.agent_approach.choices.playing_time",
+          "outcome_key": "events.agent_approach.outcomes.playing_time",
+          "effects": [{ "type": "hire_agent", "agent": "agent_baptiste" }]
+        },
+        {
+          "id": "family_friend",
+          "text_key": "events.agent_approach.choices.family_friend",
+          "outcome_key": "events.agent_approach.outcomes.family_friend",
+          "effects": [
+            { "type": "hire_agent", "agent": "agent_roux" },
+            { "type": "stat", "stat": "family", "delta": 5 }
+          ]
+        },
+        {
+          "id": "alone",
+          "text_key": "events.agent_approach.choices.alone",
+          "outcome_key": "events.agent_approach.outcomes.alone",
+          "effects": [
+            { "type": "set_flag", "flag": "agent_declined" },
+            { "type": "journal", "key": "journal.agent_declined", "importance": 1 }
+          ]
+        }
+      ],
+      "tags": ["career", "agent"]
+    }
+  ]
+}

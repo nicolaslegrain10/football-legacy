@@ -42,6 +42,9 @@ pub struct GameState {
     pub last_training: Option<TrainingReport>,
     pub season_summary: Option<SeasonSummary>,
     pub next_player_id: PlayerId,
+    /// Contract offers of the current season review, with the clubs' hidden limits (lot 9).
+    #[serde(default)]
+    pub offers: Vec<crate::employment::OfferState>,
     /// Gameplay commands applied since the career started (replay log).
     pub command_log: Vec<Command>,
 }

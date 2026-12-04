@@ -3,6 +3,7 @@ import type { Ambition } from "./Ambition";
 import type { Archetype } from "./Archetype";
 import type { FamilyBackground } from "./FamilyBackground";
 import type { JournalEntry } from "./JournalEntry";
+import type { PlayerContract } from "./PlayerContract";
 import type { ProgressPoint } from "./ProgressPoint";
 import type { Relationship } from "./Relationship";
 import type { SeasonRecord } from "./SeasonRecord";
@@ -33,4 +34,16 @@ training_bonus: number, benched_streak: number, career_totals: SeasonStats, seas
 /**
  * Weekly snapshots for progression charts (added after V0.1: defaults empty).
  */
-progress: Array<ProgressPoint>, };
+progress: Array<ProgressPoint>, 
+/**
+ * Signed contract (current or starting next season). Added in lot 9.
+ */
+contract: PlayerContract | null, 
+/**
+ * Hired agent (data id). Added in lot 9.
+ */
+agent: string | null, 
+/**
+ * Previous contracts, oldest first. Added in lot 9.
+ */
+contract_history: Array<PlayerContract>, };

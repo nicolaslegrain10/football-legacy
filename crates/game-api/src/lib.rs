@@ -79,6 +79,7 @@ impl GameApi {
                         | Command::AdvanceUntil { .. }
                         | Command::FinishMatch
                         | Command::StartNextSeason
+                        | Command::AnswerOffer { .. }
                 );
                 if autosave {
                     if let Some(s) = &self.engine.state {

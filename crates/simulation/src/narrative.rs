@@ -166,6 +166,10 @@ pub enum Effect {
         #[serde(default)]
         bonus: f32,
     },
+    /// Hire an agent from `game-data/agents` (lot 9).
+    HireAgent {
+        agent: String,
+    },
 }
 
 fn one_u8() -> u8 {
@@ -636,6 +640,9 @@ fn params_for(s: &GameState, b: &BTreeMap<String, PlayerId>) -> BTreeMap<String,
     m.insert("me".into(), me.first_name.clone());
     m.insert("club".into(), s.club_ref().name.clone());
     m.insert("coach".into(), s.club_ref().coach.name.clone());
+    for a in &crate::data::GameData::embedded().agents {
+        m.insert(a.id.clone(), a.name.clone());
+    }
     m
 }
 
@@ -775,6 +782,11 @@ fn apply_effect(
             } else {
                 "academy:-".into()
             });
+        }
+        Effect::HireAgent { agent } => {
+            if crate::employment::hire_agent(s, agent) {
+                summary.push("agent:+".into());
+            }
         }
     }
 }

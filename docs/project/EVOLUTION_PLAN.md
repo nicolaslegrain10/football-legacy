@@ -14,9 +14,9 @@ Document vivant, **mis à jour à la fin de chaque lot**. Il permet de reprendre
 ## État courant
 | Clé | Valeur |
 |---|---|
-| Branche de travail | `feat/illustrations` (basée sur `feat/evolutions` = PR #2) |
-| Dernier lot terminé | Lot 8b |
-| Lot en cours | Lot 9 (à démarrer, en attente de validation) |
+| Branche de travail | `feat/contracts` (basée sur `feat/illustrations` = PR #3) |
+| Dernier lot terminé | Lot 9 |
+| Lot en cours | Lot 10 (à détailler et valider) |
 | Dernière mise à jour | 2026-12-04 |
 
 ## Définition de terminé (chaque lot)
@@ -98,7 +98,7 @@ Limite connue : dans l'application Tauri, le téléchargement passe par le navig
 - [x] Smoke test natif dans la CI Linux (`native-smoke` : binaire Tauri sous Xvfb, capture d'écran en artefact). Script `tools/smoke-native.sh` corrigé (plus de fonction exportée)
 - [x] Couverture Rust mesurée en CI (`cargo llvm-cov`) : 92,9 % des lignes, 93,6 % des fonctions ; seuil bloquant à 85 %
 - [x] Actions GitHub `checkout` et `setup-node` passées en v5 (Node 24)
-- [ ] Reporté : dialogue « Enregistrer sous » natif dans Tauri pour l'export (plugin `dialog`) → lot 9
+- [x] Reporté puis fait au lot 9 : dialogue « Enregistrer sous » natif dans Tauri pour l'export (plugin `dialog`)
 
 ### Lot 8b — Illustrations animées « manga sportif » (demande du 2026-12-04) · ✅
 Des scènes animées originales dans l'esprit des mangas de football (lignes de vitesse, encrage, trame, éclats), sur les écrans où le joueur agit ou décide. Aucun personnage, logo ni motif emprunté à une œuvre existante.
@@ -108,14 +108,17 @@ Des scènes animées originales dans l'esprit des mangas de football (lignes de 
 - [x] Animations CSS désactivées par « Réduire les animations » ou la préférence système ; jamais bloquantes
 - [x] 13 tests Vitest (rendu accessible de chaque scène, identifiants SVG uniques, correspondance situation → scène) ; captures relues ; galerie de développement `/?gallery` ; registre des licences et direction artistique mis à jour
 
-### Lot 9 — Premier contrat et agent (V0.3, début) · ⏳
-- [ ] Domaine `Contract` (club, durée, salaire fictif, statut : espoir / rotation / titulaire, temps de jeu promis, clause de prolongation), stocké dans la carrière (champ rétrocompatible)
-- [ ] Agents fictifs (`game-data/agents/*.json`) : réseau, réputation, qualité de négociation, stratégie (prestige, temps de jeu, argent)
-- [ ] Choix d'un agent vers 16-17 ans (événement) ; l'agent influence les offres reçues
-- [ ] Proposition de premier contrat pro par le centre de formation à 17-18 ans selon le niveau et la confiance du coach ; possibilité d'être libéré
-- [ ] Négociation en 2-3 tours, sur des éléments compréhensibles (rôle, durée, salaire) ; le moteur décide de l'acceptation (déterministe)
-- [ ] Écran « Contrat » ; journal ; tests (offres cohérentes avec l'âge, le niveau et le poste ; pas deux contrats incompatibles)
-- [ ] Dialogue natif « Enregistrer sous » pour l'export dans Tauri (reporté du lot 8)
+### Lot 9 — Premier contrat et agent (V0.3, début) · ✅
+- [x] Domaine `employment` : contrat (club, rôle espoir / rotation / titulaire, durée, salaire brut mensuel fictif, clause de prolongation, temps de jeu promis selon le rôle), offres, tours de négociation, agents ; champs de carrière rétrocompatibles (`serde(default)`, testé)
+- [x] 4 agents fictifs (`game-data/agents/agents.json`) : réseau, négociation, réputation, commission, stratégie (prestige, temps de jeu, salaire), validés par `validate-data`
+- [x] Événement « Des agents frappent à la porte » (16-17 ans) ; l'agent prestige ne suit que les joueurs de centre de formation, l'agent « salaire » demande l'intérêt des recruteurs ; effet `hire_agent`
+- [x] Offres au bilan de saison dès 17 ans : le club actuel (s'il est un centre) puis les clubs atteints par le réseau de l'agent (0 à 3), selon l'évaluation (niveau, forme, saison, confiance du coach) et le seuil du club. Sans offre, le centre prolonge à l'essai ou libère le joueur
+- [x] Négociation déterministe en 2 ou 3 tours : le club accepte, contre-propose (dans ses limites cachées) ou met fin aux discussions ; une demande irréaliste coûte un tour de plus ; dernière offre à prendre ou à laisser
+- [x] Signature : une seule à la fois (les autres offres sont closes), transfert au début de la saison suivante, confiance du coach plancher selon le rôle promis, promesse de temps de jeu vérifiée en fin de saison, clause de prolongation activée si le joueur est toujours voulu
+- [x] Écran « Contrat » (contrat, agent, offres, négociation, historique), bandeau d'offres au bilan de saison, journal ; 17 tests Rust, 1 scénario E2E ; métriques d'équilibrage ajoutées au `balance-report`
+- [x] Export de sauvegarde par la boîte de dialogue native « Enregistrer sous » dans l'application desktop (plugin `dialog`, fichier écrit côté Rust, aucune permission de fichiers donnée à l'interface) ; le navigateur garde le téléchargement
+
+Hypothèse prise (à revoir au lot 10) : un joueur libéré reste une saison « à l'essai » dans son club faute de championnat senior amateur ; les divisions arrivent au lot 10.
 
 ### Lots suivants (V0.3 et plus), à détailler au fur et à mesure
 | Lot | Contenu | Version |
@@ -145,3 +148,4 @@ Voir [OPEN_POINTS.md](OPEN_POINTS.md). Hypothèses prises par défaut en attenda
 | 2026-12-04 | 7 | Courbes de progression, Phaser à la demande, formats localisés | 824664e |
 | 2026-12-04 | 8 | Smoke natif et couverture (92,9 %) en CI, actions en Node 24 ; CI de la PR #2 entièrement verte | b88fd78 |
 | 2026-12-04 | 8b | Illustrations animées originales sur les écrans d'action et de décision | b88fd78 |
+| 2026-12-04 | 9 | Premier contrat pro, agents, négociation, « Enregistrer sous » natif | (ce commit) |

@@ -7,6 +7,8 @@
 4. Les statistiques cibles sont des hypothèses de design (aucune donnée réelle utilisée).
 5. Le joueur ne peut pas sauvegarder pendant un match (il le peut avant et après).
 6. L'interface démarre toujours sur l'écran titre, même si une partie est en mémoire.
+7. Salaires fictifs en euros bruts mensuels ; premier contrat pro dès 17 ans, au bilan de saison.
+8. Un joueur libéré sans autre offre reste une saison à l'essai dans son club (en attendant les divisions seniors du lot 10).
 
 ## Décisions qui nécessitent ton arbitrage
 | # | Question | Options | Recommandation |
