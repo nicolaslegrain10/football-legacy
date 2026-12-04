@@ -812,7 +812,7 @@ pub fn academy_trial(s: &mut GameState, bonus: f32) -> bool {
 }
 
 /// Minimum trial score (character overall ± form, scouting, effort, luck).
-pub const ACADEMY_THRESHOLD: f32 = 54.0;
+pub const ACADEMY_THRESHOLD: f32 = 55.0;
 
 /// Moves the character to an academy and its league for the new season.
 fn join_academy(s: &mut GameState) {
