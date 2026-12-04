@@ -898,3 +898,19 @@ fn academy_trial_depends_on_the_player() {
     assert!(!fl_simulation::career::academy_trial(&mut weak, 2.0));
     assert!(weak.career.has_flag("academy_rejected"));
 }
+
+#[test]
+fn weekly_progress_is_recorded_for_charts() {
+    let mut e = engine(66);
+    play_season(&mut e, 66, 5000);
+    let s = e.state.as_ref().unwrap();
+    let weeks = s.competition.weeks_in_season as usize - 1;
+    assert_eq!(s.career.progress.len(), weeks);
+    let pos_keys = s.protagonist().position.key_attributes().len();
+    assert!(s
+        .career
+        .progress
+        .iter()
+        .all(|p| p.attributes.len() == pos_keys));
+    assert_eq!(e.view().unwrap().progress.len(), weeks);
+}

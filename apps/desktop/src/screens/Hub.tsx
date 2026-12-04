@@ -40,7 +40,7 @@ export function EventDialog({ view }: { view: GameView }) {
 }
 
 export function Hub({ view }: { view: GameView }) {
-  const { t, num } = useI18n();
+  const { t, num, lang } = useI18n();
   const { send, busy } = useGame();
   const me = view.protagonist;
   const plan = view.plan;
@@ -202,14 +202,14 @@ export function Hub({ view }: { view: GameView }) {
                   {tr.deltas.map((d) => (
                     <div className="attr" key={d.attr}>
                       <span>{t(`attr.${d.attr}`)}</span>
-                      <span className="num delta-up">{signed(d.delta, 2)}</span>
+                      <span className="num delta-up">{signed(d.delta, 2, lang)}</span>
                     </div>
                   ))}
                 </div>
                 <p className="dim" style={{ fontSize: 'var(--fs-s)' }}>
-                  {t('training.fatigue', { delta: signed(tr.fatigue_delta, 0) })},{' '}
-                  {t('training.school', { delta: signed(tr.school_delta, 1) })},{' '}
-                  {t('training.coach', { delta: signed(tr.coach_confidence_delta, 1) })}
+                  {t('training.fatigue', { delta: signed(tr.fatigue_delta, 0, lang) })},{' '}
+                  {t('training.school', { delta: signed(tr.school_delta, 1, lang) })},{' '}
+                  {t('training.coach', { delta: signed(tr.coach_confidence_delta, 1, lang) })}
                 </p>
                 {tr.notes.map((n) => (
                   <p key={n} style={{ fontSize: 'var(--fs-s)' }}>

@@ -360,6 +360,7 @@ pub struct GameView {
     pub journal: Vec<JournalEntry>,
     pub objectives: Vec<Objective>,
     pub squad_status: Option<SquadStatus>,
+    pub progress: Vec<crate::career::ProgressPoint>,
     pub season_summary: Option<SeasonSummary>,
     pub settings: Settings,
 }

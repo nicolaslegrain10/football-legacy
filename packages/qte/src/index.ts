@@ -1,2 +1,4 @@
+// Pure QTE logic. The Phaser renderer lives in '@fl/qte/scene' and is loaded
+// on demand so that Phaser stays out of the initial bundle.
 export * from './logic';
-export { mountQte, type QteMountOptions } from './scene';
+export type { QteMountOptions } from './scene';

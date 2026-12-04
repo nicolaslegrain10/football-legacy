@@ -6,12 +6,13 @@ import type {
   Difficulty,
   GameView,
   Involvement,
+  ProgressPoint,
   SeasonStats,
   Settings,
 } from '@fl/game-contracts';
 import { useGame } from '../engine/store';
 import { useI18n, type Lang } from '../i18n';
-import { clubById, Crest, Meter } from '../ui/components';
+import { clubById, Crest, Meter, signed } from '../ui/components';
 import { LeagueTable } from './MatchDay';
 
 const GROUPS: Record<AttrGroup, Attr[]> = {
@@ -67,9 +68,11 @@ const GROUPS: Record<AttrGroup, Attr[]> = {
 };
 
 function Stars({ low, high }: { low: number; high: number }) {
+  const { num } = useI18n();
+  const f = (v: number) => num(v, Number.isInteger(v) ? 0 : 1);
   return (
     <span className="num" style={{ fontSize: 'var(--fs-xl)' }} aria-label={`${low}–${high} / 5`}>
-      {low === high ? `${low}` : `${low}–${high}`} / 5
+      {low === high ? f(low) : `${f(low)}–${f(high)}`} / 5
     </span>
   );
 }
@@ -97,6 +100,145 @@ function StatsLine({ s }: { s: SeasonStats }) {
           </div>
         </div>
       ))}
+    </div>
+  );
+}
+
+/** Single-series line chart (one series: no legend, the heading names it). */
+function LineChart({
+  values,
+  labels,
+  height = 200,
+  digits = 1,
+}: {
+  values: number[];
+  labels: string[];
+  height?: number;
+  digits?: number;
+}) {
+  const { num } = useI18n();
+  const [hover, setHover] = useState<number | null>(null);
+  if (values.length < 2) return null;
+  const w = 600;
+  const pad = { l: 40, r: 12, t: 24, b: 18 };
+  const lo = Math.floor(Math.min(...values) - 1);
+  const hi = Math.ceil(Math.max(...values) + 1);
+  const x = (i: number) => pad.l + (i / (values.length - 1)) * (w - pad.l - pad.r);
+  const y = (v: number) => pad.t + (1 - (v - lo) / (hi - lo || 1)) * (height - pad.t - pad.b);
+  const d = values.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const ticks = [lo, Math.round((lo + hi) / 2), hi];
+  return (
+    <svg
+      viewBox={`0 0 ${w} ${height}`}
+      width="100%"
+      role="img"
+      aria-label={labels.join(', ')}
+      onMouseLeave={() => setHover(null)}
+    >
+      {ticks.map((t) => (
+        <g key={t}>
+          <line x1={pad.l} x2={w - pad.r} y1={y(t)} y2={y(t)} stroke="var(--line)" />
+          <text x={pad.l - 6} y={y(t) + 4} textAnchor="end" fontSize="14" fill="var(--chalk-faint)">
+            {t}
+          </text>
+        </g>
+      ))}
+      <path
+        d={d}
+        fill="none"
+        stroke="var(--flood)"
+        strokeWidth="2"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+      {values.map((v, i) => (
+        <rect
+          key={i}
+          x={x(i) - w / values.length / 2}
+          y={0}
+          width={w / values.length}
+          height={height}
+          fill="transparent"
+          onMouseEnter={() => setHover(i)}
+        />
+      ))}
+      {hover != null && (
+        <g pointerEvents="none">
+          <line x1={x(hover)} x2={x(hover)} y1={pad.t} y2={height - pad.b} stroke="var(--line-strong)" />
+          <circle
+            cx={x(hover)}
+            cy={y(values[hover]!)}
+            r="4"
+            fill="var(--flood)"
+            stroke="var(--turf)"
+            strokeWidth="2"
+          />
+          <text x={Math.min(x(hover) + 8, w - 230)} y={pad.t - 6} fontSize="12" fill="var(--chalk)">
+            {labels[hover]} : {num(values[hover]!, digits)}
+          </text>
+        </g>
+      )}
+      <text
+        x={x(values.length - 1)}
+        y={y(values[values.length - 1]!) - 8}
+        textAnchor="end"
+        fontSize="12"
+        fill="var(--chalk)"
+      >
+        {num(values[values.length - 1]!, digits)}
+      </text>
+    </svg>
+  );
+}
+
+function ProgressPanel({ points }: { points: ProgressPoint[] }) {
+  const { t, num, lang } = useI18n();
+  if (points.length < 2) return <p className="dim">{t('progress.empty')}</p>;
+  const labels = points.map((p) => t('common.season_week', { season: p.season, week: p.week }));
+  const attrs = Object.keys(points[points.length - 1]!.attributes) as Attr[];
+  const first = points[0]!;
+  const last = points[points.length - 1]!;
+  return (
+    <div className="stack">
+      <LineChart values={points.map((p) => p.overall)} labels={labels} />
+      <div className="attr-list">
+        {attrs.map((a) => {
+          const from = first.attributes[a] ?? 0;
+          const to = last.attributes[a] ?? 0;
+          return (
+            <div className="attr" key={a}>
+              <span>{t(`attr.${a}`)}</span>
+              <span className="num">
+                {num(from, 1)} → {num(to, 1)}{' '}
+                <span className={to >= from ? 'delta-up' : 'delta-down'}>({signed(to - from, 1, lang)})</span>
+              </span>
+            </div>
+          );
+        })}
+      </div>
+      <details>
+        <summary className="dim" style={{ cursor: 'pointer' }}>
+          {t('progress.table')}
+        </summary>
+        <table className="data" style={{ marginTop: 8 }}>
+          <thead>
+            <tr>
+              <th></th>
+              <th className="n">{t('player.overall')}</th>
+              <th className="n">{t('state.form')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {[...points].reverse().map((p, i) => (
+              <tr key={i}>
+                <td>{t('common.season_week', { season: p.season, week: p.week })}</td>
+                <td className="n">{num(p.overall, 1)}</td>
+                <td className="n">{num(p.form)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
     </div>
   );
 }
@@ -172,6 +314,10 @@ export function PlayerPage({ view }: { view: GameView }) {
           </div>
         </section>
         <div className="stack">
+          <section className="panel" data-testid="progress">
+            <h3>{t('progress.title')}</h3>
+            <ProgressPanel points={view.progress} />
+          </section>
           <section className="panel">
             <h3>{t('player.potential')}</h3>
             <Stars low={me.potential.low} high={me.potential.high} />

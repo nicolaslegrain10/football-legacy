@@ -346,7 +346,31 @@ pub fn apply_report(s: &mut GameState, r: &MatchReport, involves_me: bool) {
     }
 }
 
+/// Records a weekly progression snapshot (bounded to keep saves small).
+fn record_progress(s: &mut GameState) {
+    let p = s.protagonist();
+    let point = fl_domain::career::ProgressPoint {
+        season: s.date.season,
+        week: s.date.week,
+        age: p.age,
+        overall: (p.overall() * 10.0).round() / 10.0,
+        form: p.state.form.round(),
+        attributes: p
+            .position
+            .key_attributes()
+            .iter()
+            .map(|(a, _)| (*a, (p.attributes.get(*a) * 10.0).round() / 10.0))
+            .collect(),
+    };
+    s.career.progress.push(point);
+    let len = s.career.progress.len();
+    if len > 400 {
+        s.career.progress.drain(0..len - 400);
+    }
+}
+
 pub fn end_week(s: &mut GameState) {
+    record_progress(s);
     s.date.week += 1;
     if s.date.week >= s.competition.weeks_in_season {
         season_end(s);

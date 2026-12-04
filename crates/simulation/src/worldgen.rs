@@ -411,6 +411,7 @@ pub fn new_career(input: &NewCareerInput) -> Result<GameState, String> {
             career_totals: SeasonStats::default(),
             season_history: vec![],
             scout_interest: 0.0,
+            progress: vec![],
         },
         narrative: NarrativeState::default(),
         lineup: None,

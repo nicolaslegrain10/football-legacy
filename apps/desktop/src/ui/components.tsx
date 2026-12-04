@@ -129,7 +129,12 @@ export function useEventText() {
   };
 }
 
-export function signed(n: number, digits = 1): string {
-  const s = n.toFixed(digits);
-  return n > 0 ? `+${s}` : s;
+export function signed(n: number, digits = 1, lang = 'en'): string {
+  const s = new Intl.NumberFormat(lang, {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+    signDisplay: 'exceptZero',
+  }).format(n);
+  // Use a plain hyphen-minus for consistency with the rest of the UI.
+  return s.replace('\u2212', '-');
 }

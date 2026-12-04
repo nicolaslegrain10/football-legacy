@@ -17,5 +17,6 @@ describe('components', () => {
   it('formats signed deltas', () => {
     expect(signed(0.25, 2)).toBe('+0.25');
     expect(signed(-3, 0)).toBe('-3');
+    expect(signed(0.7, 1, 'fr')).toBe('+0,7');
   });
 });

@@ -298,6 +298,7 @@ pub fn view(s: &GameState) -> GameView {
         journal: s.career.journal.iter().rev().take(60).cloned().collect(),
         objectives: career::objectives(s),
         squad_status: career::squad_status(s),
+        progress: s.career.progress.clone(),
         season_summary: s.season_summary.clone(),
         settings: s.career.settings.clone(),
     }

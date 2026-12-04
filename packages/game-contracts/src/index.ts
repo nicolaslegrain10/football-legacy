@@ -53,6 +53,7 @@ export type { PlayerCard } from './generated/PlayerCard';
 export type { PlayerLine } from './generated/PlayerLine';
 export type { Position } from './generated/Position';
 export type { PotentialEstimate } from './generated/PotentialEstimate';
+export type { ProgressPoint } from './generated/ProgressPoint';
 export type { ProtagonistView } from './generated/ProtagonistView';
 export type { QteInput } from './generated/QteInput';
 export type { QteKey } from './generated/QteKey';

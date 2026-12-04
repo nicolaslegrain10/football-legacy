@@ -15,8 +15,8 @@ Document vivant, **mis à jour à la fin de chaque lot**. Il permet de reprendre
 | Clé | Valeur |
 |---|---|
 | Branche de travail | `feat/evolutions` (basée sur `chore/v0.1-validation`, PR #1) |
-| Dernier lot terminé | Lot 6 |
-| Lot en cours | Lot 7 |
+| Dernier lot terminé | Lot 7 |
+| Lot en cours | Lot 8 |
 | Dernière mise à jour | 2026-12-04 |
 
 ## Définition de terminé (chaque lot)
@@ -87,11 +87,14 @@ Limite connue : dans l'application Tauri, le téléchargement passe par le navig
 - [x] Mesures (4 saisons, choix aléatoires) : 40 % détectés, 21 % passent un essai, 71 % des essais réussis, 4 % rejoignent un centre
 - [x] Tests `joining_an_academy_moves_the_character_to_a_new_league` et `academy_trial_depends_on_the_player`
 
-### Lot 7 — Lisibilité de la progression (US-023) et performance front (US-024) · 🔧
-- [ ] Historique hebdomadaire des attributs clés et graphiques dans le profil
-- [ ] Phaser chargé à la demande (chunk initial < 500 ko)
+### Lot 7 — Lisibilité de la progression (US-023) et performance front (US-024) · ✅
+- [x] Instantané hebdomadaire dans la carrière (niveau, forme, attributs clés du poste ; 400 points au plus ; champ rétrocompatible)
+- [x] Profil : courbe du niveau avec survol (ligne de repère et valeur), évolution des attributs clés depuis le début, table de valeurs en accessibilité
+- [x] Phaser chargé à la demande (`@fl/qte/scene`) : bundle initial de 373 ko (114 ko gzip), le chunk Phaser n'est chargé qu'au premier QTE
+- [x] Nombres signés et estimations du potentiel formatés selon la langue (+0,7 en français)
+- [x] Test `weekly_progress_is_recorded_for_charts`
 
-### Lot 8 — Qualité continue · ⏳
+### Lot 8 — Qualité continue · 🔧
 - [ ] Smoke test natif dans la CI Linux (US-020)
 - [ ] Couverture Rust mesurée (`cargo llvm-cov`) avec un seuil sur les modules métier
 - [ ] Montée de version des actions GitHub (avertissement Node 20)
@@ -121,4 +124,5 @@ Voir [OPEN_POINTS.md](OPEN_POINTS.md). Hypothèses prises par défaut en attenda
 | 2026-12-04 | 3 | Formats localisés, export/import/secours, remappage | 7afa5bf |
 | 2026-12-04 | 4 | 18 événements, 2 chaînes, événements liés au match, métrique de répétitivité | 90a51da |
 | 2026-12-04 | 5 | Défenseurs et gardiens jouables, stats et objectifs par poste | 4de77c6 |
-| 2026-12-04 | 6 | Détection, essai, centres de formation et championnat U16 | (ce commit) |
+| 2026-12-04 | 6 | Détection, essai, centres de formation et championnat U16 | 79048d5 |
+| 2026-12-04 | 7 | Courbes de progression, Phaser à la demande, formats localisés | (ce commit) |

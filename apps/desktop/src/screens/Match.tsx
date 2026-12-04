@@ -7,7 +7,7 @@ import type {
   QteInput,
   SituationKind,
 } from '@fl/game-contracts';
-import { mountQte, type KeyMap } from '@fl/qte';
+import type { KeyMap } from '@fl/qte';
 import { useGame } from '../engine/store';
 import { useI18n } from '../i18n';
 import { clubById, Crest, useEventText } from '../ui/components';
@@ -137,18 +137,27 @@ function QteHost({
   useEffect(() => {
     if (!host.current) return;
     sent.current = false;
-    const dispose = mountQte(host.current, {
-      spec,
-      accent,
-      reducedMotion,
-      keymap,
-      onDone: (input: QteInput) => {
-        if (sent.current) return;
-        sent.current = true;
-        void send({ type: 'match_submit_qte', input });
-      },
+    let dispose: (() => void) | null = null;
+    let cancelled = false;
+    const el = host.current;
+    void import('@fl/qte/scene').then(({ mountQte }) => {
+      if (cancelled) return;
+      dispose = mountQte(el, {
+        spec,
+        accent,
+        reducedMotion,
+        keymap,
+        onDone: (input: QteInput) => {
+          if (sent.current) return;
+          sent.current = true;
+          void send({ type: 'match_submit_qte', input });
+        },
+      });
     });
-    return dispose;
+    return () => {
+      cancelled = true;
+      dispose?.();
+    };
   }, [inter.id, spec, accent, reducedMotion, keymap, send]);
   return (
     <div className="stack" data-testid={`qte-${spec.kind}`}>

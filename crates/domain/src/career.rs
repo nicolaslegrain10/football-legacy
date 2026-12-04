@@ -220,6 +220,21 @@ pub struct Career {
     pub career_totals: crate::player::SeasonStats,
     pub season_history: Vec<SeasonRecord>,
     pub scout_interest: f32,
+    /// Weekly snapshots for progression charts (added after V0.1: defaults empty).
+    #[serde(default)]
+    pub progress: Vec<ProgressPoint>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ProgressPoint {
+    pub season: u16,
+    pub week: u8,
+    pub age: u8,
+    pub overall: f32,
+    pub form: f32,
+    /// Key attributes of the character's position at that date.
+    pub attributes: BTreeMap<Attr, f32>,
 }
 
 impl Career {
