@@ -21,6 +21,7 @@ Premier run CI sur `main` : échec sur `cargo fmt --check` (shell Tauri non form
 |---|---|---|---|
 | Majeure | Notes de match pouvant dépasser 10 (trouvé par proptest) | clamp 3-10 | `ratings_are_clamped` |
 | Majeure | Une mesure QTE `NaN`/infinie envoyée par l'UI empoisonnait les résultats et pouvait rendre une sauvegarde illisible | rejet des mesures non finies | `qte_quality_is_monotonic_and_bounded` |
+| Majeure | Résultat affiché d'une action (« À côté ») différent de la statistique enregistrée (tir cadré arrêté) quand l'exécution était très mauvaise | le résultat affiché suit toujours l'événement enregistré | `qte_outcomes_are_nuanced` |
 | Mineure | Champs texte de création sans longueur maximale | limite à 40 caractères | `invalid_career_input_rejected` |
 | Mineure | Flux E2E : l'UI entrait directement dans une partie déjà en mémoire | l'écran titre s'affiche toujours et propose « Continuer » | E2E |
 | Mineure | Minute affichée au tableau de score ≠ minute de l'intervention | affichage aligné | visuel |

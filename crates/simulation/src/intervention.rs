@@ -663,22 +663,19 @@ fn resolve(s: &mut MatchSession, action: ActionKind, q: f32, zone: Option<u8>, p
         });
         let before = s.events.len();
         let goal = s.record_shot(side, me, assist, xg, p_goal, origin, true);
-        // A poorly executed shot is never a save-worthy effort: downgrade.
-        let kind = s.events[before..]
+        // The displayed outcome must always match the recorded event/stats.
+        let last = s.events[before..]
             .iter()
             .rev()
             .find(|e| e.player == Some(me))
-            .map(|e| e.kind);
+            .cloned();
         let out = if goal {
             OutcomeKind::Goal
         } else {
-            match kind {
-                Some(MatchEventKind::ShotSaved) | Some(MatchEventKind::PenaltyMissed)
-                    if q >= 0.2 =>
-                {
-                    OutcomeKind::Saved
-                }
-                Some(MatchEventKind::ShotBlocked) => OutcomeKind::Blocked,
+            match last.map(|e| (e.kind, e.secondary.is_some())) {
+                Some((MatchEventKind::ShotSaved, _))
+                | Some((MatchEventKind::PenaltyMissed, true)) => OutcomeKind::Saved,
+                Some((MatchEventKind::ShotBlocked, _)) => OutcomeKind::Blocked,
                 _ => OutcomeKind::Wide,
             }
         };

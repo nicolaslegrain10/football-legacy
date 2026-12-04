@@ -400,6 +400,20 @@ fn qte_outcomes_are_nuanced() {
         let err = if i % 2 == 0 { 0 } else { 5000 };
         intervention::submit(&mut m, &QteInput::Timing { error_ms: err }, &s.players).unwrap();
         let r = m.last_result.clone().unwrap();
+        // Regression: the outcome shown to the player must match the recorded event.
+        let ev = m
+            .events
+            .iter()
+            .rev()
+            .find(|e| e.player == Some(s.career.player) && e.by_protagonist)
+            .unwrap();
+        let expected = match ev.kind {
+            MatchEventKind::Goal => OutcomeKind::Goal,
+            MatchEventKind::ShotSaved => OutcomeKind::Saved,
+            MatchEventKind::ShotBlocked => OutcomeKind::Blocked,
+            _ => OutcomeKind::Wide,
+        };
+        assert_eq!(r.outcome, expected, "outcome/event mismatch");
         if err == 0 {
             perfect_total += 1;
             perfect_goals += (r.outcome == OutcomeKind::Goal) as u32;
