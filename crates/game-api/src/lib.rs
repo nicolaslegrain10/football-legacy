@@ -32,10 +32,8 @@ impl GameApi {
         let mut saves = None;
         let mut export = None;
         let mut hall_of_fame = None;
-        let mut catalog = None;
         match &cmd {
             Command::ListSaves => saves = Some(self.store.list().map_err(save_err)?),
-            Command::GetCatalog => catalog = Some(self.engine.catalog()),
             Command::ListHallOfFame => {
                 hall_of_fame = Some(self.store.hall_of_fame().map_err(save_err)?)
             }
@@ -119,7 +117,7 @@ impl GameApi {
             notice,
             export,
             hall_of_fame,
-            catalog,
+            catalog: matches!(cmd, Command::GetCatalog).then(|| self.engine.catalog()),
         })
     }
 
