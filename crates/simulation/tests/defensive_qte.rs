@@ -8,7 +8,7 @@ use fl_domain::matchday::*;
 use fl_domain::player::Position;
 use fl_simulation::autoplay::default_input;
 use fl_simulation::data::GameData;
-use fl_simulation::defensive_qte::{ideal_input, reading, Verdict};
+use fl_simulation::defensive_qte::{closed_angle_x, ideal_input, reading, Verdict};
 use fl_simulation::intervention;
 use fl_simulation::match_engine::{MatchSession, Players};
 use fl_simulation::{Engine, GameState};
@@ -298,6 +298,7 @@ fn aerial_duel_needs_placement_and_timing() {
     let sp = base(
         QteKind::Aerial,
         DefenceCue::Aerial {
+            start: 0.5,
             landing: 0.3,
             peak_ms: 1100,
             attacker_at: 0.38,
@@ -368,18 +369,38 @@ fn rush_out_closes_the_angle() {
     let sp = base(
         QteKind::RushOut,
         DefenceCue::RushOut {
-            attacker_x: 0.4,
+            attacker_x: 0.8,
             touch_ms: 1100,
+            depth: 0.4,
+            speed: 1.0,
+            assist: true,
         },
     );
-    let r = |offset, error_ms| read(&sp, QteInput::RushOut { offset, error_ms });
-    let (q, v) = r(0.0, 0);
+    let r = |keeper_x, error_ms| read(&sp, QteInput::RushOut { keeper_x, error_ms });
+    // The engine's geometry: 0.8 * 0.4 of the way across, on the ball-goal line.
+    assert!((closed_angle_x(0.8, 0.4) - 0.32).abs() < 1e-6);
+    let (q, v) = r(0.32, 0);
     assert!(q > 0.95 && v == Verdict::Play);
-    assert!(r(0.3, 0).0 < q, "angle half open");
-    assert_eq!(r(0.0, 300).1, Verdict::Foul, "late: takes the man");
-    assert_eq!(r(0.0, 1500).1, Verdict::Beaten, "never came out");
-    assert_eq!(r(0.0, -260).1, Verdict::Beaten, "early: chipped or rounded");
-    assert_eq!(r(0.9, 0).1, Verdict::Beaten, "near post open");
+    // The old front-end rule (0.5 * attacker_x = 0.4) is not the geometry.
+    assert!(r(0.4, 0).0 < q, "off the line");
+    assert!(r(0.0, 0).0 < q, "angle half open");
+    assert_eq!(r(0.32, 300).1, Verdict::Foul, "late: takes the man");
+    assert_eq!(r(0.32, 1500).1, Verdict::Beaten, "never came out");
+    assert_eq!(
+        r(0.32, -260).1,
+        Verdict::Beaten,
+        "early: chipped or rounded"
+    );
+    assert_eq!(r(-0.9, 0).1, Verdict::Beaten, "near post open");
+    // The keeper cannot be further than his speed allows.
+    assert!(reading(
+        &sp,
+        &QteInput::RushOut {
+            keeper_x: 0.9,
+            error_ms: -1000
+        }
+    )
+    .is_err());
 }
 
 #[test]
@@ -441,6 +462,105 @@ fn invalid_measurements_are_refused() {
     )
     .is_err());
     assert!(reading(&tackle, &QteInput::Timing { error_ms: 0 }).is_err());
+    // Durations from the bridge are bounded (FOO-8 review: u32::MAX overflowed).
+    for bad in [i32::MIN, i32::MAX, -600_001, 600_001] {
+        assert!(reading(
+            &tackle,
+            &QteInput::Tackle {
+                error_ms: bad,
+                side: 1
+            }
+        )
+        .is_err());
+    }
+    let intercept = base(
+        QteKind::Intercept,
+        DefenceCue::Intercept {
+            pass_ms: 700,
+            cross_ms: 1300,
+            lane: 0.7,
+            start: 0.5,
+            speed: 0.6,
+            reach: 0.08,
+        },
+    );
+    for bad in [u32::MAX, u32::MAX - 100, 600_001] {
+        assert!(
+            reading(
+                &intercept,
+                &QteInput::Intercept {
+                    position: 0.53,
+                    moved_ms: bad
+                }
+            )
+            .is_err(),
+            "moved_ms {bad}"
+        );
+    }
+    assert!(reading(
+        &intercept,
+        &QteInput::Intercept {
+            position: 0.53,
+            moved_ms: 600_000
+        }
+    )
+    .is_ok());
+    let aerial = base(
+        QteKind::Aerial,
+        DefenceCue::Aerial {
+            start: 0.5,
+            landing: 0.3,
+            peak_ms: 1100,
+            attacker_at: 0.38,
+            speed: 0.5,
+        },
+    );
+    assert!(reading(
+        &aerial,
+        &QteInput::Aerial {
+            position: 0.5,
+            error_ms: i32::MAX
+        }
+    )
+    .is_err());
+    let rush = base(
+        QteKind::RushOut,
+        DefenceCue::RushOut {
+            attacker_x: 0.4,
+            touch_ms: 1100,
+            depth: 0.4,
+            speed: 1.0,
+            assist: false,
+        },
+    );
+    assert!(reading(
+        &rush,
+        &QteInput::RushOut {
+            keeper_x: 0.0,
+            error_ms: i32::MIN
+        }
+    )
+    .is_err());
+    for bad in [i32::MAX, i32::MIN] {
+        assert!(intervention::quality(
+            &base(
+                QteKind::Save,
+                DefenceCue::Save {
+                    release_ms: 800,
+                    flight_ms: 850,
+                    aim_x: 0.1,
+                    aim_y: 0.8,
+                    penalty: false
+                }
+            ),
+            &QteInput::Save {
+                dive_x: 0.1,
+                dive_y: 0.8,
+                dive_ms: bad
+            }
+        )
+        .is_err());
+    }
     let save = base(
         QteKind::Save,
         DefenceCue::Save {
@@ -689,12 +809,223 @@ fn keeper_saves_follow_the_dive() {
     let g = rate(&good, |o| *o == OutcomeKind::KeeperSave);
     assert!(g > 0.3 && g < 0.98, "good dives save {g}");
     assert_eq!(rate(&late, |o| *o == OutcomeKind::KeeperSave), 0.0);
-    // A late dive is beaten but the shot can still miss: failure is not always a goal.
-    let conceded = rate(&late, |o| *o == OutcomeKind::GoalConceded);
+    // The shot was shown on target: a dive that is too late concedes it, always.
+    assert_eq!(rate(&late, |o| *o == OutcomeKind::GoalConceded), 1.0);
+}
+
+/// Events of a resolved save: the shot the player saw cross the frame is a
+/// goal or a save, never wide or blocked (a penalty is never just missed).
+fn assert_on_target_only(m: &MatchSession, r: &InterventionResult) {
     assert!(
-        conceded > 0.3 && conceded < 1.0,
-        "late dives concede {conceded}"
+        matches!(
+            r.outcome,
+            OutcomeKind::KeeperSave | OutcomeKind::GoalConceded
+        ),
+        "{:?}",
+        r.outcome
     );
+    for e in &m.events {
+        assert!(
+            !matches!(
+                e.kind,
+                MatchEventKind::ShotWide | MatchEventKind::ShotBlocked
+            ),
+            "{:?}",
+            e.kind
+        );
+        if e.kind == MatchEventKind::PenaltyMissed {
+            assert!(e.secondary.is_some(), "a missed penalty here is a save");
+        }
+    }
+    let st = team_stats(m);
+    let opp = &m.sides[m.protagonist_side.unwrap().other().idx()].stats;
+    assert_eq!(opp.shots, 1);
+    assert_eq!(
+        opp.shots_on_target, 1,
+        "the shot shown on target counts as such"
+    );
+    assert_eq!(st.saves, u32::from(r.outcome == OutcomeKind::KeeperSave));
+}
+
+#[test]
+fn a_shot_shown_on_target_never_ends_wide() {
+    let inputs: [(&str, fn(&QteSpec) -> QteInput); 4] = [
+        ("ideal", |sp| ideal_input(sp).unwrap()),
+        ("late", |sp| match sp.defence {
+            Some(DefenceCue::Save {
+                aim_x,
+                aim_y,
+                flight_ms,
+                ..
+            }) => QteInput::Save {
+                dive_x: aim_x,
+                dive_y: aim_y,
+                dive_ms: flight_ms as i32,
+            },
+            _ => unreachable!(),
+        }),
+        ("wrong side", |sp| match sp.defence {
+            Some(DefenceCue::Save { aim_x, aim_y, .. }) => QteInput::Save {
+                dive_x: 1.0 - aim_x,
+                dive_y: aim_y,
+                dive_ms: 100,
+            },
+            _ => unreachable!(),
+        }),
+        ("auto", |_| QteInput::Auto),
+    ];
+    for situation in [SituationKind::KeeperShot, SituationKind::PenaltyAgainst] {
+        for (name, input) in inputs {
+            let out = play(
+                Position::Gk,
+                situation,
+                ActionKind::Dive,
+                150,
+                input,
+                |m, r| {
+                    assert_on_target_only(m, r);
+                    // The result carries what was shown and where the ball went.
+                    let f = r.finish.as_ref().expect("finish");
+                    let cue = spec_cue(m);
+                    assert_eq!((f.ball_x, f.ball_y), cue);
+                },
+            );
+            assert!(!out.is_empty(), "{name}");
+        }
+    }
+}
+
+/// Aim of the shot cue still held by the session's pending view or last result.
+fn spec_cue(m: &MatchSession) -> (f32, f32) {
+    match m.last_result.as_ref().unwrap().finish.as_ref().unwrap().cue {
+        DefenceCue::Save { aim_x, aim_y, .. } => (aim_x, aim_y),
+        _ => unreachable!(),
+    }
+}
+
+#[test]
+fn let_my_player_execute_saves_like_the_automatic_keeper() {
+    // Same sample of shots: "auto" on the shown cue, the automatic keeper
+    // (no cue), and the ideal gesture. FOO-8 review: the cue was ignored and
+    // the stop rate fell to 0.137 against 0.22.
+    let n = 500;
+    let auto = play(
+        Position::Gk,
+        SituationKind::KeeperShot,
+        ActionKind::Dive,
+        n,
+        |_| QteInput::Auto,
+        |_, _| {},
+    );
+    let s = state(3, Position::Gk);
+    let mut baseline = Vec::new();
+    for i in 0..n {
+        let Some(mut m) = session(&s, i, Position::Gk) else {
+            continue;
+        };
+        open(
+            &mut m,
+            &s.players,
+            SituationKind::KeeperShot,
+            ActionKind::Dive,
+        );
+        // Automatic simulation: no cue was ever staged.
+        m.pending.as_mut().unwrap().view.qte = None;
+        intervention::auto_resolve(&mut m, &s.players);
+        baseline.push(m.last_result.clone().unwrap().outcome);
+    }
+    let ideal = play(
+        Position::Gk,
+        SituationKind::KeeperShot,
+        ActionKind::Dive,
+        n,
+        |sp| ideal_input(sp).unwrap(),
+        |_, _| {},
+    );
+    let (a, b, g) = (
+        rate(&auto, |o| *o == OutcomeKind::KeeperSave),
+        rate(&baseline, |o| *o == OutcomeKind::KeeperSave),
+        rate(&ideal, |o| *o == OutcomeKind::KeeperSave),
+    );
+    println!("auto {a:.3} baseline {b:.3} ideal {g:.3}");
+    assert!(a >= b - 0.03, "auto on the cue {a} vs automatic keeper {b}");
+    assert!(
+        a < g,
+        "an ideal gesture beats the automatic keeper: {a} / {g}"
+    );
+}
+
+#[test]
+fn a_shot_that_beats_the_keeper_but_misses_the_frame_is_counted_and_never_saved() {
+    use fl_simulation::match_engine::{ShotFate, ShotOrigin};
+    let s = state(3, Position::Gk);
+    for origin in [ShotOrigin::OpenPlay, ShotOrigin::Penalty] {
+        let mut m = (0..40)
+            .find_map(|i| session(&s, i, Position::Gk))
+            .expect("on pitch");
+        let side = m.protagonist_side.unwrap();
+        let att = side.other();
+        let shooter = m.sides[att.idx()].on_pitch[1].id;
+        let goal = m.record_shot_as(att, shooter, None, 0.4, 1.0, origin, true, ShotFate::Missed);
+        assert!(!goal, "a missed shot never scores, whatever p_goal");
+        let st = &m.sides[att.idx()].stats;
+        assert_eq!((st.shots, st.shots_on_target), (1, 0));
+        assert!((st.xg - 0.4).abs() < 1e-6);
+        assert_eq!(m.sides[side.idx()].stats.saves, 0, "no save credited");
+        assert_eq!(m.lines[&shooter].shots, 1);
+        assert_eq!(m.lines[&shooter].shots_on_target, 0);
+        let kinds: Vec<_> = m.events.iter().map(|e| e.kind).collect();
+        let miss = if origin == ShotOrigin::Penalty {
+            MatchEventKind::PenaltyMissed
+        } else {
+            MatchEventKind::ShotWide
+        };
+        assert!(kinds.contains(&miss), "{kinds:?}");
+        assert_eq!(
+            kinds.contains(&MatchEventKind::BigChance),
+            origin == ShotOrigin::OpenPlay
+        );
+        assert!(m
+            .events
+            .iter()
+            .filter(|e| e.kind == miss)
+            .all(|e| e.secondary.is_none()));
+    }
+}
+
+#[test]
+fn a_rush_out_beaten_by_the_gesture_is_never_a_save() {
+    // Left too early: the attacker rounds or chips him. Counted as a shot,
+    // goal or wide, and the keeper is never credited a save.
+    let out = play(
+        Position::Gk,
+        SituationKind::KeeperOneOnOne,
+        ActionKind::RushOut,
+        200,
+        |sp| match sp.defence {
+            Some(DefenceCue::RushOut {
+                attacker_x, depth, ..
+            }) => QteInput::RushOut {
+                keeper_x: closed_angle_x(attacker_x, depth),
+                error_ms: -3 * sp.window_ms as i32,
+            },
+            _ => unreachable!(),
+        },
+        |m, r| {
+            assert!(matches!(
+                r.outcome,
+                OutcomeKind::GoalConceded | OutcomeKind::Wide
+            ));
+            assert_eq!(team_stats(m).saves, 0);
+            let opp = &m.sides[m.protagonist_side.unwrap().other().idx()].stats;
+            assert_eq!(opp.shots, 1);
+            assert_eq!(
+                opp.shots_on_target,
+                u32::from(r.outcome == OutcomeKind::GoalConceded)
+            );
+        },
+    );
+    assert!(out.contains(&OutcomeKind::Wide) && out.contains(&OutcomeKind::GoalConceded));
 }
 
 #[test]
@@ -705,9 +1036,14 @@ fn rush_out_and_distribution_outcomes_follow_the_gesture() {
         SituationKind::KeeperOneOnOne,
         ActionKind::RushOut,
         120,
-        |sp| QteInput::RushOut {
-            offset: 0.0,
-            error_ms: 4 * sp.window_ms as i32,
+        |sp| match sp.defence {
+            Some(DefenceCue::RushOut {
+                attacker_x, depth, ..
+            }) => QteInput::RushOut {
+                keeper_x: closed_angle_x(attacker_x, depth),
+                error_ms: 4 * sp.window_ms as i32,
+            },
+            _ => unreachable!(),
         },
         |m, _| {
             assert_eq!(team_stats(m).fouls, 1);
@@ -715,6 +1051,9 @@ fn rush_out_and_distribution_outcomes_follow_the_gesture() {
                 .events
                 .iter()
                 .any(|e| e.kind == MatchEventKind::PenaltyAwarded));
+            // The foul chains on a penalty to face.
+            let next = m.pending.as_ref().expect("penalty to face");
+            assert_eq!(next.view.situation, SituationKind::PenaltyAgainst);
         },
     );
     assert!(late.iter().all(|o| *o == OutcomeKind::PenaltyConceded));
@@ -771,7 +1110,20 @@ fn rush_out_and_distribution_outcomes_follow_the_gesture() {
 #[test]
 fn let_my_player_execute_still_works_on_gestures() {
     for (pos, situation, action, _) in CASES {
-        let out = play(pos, situation, action, 30, |_| QteInput::Auto, |_, _| {});
+        let out = play(
+            pos,
+            situation,
+            action,
+            30,
+            |_| QteInput::Auto,
+            |_, r| {
+                // The result always carries the cue that was played, with a
+                // verdict that imposed nothing (the engine played).
+                let f = r.finish.as_ref().expect("finish");
+                assert_eq!(f.verdict, Verdict::Play);
+                assert_eq!((f.gesture_x, f.gesture_y), (None, None));
+            },
+        );
         assert!(!out.is_empty());
     }
 }

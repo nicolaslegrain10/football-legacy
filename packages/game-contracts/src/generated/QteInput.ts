@@ -50,10 +50,11 @@ dive_x: number, dive_y: number,
  */
 dive_ms: number, } | { "kind": "rush_out", 
 /**
- * Keeper offset from the line ball → goal centre, in goal half-widths
- * (signed; 0 = angle closed).
+ * Raw keeper lateral position when he leaves the line, in goal
+ * half-widths (-1 = left post, 1 = right post). The engine computes
+ * the angle and the reachability.
  */
-offset: number, 
+keeper_x: number, 
 /**
  * Rush start minus the heavy touch (ms); negative = early.
  */

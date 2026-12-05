@@ -307,6 +307,8 @@ pub enum DefenceCue {
         reach: f32,
     },
     Aerial {
+        /// Where the defender stands along the box at the start.
+        start: f32,
         /// Where the ball drops along the box.
         landing: f32,
         /// When the ball is at heading height.
@@ -333,6 +335,14 @@ pub enum DefenceCue {
         attacker_x: f32,
         /// When the attacker's heavy touch leaves the ball loose.
         touch_ms: u32,
+        /// How far out the keeper stands to close the angle, as a fraction of
+        /// the way from the goal centre to the ball (the engine's geometry:
+        /// the ideal lateral position is `attacker_x * depth`).
+        depth: f32,
+        /// Keeper lateral speed, in goal half-widths per second.
+        speed: f32,
+        /// Show the ideal position (easier settings, decided by the engine).
+        assist: bool,
     },
     Distribution {
         targets: Vec<DistributionTarget>,
@@ -448,9 +458,10 @@ pub enum QteInput {
         dive_ms: i32,
     },
     RushOut {
-        /// Keeper offset from the line ball → goal centre, in goal half-widths
-        /// (signed; 0 = angle closed).
-        offset: f32,
+        /// Raw keeper lateral position when he leaves the line, in goal
+        /// half-widths (-1 = left post, 1 = right post). The engine computes
+        /// the angle and the reachability.
+        keeper_x: f32,
         /// Rush start minus the heavy touch (ms); negative = early.
         error_ms: i32,
     },
@@ -523,6 +534,40 @@ pub enum ExecutionGrade {
     Missed,
 }
 
+/// What a defensive gesture imposed on the resolution.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub enum Verdict {
+    /// Nothing imposed: the dice decide, weighted by the quality.
+    Play,
+    /// The gesture is a foul (tackle through the man, late lunge, keeper
+    /// taking the attacker, jumping into the attacker's back).
+    Foul,
+    /// The gesture cannot win the ball (wrong side, too late, out of reach,
+    /// marked or under-hit target).
+    Beaten,
+}
+
+/// What the player saw and did, returned with the result so that the UI can
+/// stage the end of the action exactly as the engine resolved it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct DefenceFinish {
+    /// The cue that was played.
+    pub cue: DefenceCue,
+    pub verdict: Verdict,
+    /// Where the ball ends up, in the cue's own coordinates (save: goal
+    /// units; tackle: side -1/1 it is pushed to; intercept/aerial: track
+    /// position; rush-out: attacker lateral position; distribution:
+    /// target lateral position and distance).
+    pub ball_x: f32,
+    pub ball_y: f32,
+    /// Where the defender or keeper went (same coordinates, per kind); `None`
+    /// when the engine played for the character.
+    pub gesture_x: Option<f32>,
+    pub gesture_y: Option<f32>,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct InterventionResult {
@@ -537,4 +582,7 @@ pub struct InterventionResult {
     pub xg: f32,
     /// Teammate who scored from the character's pass, if any.
     pub assisted: Option<PlayerId>,
+    /// Defensive gesture played, to stage its outcome (FOO-8).
+    #[serde(default)]
+    pub finish: Option<DefenceFinish>,
 }

@@ -768,18 +768,23 @@ pub fn submit(s: &mut MatchSession, input: &QteInput, players: &Players) -> Resu
     let action = pending.view.chosen.ok_or("choose an action first")?;
     let spec = pending.view.qte.clone().ok_or("no QTE pending")?;
     let me = s.protagonist.expect("pending implies protagonist");
-    let q = match input {
-        QteInput::Auto => {
+    // One reading of the measurement gives both the quality and the verdict.
+    let defence = crate::defensive_qte::reading(&spec, input)?;
+    let q = match (input, defence) {
+        (QteInput::Auto, _) => {
             let skill = action_skill(&players[&me], action, pending.view.situation);
             auto_quality(s, skill)
         }
-        other => quality(&spec, other)?,
+        (_, Some(r)) => r.quality,
+        (other, None) => quality(&spec, other)?,
     };
     let zone = match input {
         QteInput::Direction { zone, .. } => Some(*zone),
+        // "Let my player execute" a save: he dives like the automatic keeper,
+        // against the shot that was shown (resolved in `defending`).
+        QteInput::Auto if action == ActionKind::Dive => Some(s.rng.range_u32(0, 5) as u8),
         _ => None,
     };
-    let defence = crate::defensive_qte::reading(&spec, input)?;
     s.pending.as_mut().expect("checked").defence = defence;
     resolve(s, action, q, zone, players);
     Ok(())
@@ -1171,6 +1176,12 @@ fn finish_resolution(
         outcome,
         xg,
         assisted,
+        finish: p
+            .view
+            .qte
+            .as_ref()
+            .and_then(|spec| spec.defence.as_ref())
+            .map(|cue| crate::defensive_qte::finish(cue, p.defence.as_ref())),
     };
     s.results.push(result.clone());
     s.last_result = Some(result);

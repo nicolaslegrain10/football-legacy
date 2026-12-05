@@ -5,7 +5,7 @@
 
 use crate::defensive_qte::{zone_of, Verdict};
 use crate::intervention::PendingIntervention;
-use crate::match_engine::{w_shooter, MatchSession, Players, ShotOrigin};
+use crate::match_engine::{w_shooter, MatchSession, Players, ShotFate, ShotOrigin};
 use fl_domain::matchday::*;
 use fl_domain::player::Position;
 use fl_domain::{Attr, PlayerId};
@@ -302,19 +302,17 @@ fn keeper(
         return (out, xg, None);
     }
 
-    // Where the shooter aims (hidden): low corners most often.
-    let shot_zone = s
-        .rng
-        .weighted_index(&[0.12, 0.08, 0.12, 0.26, 0.16, 0.26])
-        .unwrap_or(3) as u8;
-    // A manual dive faces the shot the player saw.
-    let shot_zone = match (
-        p.defence,
-        p.view.qte.as_ref().and_then(|q| q.defence.as_ref()),
-    ) {
-        (Some(_), Some(DefenceCue::Save { aim_x, aim_y, .. })) => zone_of(*aim_x, *aim_y),
-        _ => shot_zone,
+    // Where the shooter aims: the shot the player was shown, if any
+    // (then it is on target), else hidden: low corners most often.
+    let shown = match p.view.qte.as_ref().and_then(|q| q.defence.as_ref()) {
+        Some(DefenceCue::Save { aim_x, aim_y, .. }) => Some(zone_of(*aim_x, *aim_y)),
+        _ => None,
     };
+    let shot_zone = shown.unwrap_or_else(|| {
+        s.rng
+            .weighted_index(&[0.12, 0.08, 0.12, 0.26, 0.16, 0.26])
+            .unwrap_or(3) as u8
+    });
     let (xg, origin) = match situation {
         SituationKind::PenaltyAgainst => (0.76, ShotOrigin::Penalty),
         SituationKind::KeeperOneOnOne => (0.38, ShotOrigin::OpenPlay),
@@ -343,18 +341,30 @@ fn keeper(
         ShotOrigin::Penalty => 0.9,
         _ => (0.45 + fin * 0.35 + xg * 0.4).clamp(0.3, 0.92),
     };
-    let p_goal = (on_target * (1.0 - save)).clamp(0.01, 0.92);
     let before = s.events.len();
-    let goal = if forced.is_some() {
+    let goal = if shown.is_some() {
+        // The player saw this shot cross the frame: it is a goal or a save,
+        // never a miss. A gesture that beat the keeper is a goal, and `save`
+        // already is the chance to stop a shot on target.
+        let p_goal = if forced.is_some() {
+            1.0
+        } else {
+            (1.0 - save).clamp(0.01, 0.98)
+        };
+        s.record_shot_as(att, opp, None, xg, p_goal, origin, true, ShotFate::OnTarget)
+    } else if forced.is_some() {
         // Beaten by the gesture: no save is possible. On target it is a
         // goal, otherwise it goes wide; the keeper is never credited a save.
-        if s.rng.chance(p_goal) {
-            s.record_shot(att, opp, None, xg, 1.0, origin, true)
+        let p_goal = (on_target * (1.0 - save)).clamp(0.01, 0.92);
+        let fate = if s.rng.chance(p_goal) {
+            ShotFate::OnTarget
         } else {
-            record_wide(s, att, opp, xg, origin);
-            false
-        }
+            ShotFate::Missed
+        };
+        let p = if fate == ShotFate::OnTarget { 1.0 } else { 0.0 };
+        s.record_shot_as(att, opp, None, xg, p, origin, true, fate)
     } else {
+        let p_goal = (on_target * (1.0 - save)).clamp(0.01, 0.92);
         s.record_shot(att, opp, None, xg, p_goal, origin, true)
     };
     let last = s.events[before..]
@@ -376,34 +386,6 @@ fn keeper(
     let chain = (outcome == OutcomeKind::KeeperSave && s.rng.chance(0.6))
         .then_some(SituationKind::KeeperDistribution);
     (outcome, xg, chain)
-}
-
-/// A shot that beat the keeper but missed the target: counted like any
-/// shot, recorded as wide (a missed penalty without a save).
-fn record_wide(s: &mut MatchSession, att: Side, shooter: PlayerId, xg: f32, origin: ShotOrigin) {
-    let minute = s.minute();
-    s.sides[att.idx()].stats.shots += 1;
-    s.sides[att.idx()].stats.xg += xg;
-    let l = s.line(shooter);
-    l.shots += 1;
-    l.xg += xg;
-    if xg >= 0.3 && origin == ShotOrigin::OpenPlay {
-        s.push_event(
-            minute,
-            att,
-            MatchEventKind::BigChance,
-            Some(shooter),
-            None,
-            Some(xg),
-            true,
-        );
-    }
-    let kind = if origin == ShotOrigin::Penalty {
-        MatchEventKind::PenaltyMissed
-    } else {
-        MatchEventKind::ShotWide
-    };
-    s.push_event(minute, att, kind, Some(shooter), None, Some(xg), true);
 }
 
 fn distribution(

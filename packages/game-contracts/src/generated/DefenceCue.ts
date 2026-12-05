@@ -44,6 +44,10 @@ speed: number,
  */
 reach: number, } | { "kind": "aerial", 
 /**
+ * Where the defender stands along the box at the start.
+ */
+start: number, 
+/**
  * Where the ball drops along the box.
  */
 landing: number, 
@@ -83,7 +87,21 @@ attacker_x: number,
 /**
  * When the attacker's heavy touch leaves the ball loose.
  */
-touch_ms: number, } | { "kind": "distribution", targets: Array<DistributionTarget>, 
+touch_ms: number, 
+/**
+ * How far out the keeper stands to close the angle, as a fraction of
+ * the way from the goal centre to the ball (the engine's geometry:
+ * the ideal lateral position is `attacker_x * depth`).
+ */
+depth: number, 
+/**
+ * Keeper lateral speed, in goal half-widths per second.
+ */
+speed: number, 
+/**
+ * Show the ideal position (easier settings, decided by the engine).
+ */
+assist: boolean, } | { "kind": "distribution", targets: Array<DistributionTarget>, 
 /**
  * Throw (short and precise) rather than kick.
  */

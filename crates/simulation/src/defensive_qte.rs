@@ -8,25 +8,16 @@
 //! gesture is never a guaranteed success: `crate::defending` still rolls the
 //! dice with the quality, the character's skills and the opposition.
 //!
-//! Automatic modes (`auto_resolve`, "let my player execute") never go
-//! through this module: the simulation used by `balance-report` is unchanged.
+//! `auto_resolve` (auto-simulation) never goes through this module: the
+//! simulation used by `balance-report` is unchanged. "Let my player execute"
+//! (`QteInput::Auto`) plays the cue that was shown: for a save, the shot is the
+//! one on screen (see `crate::defending`).
 
 use crate::match_engine::MatchSession;
 use fl_domain::matchday::*;
 use serde::{Deserialize, Serialize};
 
-/// What the gesture imposes on the resolution.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum Verdict {
-    /// Nothing imposed: the dice decide, weighted by the quality.
-    Play,
-    /// The gesture is a foul (tackle through the man, late lunge, keeper
-    /// taking the attacker, jumping into the attacker's back).
-    Foul,
-    /// The gesture cannot win the ball (wrong side, too late, out of reach,
-    /// marked or under-hit target).
-    Beaten,
-}
+pub use fl_domain::matchday::Verdict;
 
 /// Engine reading of a defensive measurement.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -34,6 +25,9 @@ pub struct DefenceReading {
     /// Execution quality 0..1.
     pub quality: f32,
     pub verdict: Verdict,
+    /// Where the gesture went (see `DefenceFinish`).
+    #[serde(default)]
+    pub gesture: Option<(f32, f32)>,
 }
 
 /// Goal size in metres, to measure dives in real distances.
@@ -49,6 +43,9 @@ pub const INTERCEPT_GRACE_MS: u32 = 150;
 /// A gesture this late (ms) is no commitment at all: the defender or the
 /// keeper never went, so the attacker simply carries on (beaten, no foul).
 pub const NO_COMMIT_MS: i32 = 900;
+/// Bound (ms) of any duration measured by the UI: anything beyond is refused
+/// (the bridge is untrusted; keeps all time arithmetic far from overflow).
+pub const MAX_GESTURE_MS: u32 = 600_000;
 /// Slack (track fraction) accepted when checking a reported position.
 const POSITION_SLACK: f32 = 0.05;
 
@@ -152,6 +149,7 @@ pub fn stage(
             let speed = ((far + 0.05) / (peak_ms as f32 / 1000.0 * 0.6)).max(0.5);
             spec.duration_ms = peak_ms + 1000;
             DefenceCue::Aerial {
+                start: AERIAL_START,
                 landing,
                 peak_ms,
                 attacker_at,
@@ -198,10 +196,18 @@ pub fn stage(
                 touch -= 200.0;
             }
             let touch_ms = touch as u32;
+            let depth = s.rng.range_f32(0.3, 0.5);
+            // Fast enough to reach the ideal spot well before the touch.
+            let speed = ((closed_angle_x(attacker_x, depth).abs() + 0.1)
+                / (touch_ms as f32 / 1000.0 * 0.6))
+                .max(0.5);
             spec.duration_ms = touch_ms + 1200;
             DefenceCue::RushOut {
                 attacker_x,
                 touch_ms,
+                depth,
+                speed,
+                assist: spec.window_ms >= RUSH_ASSIST_WINDOW_MS,
             }
         }
         QteKind::Distribution => {
@@ -224,6 +230,24 @@ pub fn stage(
         _ => return,
     };
     spec.defence = Some(cue);
+}
+
+/// Rush-out: lateral position (goal half-widths) of the keeper on the line
+/// from the ball to the goal centre, when he stands `depth` of the way from
+/// the goal to the ball. The UI draws that same line.
+pub fn closed_angle_x(attacker_x: f32, depth: f32) -> f32 {
+    attacker_x * depth
+}
+
+/// Wide windows (easier settings) show the ideal rush-out position.
+pub const RUSH_ASSIST_WINDOW_MS: u32 = 140;
+
+fn bounded_ms(ms: i64) -> Result<(), String> {
+    if ms.unsigned_abs() > MAX_GESTURE_MS as u64 {
+        Err("QTE time measurement out of bounds".into())
+    } else {
+        Ok(())
+    }
 }
 
 /// Shared timing curve: 1 at the perfect instant, 0.85 at the edge of the
@@ -284,6 +308,7 @@ pub fn reading(spec: &QteSpec, input: &QteInput) -> Result<Option<DefenceReading
             QteInput::Tackle { error_ms, side },
         ) => {
             side_ok(*side)?;
+            bounded_ms(*error_ms as i64)?;
             let e = *error_ms as f32;
             let late_limit = if *sliding { 2.0 * w } else { 3.0 * w };
             if e < -2.0 * w {
@@ -313,6 +338,7 @@ pub fn reading(spec: &QteSpec, input: &QteInput) -> Result<Option<DefenceReading
             QteInput::Intercept { position, moved_ms },
         ) => {
             finite(&[*position])?;
+            bounded_ms(*moved_ms as i64)?;
             let position = position.clamp(0.0, 1.0);
             let moved = (position - start).abs();
             let time = cross_ms.saturating_sub(*moved_ms) as f32 / 1000.0;
@@ -332,6 +358,7 @@ pub fn reading(spec: &QteSpec, input: &QteInput) -> Result<Option<DefenceReading
         }
         (
             DefenceCue::Aerial {
+                start,
                 landing,
                 peak_ms,
                 attacker_at,
@@ -340,9 +367,10 @@ pub fn reading(spec: &QteSpec, input: &QteInput) -> Result<Option<DefenceReading
             QteInput::Aerial { position, error_ms },
         ) => {
             finite(&[*position])?;
+            bounded_ms(*error_ms as i64)?;
             let position = position.clamp(0.0, 1.0);
             let time = (*peak_ms as i64 + *error_ms as i64).max(0) as f32 / 1000.0;
-            if (position - AERIAL_START).abs() > speed * time + POSITION_SLACK {
+            if (position - start).abs() > speed * time + POSITION_SLACK {
                 return Err("unreachable aerial position".into());
             }
             let ptol = tol + 0.04;
@@ -374,6 +402,7 @@ pub fn reading(spec: &QteSpec, input: &QteInput) -> Result<Option<DefenceReading
             },
         ) => {
             finite(&[*dive_x, *dive_y])?;
+            bounded_ms(*dive_ms as i64)?;
             let dx = (dive_x.clamp(-0.5, 1.5) - aim_x) * GOAL_W;
             let dy = (dive_y.clamp(-0.5, 1.5) - aim_y) * GOAL_H;
             let d = dx.hypot(dy);
@@ -393,11 +422,28 @@ pub fn reading(spec: &QteSpec, input: &QteInput) -> Result<Option<DefenceReading
                 (q, Play)
             }
         }
-        (DefenceCue::RushOut { .. }, QteInput::RushOut { offset, error_ms }) => {
-            finite(&[*offset])?;
-            let atol = 0.15 + tol;
+        (
+            DefenceCue::RushOut {
+                attacker_x,
+                touch_ms,
+                depth,
+                speed,
+                ..
+            },
+            QteInput::RushOut { keeper_x, error_ms },
+        ) => {
+            finite(&[*keeper_x])?;
+            bounded_ms(*error_ms as i64)?;
+            let keeper_x = keeper_x.clamp(-1.0, 1.0);
+            // The keeper starts on the centre of his line.
+            let time = (*touch_ms as i64 + *error_ms as i64).max(0) as f32 / 1000.0;
+            if keeper_x.abs() > speed * time + POSITION_SLACK {
+                return Err("unreachable rush-out position".into());
+            }
+            let offset = keeper_x - closed_angle_x(*attacker_x, *depth);
+            let atol = 0.1 + tol;
             let e = *error_ms as f32;
-            let q = 0.5 * distance(*offset, atol, 2.0) + 0.5 * timing(e, 1.5 * w);
+            let q = 0.5 * distance(offset, atol, 2.0) + 0.5 * timing(e, 1.5 * w);
             if e > 3.0 * w && *error_ms < NO_COMMIT_MS {
                 // Arrives after the attacker has the ball back: takes the man.
                 (q.min(0.2), Foul)
@@ -438,7 +484,51 @@ pub fn reading(spec: &QteSpec, input: &QteInput) -> Result<Option<DefenceReading
     Ok(Some(DefenceReading {
         quality: q.clamp(0.0, 1.0),
         verdict,
+        gesture: gesture_of(input),
     }))
+}
+
+/// Where a measurement went, in the coordinates of `DefenceFinish`.
+fn gesture_of(input: &QteInput) -> Option<(f32, f32)> {
+    Some(match input {
+        QteInput::Tackle { side, .. } => (*side as f32, 0.0),
+        QteInput::Intercept { position, .. } | QteInput::Aerial { position, .. } => {
+            (position.clamp(0.0, 1.0), 0.0)
+        }
+        QteInput::Save { dive_x, dive_y, .. } => (dive_x.clamp(-0.5, 1.5), dive_y.clamp(-0.5, 1.5)),
+        QteInput::RushOut { keeper_x, .. } => (keeper_x.clamp(-1.0, 1.0), 0.0),
+        QteInput::Distribution { target, power } => (*target as f32, power.clamp(0.0, 1.0)),
+        _ => return None,
+    })
+}
+
+/// What the UI needs to stage the end of the action (`InterventionResult`).
+/// `reading` is `None` when the engine played for the character.
+pub fn finish(cue: &DefenceCue, reading: Option<&DefenceReading>) -> DefenceFinish {
+    let (ball_x, ball_y) = match cue {
+        DefenceCue::Tackle { attacker_side, .. } => (*attacker_side as f32, 0.0),
+        DefenceCue::Intercept { lane, .. } => (*lane, 0.0),
+        DefenceCue::Aerial { landing, .. } => (*landing, 0.0),
+        DefenceCue::Save { aim_x, aim_y, .. } => (*aim_x, *aim_y),
+        DefenceCue::RushOut { attacker_x, .. } => (*attacker_x, 0.0),
+        DefenceCue::Distribution { targets, .. } => {
+            // The target played: the measured one, else the first free one.
+            let i = reading
+                .and_then(|r| r.gesture)
+                .map(|g| g.0 as usize)
+                .or_else(|| targets.iter().position(|t| !t.marked))
+                .unwrap_or(0);
+            targets.get(i).map_or((0.0, 0.0), |t| (t.x, t.distance))
+        }
+    };
+    DefenceFinish {
+        cue: cue.clone(),
+        verdict: reading.map_or(Verdict::Play, |r| r.verdict),
+        ball_x,
+        ball_y,
+        gesture_x: reading.and_then(|r| r.gesture).map(|g| g.0),
+        gesture_y: reading.and_then(|r| r.gesture).map(|g| g.1),
+    }
 }
 
 /// Goal zone 0..5 (top row L,C,R then bottom row L,C,R) of a point in goal units.
@@ -468,8 +558,10 @@ pub fn ideal_input(spec: &QteSpec) -> Option<QteInput> {
             dive_y: *aim_y,
             dive_ms: 0,
         },
-        DefenceCue::RushOut { .. } => QteInput::RushOut {
-            offset: 0.0,
+        DefenceCue::RushOut {
+            attacker_x, depth, ..
+        } => QteInput::RushOut {
+            keeper_x: closed_angle_x(*attacker_x, *depth),
             error_ms: 0,
         },
         DefenceCue::Distribution { targets, .. } => {
