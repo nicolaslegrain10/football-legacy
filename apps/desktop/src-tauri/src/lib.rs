@@ -68,13 +68,26 @@ fn export_open_options() -> tauri_plugin_fs::OpenOptions {
     opts
 }
 
+/// Text shown to the player after an export. A desktop path is shown as is. An
+/// Android `content://` URI is opaque (an id, not a name), so the requested
+/// file name is shown instead; the system picker may have renamed a clash
+/// (`name (1).json`), which the app cannot read back.
+fn export_label(destination: &str, file_name: &str) -> String {
+    if destination.starts_with("content://") {
+        file_name.to_owned()
+    } else {
+        destination.to_owned()
+    }
+}
+
 /// "Save as…": asks the engine for the exported save, lets the player pick the
 /// destination with the system save dialog, and writes it from Rust. The
 /// webview gets no filesystem permission. Desktop: native dialog, which asks
 /// before replacing a file. Android: the system document picker
 /// (`ACTION_CREATE_DOCUMENT`), which lets the player choose any folder
 /// (Downloads, Drive...) and never overwrites silently (it renames a clash).
-/// Returns a display name of the destination, or `None` if cancelled.
+/// Returns what to show the player (see [`export_label`]), or `None` if
+/// cancelled.
 #[tauri::command]
 async fn export_save_as(
     app: tauri::AppHandle,
@@ -93,7 +106,7 @@ async fn export_save_as(
     else {
         return Ok(None);
     };
-    let shown = path.to_string();
+    let shown = export_label(&path.to_string(), &file_name);
     write_export(&app, path, &json)?;
     Ok(Some(shown))
 }
@@ -119,6 +132,16 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn export_label_hides_opaque_content_uri() {
+        let uri = "content://com.android.providers.downloads.documents/document/msf%3A42";
+        assert_eq!(export_label(uri, "carriere.json"), "carriere.json");
+        assert_eq!(
+            export_label("/home/p/carriere.json", "carriere.json"),
+            "/home/p/carriere.json"
+        );
+    }
 
     #[test]
     fn save_db_lives_in_app_data_dir() {
