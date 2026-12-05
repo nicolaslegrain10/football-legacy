@@ -11,6 +11,7 @@ import {
   deadlineMs,
   effectiveCharge,
   effectiveFlight,
+  hasExpired,
   penaltyInput,
   screenFromAim,
   StillnessTracker,
@@ -81,6 +82,17 @@ describe('strike & penalty measurements', () => {
     t.update(700, { x: 0.8, y: 0.5 }); // the player moved
     expect(t.stillMs(900)).toBe(200);
   });
+  it('stops counting when the charge starts (a long press is not hesitation)', () => {
+    const t = new StillnessTracker(0.02);
+    t.update(0, { x: 0.5, y: 0.5 });
+    t.freeze(400); // the player presses after 400 ms of stillness
+    // Holding for 1170 ms on a touch screen would exceed a 1150 ms reading threshold.
+    expect(t.stillMs(1570)).toBe(400);
+    t.update(1000, { x: 0.9, y: 0.1 }); // moving during the charge changes nothing
+    expect(t.stillMs(1600)).toBe(400);
+    t.freeze(1700); // idempotent: the first press wins
+    expect(t.stillMs(2000)).toBe(400);
+  });
 });
 
 describe('contact measurements', () => {
@@ -110,6 +122,14 @@ describe('accessibility', () => {
     for (const k of kinds) expect(deadlineMs(spec(k, { untimed: true })), k).toBeNull();
     expect(effectiveCharge(spec('strike', { untimed: true }))).toBe(2500);
     expect(effectiveFlight(spec('contact', { untimed: true }))).toBe(3000);
+  });
+  it('the scene resolves every kind at deadlineMs, held power included', () => {
+    for (const k of kinds) {
+      const d = deadlineMs(spec(k))!;
+      expect(hasExpired(spec(k), d), k).toBe(false);
+      expect(hasExpired(spec(k), d + 1), k).toBe(true);
+      expect(hasExpired(spec(k, { untimed: true }), 1e9), k).toBe(false);
+    }
   });
   it('strike deadline leaves time to aim then charge fully', () => {
     const s = spec('strike');

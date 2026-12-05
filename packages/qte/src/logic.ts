@@ -185,8 +185,10 @@ export function effectiveCharge(spec: QteSpec): number {
 export class StillnessTracker {
   private since = 0;
   private last: Aim | null = null;
+  private frozen: number | null = null;
   constructor(private readonly epsilon = 0.02) {}
   update(tMs: number, aim: Aim): void {
+    if (this.frozen !== null) return;
     if (!this.last) {
       this.last = { ...aim };
       this.since = tMs;
@@ -197,7 +199,16 @@ export class StillnessTracker {
       this.since = tMs;
     }
   }
+  /**
+   * Stops counting at `tMs` (the moment the charge starts): what the player
+   * does while charging is not hesitation, so it must not feed the goalkeeper's
+   * reading. Idempotent: the first call wins.
+   */
+  freeze(tMs: number): void {
+    if (this.frozen === null) this.frozen = this.stillMs(tMs);
+  }
   stillMs(tMs: number): number {
+    if (this.frozen !== null) return this.frozen;
     return this.last ? Math.max(0, Math.round(tMs - this.since)) : 0;
   }
 }
@@ -245,6 +256,12 @@ export function penaltyInput(aim: Aim, power: number, stillMs: number): QteInput
 
 export function contactInput(errorMs: number, aimX: number): QteInput {
   return { kind: 'contact', error_ms: Math.round(errorMs), aim_x: clamp01(aimX) };
+}
+
+/** True once a timed QTE has run past its deadline (never in untimed mode). */
+export function hasExpired(spec: QteSpec, elapsedMs: number): boolean {
+  const d = deadlineMs(spec);
+  return d !== null && elapsedMs > d;
 }
 
 /**

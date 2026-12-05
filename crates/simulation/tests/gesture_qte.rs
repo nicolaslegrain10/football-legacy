@@ -252,6 +252,31 @@ fn play(
     input: &QteInput,
     n: u64,
 ) -> (u32, u32, Vec<OutcomeKind>) {
+    let samples = play_detail(st, situation, action, input, n);
+    let goals = samples
+        .iter()
+        .filter(|x| x.outcome == OutcomeKind::Goal)
+        .count() as u32;
+    let outcomes = samples.iter().map(|x| x.outcome).collect();
+    (goals, samples.len() as u32, outcomes)
+}
+
+/// What one resolution changed in the books of the character's side.
+struct Sample {
+    outcome: OutcomeKind,
+    event: MatchEventKind,
+    shots: u32,
+    shots_on_target: u32,
+    saves_conceded: u32,
+}
+
+fn play_detail(
+    st: &Setup,
+    situation: SituationKind,
+    action: ActionKind,
+    input: &QteInput,
+    n: u64,
+) -> Vec<Sample> {
     let s = &st.state;
     let data = GameData::embedded();
     let f = s
@@ -263,7 +288,7 @@ fn play(
         .clone();
     let home = s.club_by_id(f.home).clone();
     let away = s.club_by_id(f.away).clone();
-    let (mut goals, mut total, mut outcomes) = (0, 0, vec![]);
+    let mut samples = vec![];
     for i in 0..n {
         let mut m = MatchSession::new(
             i,
@@ -279,6 +304,11 @@ fn play(
             continue;
         }
         let side = m.protagonist_side.unwrap();
+        let (shots0, sot0) = {
+            let st = &m.sides[side.idx()].stats;
+            (st.shots, st.shots_on_target)
+        };
+        let saves0 = m.sides[side.other().idx()].stats.saves;
         m.open_intervention(situation, side, &s.players, None, &data.balancing);
         intervention::choose(&mut m, action, &s.players).unwrap();
         intervention::submit(&mut m, input, &s.players).unwrap();
@@ -298,11 +328,16 @@ fn play(
             _ => OutcomeKind::Wide,
         };
         assert_eq!(r.outcome, expected, "outcome/event mismatch");
-        total += 1;
-        goals += (r.outcome == OutcomeKind::Goal) as u32;
-        outcomes.push(r.outcome);
+        let st = &m.sides[side.idx()].stats;
+        samples.push(Sample {
+            outcome: r.outcome,
+            event: ev.kind,
+            shots: st.shots - shots0,
+            shots_on_target: st.shots_on_target - sot0,
+            saves_conceded: m.sides[side.other().idx()].stats.saves - saves0,
+        });
     }
-    (goals, total, outcomes)
+    samples
 }
 
 #[test]
@@ -349,7 +384,24 @@ fn placed_strike_scores_more_than_a_central_one_but_never_always() {
     let corner = gc as f32 / tc as f32;
     let middle = gm as f32 / tm as f32;
     assert!(corner > middle, "corner {corner} vs middle {middle}");
-    assert!(corner < 0.9, "a perfect strike never guarantees a goal");
+    // The engine caps open-play conversion at 0.85 and a well-placed corner
+    // strike lands near 0.5: require a real margin, and both failure kinds.
+    assert!(corner > 0.2 && corner < 0.8, "corner rate {corner}");
+    let (_, _, outcomes) = play(
+        &st,
+        SituationKind::InBoxChance,
+        ActionKind::ControlAndShoot,
+        &strike(0.92, 0.85),
+        500,
+    );
+    assert!(
+        outcomes.contains(&OutcomeKind::Saved),
+        "a corner strike can be saved"
+    );
+    assert!(
+        outcomes.contains(&OutcomeKind::Wide),
+        "a corner strike can still go wide"
+    );
 }
 
 #[test]
@@ -378,4 +430,164 @@ fn telegraphed_penalty_is_saved_more_often() {
     let quick = gq as f32 / tq as f32;
     let slow = gs as f32 / ts as f32;
     assert!(quick > slow + 0.1, "quick {quick} vs telegraphed {slow}");
+}
+
+/// An off-target ball is a shot that is never on target: stats and event agree.
+fn assert_off_target(samples: &[Sample], event: MatchEventKind) {
+    assert!(samples.len() > 30, "not enough samples");
+    for x in samples {
+        assert_eq!(x.outcome, OutcomeKind::Wide);
+        assert_eq!(x.event, event);
+        assert_eq!(x.shots, 1, "the attempt counts as a shot");
+        assert_eq!(x.shots_on_target, 0, "but never as on target");
+        assert_eq!(x.saves_conceded, 0, "and the keeper makes no save");
+    }
+}
+
+#[test]
+fn off_target_penalty_is_missed_without_a_save() {
+    let st = setup();
+    let s = play_detail(
+        &st,
+        SituationKind::Penalty,
+        ActionKind::PenaltyKick,
+        &QteInput::Penalty {
+            aim_x: 1.25,
+            aim_y: 0.5,
+            power: 0.6,
+            still_ms: 0,
+        },
+        80,
+    );
+    assert_off_target(&s, MatchEventKind::PenaltyMissed);
+}
+
+#[test]
+fn over_hit_strike_goes_over_the_bar() {
+    let st = setup();
+    // Aimed high in the frame, with full power: the ball rises out of the frame.
+    let s = play_detail(
+        &st,
+        SituationKind::Counterattack,
+        ActionKind::Shoot,
+        &QteInput::Strike {
+            aim_x: 0.5,
+            aim_y: 0.1,
+            power: 1.0,
+        },
+        80,
+    );
+    assert_off_target(&s, MatchEventKind::ShotWide);
+}
+
+#[test]
+fn off_target_header_and_volley_are_wide() {
+    let st = setup();
+    // A header far too early is lifted over the bar.
+    let header = play_detail(
+        &st,
+        SituationKind::CrossIncoming,
+        ActionKind::Header,
+        &QteInput::Contact {
+            error_ms: -2000,
+            aim_x: 0.5,
+        },
+        80,
+    );
+    assert_off_target(&header, MatchEventKind::ShotWide);
+    // A volley far too late is pushed wide of the aimed post.
+    let volley = play_detail(
+        &st,
+        SituationKind::InBoxChance,
+        ActionKind::FirstTimeShot,
+        &QteInput::Contact {
+            error_ms: 2000,
+            aim_x: 0.1,
+        },
+        80,
+    );
+    assert_off_target(&volley, MatchEventKind::ShotWide);
+}
+
+#[test]
+fn off_target_shot_still_credits_the_passer() {
+    // The passer is drawn like on a shot on target (same assist share).
+    let st = setup();
+    let s = &st.state;
+    let data = GameData::embedded();
+    let f = s
+        .competition
+        .fixtures
+        .iter()
+        .find(|f| f.home == s.club || f.away == s.club)
+        .unwrap()
+        .clone();
+    let home = s.club_by_id(f.home).clone();
+    let away = s.club_by_id(f.away).clone();
+    let (mut credited, mut total) = (0, 0);
+    for i in 0..200u64 {
+        let mut m = MatchSession::new(
+            i,
+            &f,
+            &home,
+            &away,
+            &s.players,
+            Some(s.career.player),
+            &s.career.settings,
+            35,
+        );
+        if !m.protagonist_on_pitch() {
+            continue;
+        }
+        let side = m.protagonist_side.unwrap();
+        let mate = m.sides[side.idx()]
+            .on_pitch
+            .iter()
+            .map(|o| o.id)
+            .find(|id| *id != s.career.player)
+            .unwrap();
+        m.open_intervention(
+            SituationKind::InBoxChance,
+            side,
+            &s.players,
+            Some(mate),
+            &data.balancing,
+        );
+        intervention::choose(&mut m, ActionKind::ControlAndShoot, &s.players).unwrap();
+        intervention::submit(
+            &mut m,
+            &QteInput::Strike {
+                aim_x: -0.2,
+                aim_y: 0.6,
+                power: 0.5,
+            },
+            &s.players,
+        )
+        .unwrap();
+        total += 1;
+        let ev = m
+            .events
+            .iter()
+            .rev()
+            .find(|e| e.player == Some(s.career.player) && e.by_protagonist)
+            .unwrap();
+        if ev.secondary == Some(mate) {
+            credited += 1;
+            assert!(m.sides[side.idx()].stats.chances_created >= 1);
+            assert!(m.lines[&mate].key_passes >= 1);
+        }
+    }
+    assert!(total > 100);
+    assert!(credited > 0, "the passer is never credited: 0/{total}");
+}
+
+#[test]
+fn contact_aim_must_stay_within_the_goal_width() {
+    let c = spec(QteKind::Contact);
+    let contact = |aim_x| QteInput::Contact { error_ms: 0, aim_x };
+    assert!(quality(&c, &contact(0.0)).is_ok());
+    assert!(quality(&c, &contact(1.0)).is_ok());
+    assert!(quality(&c, &contact(-0.01)).is_err());
+    assert!(quality(&c, &contact(1.01)).is_err());
+    assert!(measure(&c, ActionKind::Header, &contact(1.5), 0.5).is_err());
 }

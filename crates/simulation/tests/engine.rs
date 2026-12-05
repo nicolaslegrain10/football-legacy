@@ -397,7 +397,8 @@ fn qte_outcomes_are_nuanced() {
     let mut perfect_total = 0;
     let mut missed_goals = 0;
     let mut missed_total = 0;
-    for i in 0..600u64 {
+    let mut wide_total = 0;
+    for i in 0..900u64 {
         let mut m = MatchSession::new(
             i,
             &f,
@@ -421,13 +422,26 @@ fn qte_outcomes_are_nuanced() {
             &data.balancing,
         );
         intervention::choose(&mut m, ActionKind::FirstTimeShot, &s.players).unwrap();
-        let err = if i % 2 == 0 { 0 } else { 5000 };
+        let window = m
+            .pending
+            .as_ref()
+            .and_then(|p| p.view.qte.as_ref())
+            .map(|q| q.window_ms as i32)
+            .unwrap();
+        // Three cases: a clean contact; a contact missed by ~3 windows that
+        // still ends in the frame (aim 0.5 drifts to 0.86); and a contact so
+        // late that the ball leaves the frame (aim 0.15 drifts to -0.57).
+        let (err, aim_x) = match i % 3 {
+            0 => (0, 0.15),
+            1 => (3 * window, 0.5),
+            _ => (5000, 0.15),
+        };
         // FOO-6: the first-time shot is a contact QTE (timing + side aimed).
         intervention::submit(
             &mut m,
             &QteInput::Contact {
                 error_ms: err,
-                aim_x: 0.15,
+                aim_x,
             },
             &s.players,
         )
@@ -447,12 +461,24 @@ fn qte_outcomes_are_nuanced() {
             _ => OutcomeKind::Wide,
         };
         assert_eq!(r.outcome, expected, "outcome/event mismatch");
-        if err == 0 {
-            perfect_total += 1;
-            perfect_goals += (r.outcome == OutcomeKind::Goal) as u32;
-        } else {
-            missed_total += 1;
-            missed_goals += (r.outcome == OutcomeKind::Goal) as u32;
+        match i % 3 {
+            0 => {
+                perfect_total += 1;
+                perfect_goals += (r.outcome == OutcomeKind::Goal) as u32;
+            }
+            1 => {
+                missed_total += 1;
+                missed_goals += (r.outcome == OutcomeKind::Goal) as u32;
+            }
+            _ => {
+                // Off the frame: never a goal, never saved, always wide.
+                wide_total += 1;
+                assert_eq!(
+                    r.outcome,
+                    OutcomeKind::Wide,
+                    "off-frame contact must be wide"
+                );
+            }
         }
     }
     assert!(
@@ -462,6 +488,8 @@ fn qte_outcomes_are_nuanced() {
     let pr = perfect_goals as f32 / perfect_total as f32;
     let mr = missed_goals as f32 / missed_total.max(1) as f32;
     assert!(pr < 0.9, "perfect QTE converts {pr}");
+    assert!(wide_total > 200, "not enough off-frame samples");
+    assert!(missed_goals > 0, "an in-frame miss can still score");
     assert!(
         pr > mr * 1.5,
         "execution must matter: perfect {pr} vs missed {mr}"

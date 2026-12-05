@@ -827,6 +827,12 @@ pub fn quality(spec: &QteSpec, input: &QteInput) -> Result<f32, String> {
     if !finite {
         return Err("non-finite QTE measurement".into());
     }
+    // The side aimed on a contact is a fraction of the goal width.
+    if let QteInput::Contact { aim_x, .. } = input {
+        if !(0.0..=1.0).contains(aim_x) {
+            return Err("contact aim outside the goal width".into());
+        }
+    }
     let q = match (spec.kind, input) {
         (QteKind::Timing, QteInput::Timing { error_ms }) => timing_quality(spec, *error_ms),
         (QteKind::Contact, QteInput::Contact { error_ms, .. }) => timing_quality(spec, *error_ms),
@@ -1025,8 +1031,13 @@ fn resolve(s: &mut MatchSession, action: ActionKind, m: Measured, players: &Play
                 zone_mult: f32|
      -> (OutcomeKind, f32) {
         let xg = base_xg;
+        // Same assist draw whether the shot is on target or not: the passer
+        // earns the key pass either way.
+        let assist = p.passer.filter(|x| {
+            *x != me && origin == ShotOrigin::OpenPlay && s.rng.chance(bal.match_.assist_share)
+        });
         if !m.on_target {
-            s.record_off_target(side, me, xg, origin, true);
+            s.record_off_target(side, me, assist, xg, origin, true);
             return (OutcomeKind::Wide, xg);
         }
         let mult = (0.35 + 1.25 * q)
@@ -1041,9 +1052,6 @@ fn resolve(s: &mut MatchSession, action: ActionKind, m: Measured, players: &Play
             0.85
         };
         let p_goal = (xg * mult).clamp(0.01, cap);
-        let assist = p.passer.filter(|x| {
-            *x != me && origin == ShotOrigin::OpenPlay && s.rng.chance(bal.match_.assist_share)
-        });
         let before = s.events.len();
         let goal = s.record_shot(side, me, assist, xg, p_goal, origin, true);
         // The displayed outcome must always match the recorded event/stats.

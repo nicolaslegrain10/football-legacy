@@ -976,6 +976,7 @@
  "qte.direction": "Vise avec les flèches ou la souris, puis frappe avec Espace. Le viseur dérive sous la pression.",
  "qte.direction_dive": "Choisis où plonger avec les flèches ou la souris, puis valide avec Espace. Lis la frappe !",
  "qte.penalty": "Vise avec les flèches ou la souris, maintiens Espace (ou l'appui) pour doser, relâche pour tirer. Ne fige pas ta visée trop longtemps : le gardien la lit.",
+ "qte.penalty_untimed": "Vise avec les flèches ou la souris, maintiens Espace (ou l'appui) pour doser, relâche pour tirer. Sans contrainte de temps, le gardien ne lit pas ta visée : prends le temps de viser.",
  "qte.power": "Maintiens Espace (ou le clic) et relâche dans la zone verte.",
  "qte.sequence": "Reproduis l'enchaînement avec les flèches.",
  "qte.strike": "Vise dans le but avec les flèches ou la souris, maintiens Espace (ou l'appui) et relâche dans la zone verte. Trop de puissance envoie le ballon au-dessus.",

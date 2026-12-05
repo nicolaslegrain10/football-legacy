@@ -1002,18 +1002,19 @@ impl MatchSession {
         &mut self,
         att: Side,
         shooter: PlayerId,
+        assisted: Option<PlayerId>,
         xg: f32,
         origin: ShotOrigin,
         by_me: bool,
     ) {
         let minute = self.minute();
-        self.count_shot(att, shooter, None, xg, origin, by_me);
+        self.count_shot(att, shooter, assisted, xg, origin, by_me);
         let kind = if origin == ShotOrigin::Penalty {
             MatchEventKind::PenaltyMissed
         } else {
             MatchEventKind::ShotWide
         };
-        self.push_event(minute, att, kind, Some(shooter), None, Some(xg), by_me);
+        self.push_event(minute, att, kind, Some(shooter), assisted, Some(xg), by_me);
     }
 
     /// Shared resolution for every shot (NPC or character). Returns true on goal.

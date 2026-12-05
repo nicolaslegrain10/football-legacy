@@ -976,6 +976,7 @@
  "qte.direction": "Aim with the arrows or the mouse, then shoot with Space. The crosshair drifts under pressure.",
  "qte.direction_dive": "Choose where to dive with the arrows or the mouse, then confirm with Space. Read the shot!",
  "qte.penalty": "Aim with the arrows or the mouse, hold Space (or press) to dose, release to shoot. Don't freeze your aim for too long: the keeper reads it.",
+ "qte.penalty_untimed": "Aim with the arrows or the mouse, hold Space (or press) to dose, release to shoot. Untimed mode: the keeper does not read your aim, so take your time.",
  "qte.power": "Hold Space (or the mouse button) and release inside the green zone.",
  "qte.sequence": "Reproduce the sequence with the arrow keys.",
  "qte.strike": "Aim inside the goal with the arrows or the mouse, hold Space (or press) and release in the green zone. Too much power sends the ball over the bar.",

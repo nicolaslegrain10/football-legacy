@@ -1,4 +1,4 @@
-// Phaser rendering of the four QTE kinds. Measurement logic lives in ./logic.
+// Phaser rendering of the seven QTE kinds (timing, direction, sequence, power, strike, contact, penalty). Measurement logic lives in ./logic.
 import Phaser from 'phaser';
 import type { QteInput, QteKey, QteSpec } from '@fl/game-contracts';
 import {
@@ -21,6 +21,7 @@ import {
   effectivePeriod,
   flightProgress,
   type GoalRect,
+  hasExpired,
   type KeyMap,
   penaltyInput,
   pingPong,
@@ -100,6 +101,9 @@ class QteScene extends Phaser.Scene {
       this.control('action', true);
     });
     this.input.on('pointerup', () => this.control('action', false));
+    // A release outside the canvas must still end the charge, or the power
+    // would be whatever the deadline happens to catch.
+    this.input.on('pointerupoutside', () => this.control('action', false));
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.pointerTo(p));
     const pad = (this.input as unknown as { gamepad?: Phaser.Input.Gamepad.GamepadPlugin }).gamepad;
     const padMap: Record<number, Control> = { 0: 'action', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
@@ -186,7 +190,11 @@ class QteScene extends Phaser.Scene {
       case 'strike':
       case 'penalty':
         // Hold to charge, release to strike.
-        if (c === 'action' && down && this.powerStart === null) this.powerStart = this.elapsed;
+        if (c === 'action' && down && this.powerStart === null) {
+          this.powerStart = this.elapsed;
+          // Hesitation is what the goalkeeper reads: stop counting when the charge starts.
+          this.stillness.freeze(this.elapsed);
+        }
         if (c === 'action' && !down && this.powerStart !== null) this.strike();
         break;
       case 'contact':
@@ -226,10 +234,9 @@ class QteScene extends Phaser.Scene {
   }
 
   private aimedShot(): Aim {
-    const d = drift(
-      this.elapsed,
-      this.opts.reducedMotion ? this.opts.spec.drift * 0.5 : this.opts.spec.drift,
-    );
+    // The drift comes from the engine's spec only: the measured difficulty
+    // must not depend on a display preference.
+    const d = drift(this.elapsed, this.opts.spec.drift);
     // Drift is expressed for the 0..1 direction grid; scale it to the goal.
     return clampAim({ x: this.aim.x + d.dx * 1.2, y: this.aim.y + d.dy * 1.2 });
   }
@@ -251,25 +258,9 @@ class QteScene extends Phaser.Scene {
     if (!this.finished) this.elapsed += delta;
     this.clock += delta;
     const spec = this.opts.spec;
-    const timed = !spec.untimed;
-    // Timeouts: the action resolves anyway; it is never a soft-lock.
-    if (!this.finished && timed) {
-      if (spec.kind === 'timing' && this.elapsed > spec.duration_ms * 2.2) {
-        this.done({ kind: 'timing', error_ms: spec.duration_ms });
-      } else if (spec.kind === 'direction' && this.elapsed > spec.duration_ms) {
-        this.shoot();
-      } else if (spec.kind === 'sequence' && this.elapsed > spec.duration_ms * 1.6) {
-        this.done(this.tracker.result(this.elapsed));
-      } else if (spec.kind === 'power' && this.powerStart === null && this.elapsed > spec.duration_ms * 2.5) {
-        this.done({ kind: 'power', power: 0 });
-      }
-    }
-    const deadline = deadlineMs(spec);
-    if (!this.finished && deadline !== null && this.elapsed > deadline) {
-      // Gesture QTEs resolve with whatever was measured: never a soft-lock.
-      if (spec.kind === 'strike' || spec.kind === 'penalty') this.strike();
-      else if (spec.kind === 'contact') this.meet();
-    }
+    // Timeouts: `deadlineMs` is the only source. The action resolves anyway;
+    // it is never a soft-lock.
+    if (!this.finished && hasExpired(spec, this.elapsed)) this.resolveOnDeadline();
     if ((spec.kind === 'strike' || spec.kind === 'penalty') && !this.finished) {
       const v = (delta / 1000) * AIM_SPEED;
       const a = { ...this.aim };
@@ -293,6 +284,35 @@ class QteScene extends Phaser.Scene {
       if (this.held.down) this.reticle.y = clamp01(this.reticle.y + v);
     }
     this.draw();
+  }
+
+  private resolveOnDeadline(): void {
+    const spec = this.opts.spec;
+    switch (spec.kind) {
+      case 'timing':
+        this.done({ kind: 'timing', error_ms: spec.duration_ms });
+        break;
+      case 'direction':
+        this.shoot();
+        break;
+      case 'sequence':
+        this.done(this.tracker.result(this.elapsed));
+        break;
+      case 'power': {
+        // A charge still held at the deadline counts as it is; none counts as 0.
+        const power =
+          this.powerStart === null ? 0 : powerAt(this.elapsed - this.powerStart, effectivePeriod(spec));
+        this.done({ kind: 'power', power });
+        break;
+      }
+      case 'strike':
+      case 'penalty':
+        this.strike();
+        break;
+      case 'contact':
+        this.meet();
+        break;
+    }
   }
 
   private draw(): void {
@@ -381,10 +401,13 @@ class QteScene extends Phaser.Scene {
     const h = 180;
     const tol = powerTolerance(spec);
     g.lineStyle(3, CHALK, 0.9).strokeRect(x, y0 - h, 28, h);
-    g.fillStyle(GOOD, 0.35).fillRect(x, y0 - (spec.target_power + tol) * h, 28, tol * 2 * h);
+    // Dosing band, kept inside the gauge.
+    const hi = clamp01(spec.target_power + tol);
+    const lo = clamp01(spec.target_power - tol);
+    g.fillStyle(GOOD, 0.35).fillRect(x, y0 - hi * h, 28, (hi - lo) * h);
     const pw = this.currentCharge();
     g.fillStyle(this.accent, 1).fillRect(x + 5, y0 - pw * h, 18, pw * h);
-    if (!spec.untimed) this.timeBar(this.elapsed / (deadlineMs(spec) ?? 1));
+    this.timeBar();
   }
 
   private drawContact(): void {
@@ -443,7 +466,7 @@ class QteScene extends Phaser.Scene {
     }
     g.fillStyle(0x000000, 0.25).fillEllipse(bx, CONTACT_POINT.y + 30, 14, 5);
     g.fillStyle(0xffffff, 1).fillCircle(bx, by, 7);
-    if (!spec.untimed) this.timeBar(this.elapsed / (deadlineMs(spec) ?? 1));
+    this.timeBar();
   }
 
   private drawTiming(): void {
@@ -477,7 +500,7 @@ class QteScene extends Phaser.Scene {
     g.lineStyle(3, this.accent, 1).strokeCircle(x, y, 16);
     g.lineBetween(x - 24, y, x - 8, y).lineBetween(x + 8, y, x + 24, y);
     g.lineBetween(x, y - 24, x, y - 8).lineBetween(x, y + 8, x, y + 24);
-    if (!this.opts.spec.untimed) this.timeBar(this.elapsed / this.opts.spec.duration_ms);
+    this.timeBar();
   }
 
   private drawSequence(): void {
@@ -511,7 +534,7 @@ class QteScene extends Phaser.Scene {
       const p = pts[k];
       g.fillTriangle(p[0]!, p[1]!, p[2]!, p[3]!, p[4]!, p[5]!);
     });
-    if (!this.opts.spec.untimed) this.timeBar(this.elapsed / (this.opts.spec.duration_ms * 1.6));
+    this.timeBar();
   }
 
   private drawPower(): void {
@@ -522,7 +545,9 @@ class QteScene extends Phaser.Scene {
     const h = 200;
     const tol = powerTolerance(spec);
     g.lineStyle(3, CHALK, 0.9).strokeRect(x, y0 - h, 40, h);
-    g.fillStyle(GOOD, 0.35).fillRect(x, y0 - (spec.target_power + tol) * h, 40, tol * 2 * h);
+    const hi = clamp01(spec.target_power + tol);
+    const lo = clamp01(spec.target_power - tol);
+    g.fillStyle(GOOD, 0.35).fillRect(x, y0 - hi * h, 40, (hi - lo) * h);
     g.lineStyle(2, GOOD, 1).lineBetween(
       x - 10,
       y0 - spec.target_power * h,
@@ -533,8 +558,10 @@ class QteScene extends Phaser.Scene {
     g.fillStyle(this.accent, 1).fillRect(x + 6, y0 - p * h, 28, p * h);
   }
 
-  private timeBar(ratio: number): void {
-    const r = clamp01(1 - ratio);
+  private timeBar(): void {
+    const deadline = deadlineMs(this.opts.spec);
+    if (deadline === null) return;
+    const r = clamp01(1 - this.elapsed / deadline);
     this.g.fillStyle(CHALK, 0.2).fillRect(80, 280, 480, 6);
     this.g.fillStyle(this.accent, 0.9).fillRect(80, 280, 480 * r, 6);
   }
