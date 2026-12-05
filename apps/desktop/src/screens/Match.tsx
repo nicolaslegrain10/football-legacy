@@ -7,7 +7,7 @@ import type {
   QteInput,
   SituationKind,
 } from '@fl/game-contracts';
-import type { KeyMap } from '@fl/qte';
+import type { KeyMap, TimingFeedback } from '@fl/qte';
 import { useGame } from '../engine/store';
 import { cuesForMatchUpdate, sound } from '../audio/sound';
 import { useI18n } from '../i18n';
@@ -141,11 +141,13 @@ function QteHost({
   inter,
   accent,
   reducedMotion,
+  highContrast,
   keymap,
 }: {
   inter: Intervention;
   accent: string;
   reducedMotion: boolean;
+  highContrast: boolean;
   keymap: KeyMap;
 }) {
   const { t } = useI18n();
@@ -153,9 +155,13 @@ function QteHost({
   const host = useRef<HTMLDivElement>(null);
   const sent = useRef(false);
   const spec = inter.qte!;
+  const [feedback, setFeedback] = useState<TimingFeedback | null>(null);
+  const tRef = useRef(t);
+  tRef.current = t;
   useEffect(() => {
     if (!host.current) return;
     sent.current = false;
+    setFeedback(null);
     let dispose: (() => void) | null = null;
     let cancelled = false;
     const el = host.current;
@@ -165,7 +171,14 @@ function QteHost({
         spec,
         accent,
         reducedMotion,
+        highContrast,
         keymap,
+        feedbackLabels: {
+          early: tRef.current('qte.feedback.early'),
+          late: tRef.current('qte.feedback.late'),
+          perfect: tRef.current('qte.feedback.perfect'),
+        },
+        onFeedback: setFeedback,
         onDone: (input: QteInput) => {
           if (sent.current) return;
           sent.current = true;
@@ -177,13 +190,16 @@ function QteHost({
       cancelled = true;
       dispose?.();
     };
-  }, [inter.id, spec, accent, reducedMotion, keymap, send]);
+  }, [inter.id, spec, accent, reducedMotion, highContrast, keymap, send]);
   return (
     <div className="stack" data-testid={`qte-${spec.kind}`}>
       <h3>{t(`action.${inter.chosen}`)}</h3>
       <p>{t(inter.chosen === 'dive' ? 'qte.direction_dive' : `qte.${spec.kind}`)}</p>
       {spec.untimed && <p className="dim">{t('qte.untimed')}</p>}
       <div className="qte-host" ref={host} />
+      <p className="sr-only" aria-live="polite" data-testid="timing-feedback">
+        {feedback ? t(`qte.feedback.${feedback}`) : ''}
+      </p>
       <div>
         <button
           className="btn btn-quiet"
@@ -289,11 +305,13 @@ export function Match({
   view,
   onReport,
   reducedMotion,
+  highContrast = false,
   keymap,
 }: {
   view: GameView;
   onReport: () => void;
   reducedMotion: boolean;
+  highContrast?: boolean;
   keymap: KeyMap;
 }) {
   const { t } = useI18n();
@@ -326,7 +344,13 @@ export function Match({
     );
   } else if (inter && inter.qte && inter.chosen) {
     body = (
-      <QteHost inter={inter} accent={view.club.primary_color} reducedMotion={reducedMotion} keymap={keymap} />
+      <QteHost
+        inter={inter}
+        accent={view.club.primary_color}
+        reducedMotion={reducedMotion}
+        highContrast={highContrast}
+        keymap={keymap}
+      />
     );
   } else if (inter) {
     body = <Situation inter={inter} view={view} />;
