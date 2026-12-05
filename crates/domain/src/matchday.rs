@@ -283,6 +283,16 @@ pub enum GestureCue {
         interceptor_reach: f32,
         /// The pass has to be played on the weaker foot.
         weak_foot: bool,
+        /// Effective dosage tolerance (±, in power 0..1): the half-width of
+        /// the green zone. Already narrowed on the weaker foot.
+        tolerance: f32,
+        /// Pace at or above which the ball goes through the interceptor's reach.
+        through_power: f32,
+        /// Time (ms) the pace gauge takes to rise from 0 to full.
+        charge_ms: u32,
+        /// Ball travel time (ms) for a full-pace and a zero-pace pass.
+        flight_fast_ms: u32,
+        flight_slow_ms: u32,
     },
     Control {
         /// Incoming ball: height 0 (along the ground) .. 1 (dropping from high).
@@ -295,6 +305,8 @@ pub enum GestureCue {
         pressure_side: i8,
         /// The touch has to be taken on the weaker foot.
         weak_foot: bool,
+        /// Time (ms) of held touch that gives a full cushion (1.0).
+        cushion_full_ms: u32,
     },
 }
 
@@ -339,7 +351,10 @@ pub struct QteSpec {
     pub kind: QteKind,
     /// 0 (easy) .. 1 (hard).
     pub difficulty: f32,
-    /// Timing: half-width of the perfect window in ms. Power: tolerance in %.
+    /// Timing: half-width of the perfect window in ms. Power: tolerance in
+    /// thousandths of the 0..1 scale. Dribble: reaction window after the
+    /// defender commits. Control: touch-timing window. Pass: dosage tolerance
+    /// in thousandths (the effective, foot-adjusted value is in the cue).
     pub window_ms: u32,
     /// Marker period / overall time limit in ms (ignored when untimed).
     pub duration_ms: u32,

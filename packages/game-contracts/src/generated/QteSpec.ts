@@ -13,7 +13,10 @@ export type QteSpec = { kind: QteKind,
  */
 difficulty: number, 
 /**
- * Timing: half-width of the perfect window in ms. Power: tolerance in %.
+ * Timing: half-width of the perfect window in ms. Power: tolerance in
+ * thousandths of the 0..1 scale. Dribble: reaction window after the
+ * defender commits. Control: touch-timing window. Pass: dosage tolerance
+ * in thousandths (the effective, foot-adjusted value is in the cue).
  */
 window_ms: number, 
 /**

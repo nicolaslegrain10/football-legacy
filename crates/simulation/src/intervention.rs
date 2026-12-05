@@ -713,6 +713,11 @@ pub fn gesture_cue(
                 interceptor,
                 interceptor_reach: reach,
                 weak_foot: has(ContextTag::WeakFoot),
+                tolerance: pass_tolerance(spec.window_ms, has(ContextTag::WeakFoot)),
+                through_power: PASS_THROUGH_POWER,
+                charge_ms: PASS_CHARGE_MS,
+                flight_fast_ms: pass_travel_ms(1.0) as u32,
+                flight_slow_ms: pass_travel_ms(0.0) as u32,
             })
         }
         QteKind::Control => {
@@ -735,10 +740,20 @@ pub fn gesture_cue(
                 arrival_ms,
                 pressure_side,
                 weak_foot: has(ContextTag::WeakFoot),
+                cushion_full_ms: CUSHION_FULL_MS,
             })
         }
         _ => None,
     };
+    debug_assert!(
+        matches!(
+            (spec.kind, &spec.cue),
+            (QteKind::Dribble, Some(GestureCue::Dribble { .. }))
+                | (QteKind::Pass, Some(GestureCue::Pass { .. }))
+                | (QteKind::Control, Some(GestureCue::Control { .. }))
+        ) || spec.cue.is_none(),
+        "QTE kind and cue must agree"
+    );
 }
 
 /// Engine reading of a raw QTE measurement.
@@ -775,6 +790,21 @@ pub fn ideal_cushion(ball_height: f32, ball_pace: f32) -> f32 {
 /// Pace above which a pass goes through the interceptor's reach.
 pub const PASS_THROUGH_POWER: f32 = 0.7;
 
+/// The pass pace gauge rises from 0 to full in this many ms (staged by the UI).
+pub const PASS_CHARGE_MS: u32 = 1400;
+
+/// A touch held this long (ms) gives a full cushion (staged by the UI).
+pub const CUSHION_FULL_MS: u32 = 700;
+
+/// Largest reaction/error (ms) the engine accepts from a dribble or control
+/// measurement. Far above any real gesture, so it only stops garbage.
+pub const MAX_GESTURE_MS: u32 = 600_000;
+
+/// Effective pass dosage tolerance (half-width of the green zone, 0..1).
+pub fn pass_tolerance(window_ms: u32, weak_foot: bool) -> f32 {
+    window_ms.max(1) as f32 / 1000.0 * if weak_foot { 0.8 } else { 1.0 }
+}
+
 /// Convert a raw UI measurement into an execution quality and the
 /// consequences only the gesture can decide.
 pub fn measure(spec: &QteSpec, input: &QteInput) -> Result<Measured, String> {
@@ -793,13 +823,16 @@ pub fn measure(spec: &QteSpec, input: &QteInput) -> Result<Measured, String> {
             if !(-1..=1).contains(side) {
                 return Err("invalid dribble side".into());
             }
+            if reaction_ms.unsigned_abs() > MAX_GESTURE_MS {
+                return Err("dribble reaction out of range".into());
+            }
             if *side == 0 || *side == defender_side {
                 // No move, or straight into the defender: he takes the ball.
                 (0.05, true)
             } else {
                 let mut q = if *reaction_ms < 0 {
                     // Guessed before he committed: he reads it and recovers.
-                    (0.55 - (-*reaction_ms) as f32 / (4.0 * w)).max(0.2)
+                    (0.55 - reaction_ms.unsigned_abs() as f32 / (4.0 * w)).max(0.2)
                 } else {
                     let r = *reaction_ms as f32;
                     if r <= w {
@@ -827,7 +860,9 @@ pub fn measure(spec: &QteSpec, input: &QteInput) -> Result<Measured, String> {
                 mate_speed,
                 interceptor,
                 interceptor_reach,
-                weak_foot,
+                tolerance,
+                through_power,
+                ..
             }) = spec.cue
             else {
                 return Err(cue_missing());
@@ -837,8 +872,7 @@ pub fn measure(spec: &QteSpec, input: &QteInput) -> Result<Measured, String> {
             }
             let aim = aim.clamp(0.0, 1.0);
             let power = power.clamp(0.0, 1.0);
-            let foot = if weak_foot { 0.8 } else { 1.0 };
-            let tol = w / 1000.0 * foot;
+            let tol = tolerance.max(1e-3);
             let arrival_s = (*release_ms as f32 + pass_travel_ms(power)) / 1000.0;
             let mate_at = (mate_from + mate_speed * arrival_s).min(1.0);
             let q_aim = tolerance_curve((aim - mate_at).abs(), tol * 0.8, 3.0);
@@ -849,7 +883,7 @@ pub fn measure(spec: &QteSpec, input: &QteInput) -> Result<Measured, String> {
                 q_pow *= 0.85;
             }
             let intercepted =
-                (aim - interceptor).abs() < interceptor_reach && power < PASS_THROUGH_POWER;
+                (aim - interceptor).abs() < interceptor_reach && power < through_power;
             (0.6 * q_aim + 0.4 * q_pow, intercepted)
         }
         (
@@ -875,6 +909,9 @@ pub fn measure(spec: &QteSpec, input: &QteInput) -> Result<Measured, String> {
             }
             if !(-1..=1).contains(turn) {
                 return Err("invalid control orientation".into());
+            }
+            if error_ms.unsigned_abs() > MAX_GESTURE_MS {
+                return Err("control error out of range".into());
             }
             let foot = if weak_foot { 0.8 } else { 1.0 };
             let wt = w * foot;
@@ -1277,6 +1314,15 @@ fn resolve(
                 if let Some(o) = p.view.opponent {
                     s.line(o).interceptions += 1;
                 }
+                s.push_event(
+                    minute,
+                    opp,
+                    MatchEventKind::Interception,
+                    p.view.opponent,
+                    Some(me),
+                    None,
+                    false,
+                );
             }
         }
         Dribble => {

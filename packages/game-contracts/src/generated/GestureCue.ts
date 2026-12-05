@@ -32,7 +32,24 @@ interceptor: number, interceptor_reach: number,
 /**
  * The pass has to be played on the weaker foot.
  */
-weak_foot: boolean, } | { "kind": "control", 
+weak_foot: boolean, 
+/**
+ * Effective dosage tolerance (±, in power 0..1): the half-width of
+ * the green zone. Already narrowed on the weaker foot.
+ */
+tolerance: number, 
+/**
+ * Pace at or above which the ball goes through the interceptor's reach.
+ */
+through_power: number, 
+/**
+ * Time (ms) the pace gauge takes to rise from 0 to full.
+ */
+charge_ms: number, 
+/**
+ * Ball travel time (ms) for a full-pace and a zero-pace pass.
+ */
+flight_fast_ms: number, flight_slow_ms: number, } | { "kind": "control", 
 /**
  * Incoming ball: height 0 (along the ground) .. 1 (dropping from high).
  */
@@ -52,4 +69,8 @@ pressure_side: number,
 /**
  * The touch has to be taken on the weaker foot.
  */
-weak_foot: boolean, };
+weak_foot: boolean, 
+/**
+ * Time (ms) of held touch that gives a full cushion (1.0).
+ */
+cushion_full_ms: number, };
