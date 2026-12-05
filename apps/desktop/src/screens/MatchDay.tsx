@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import type { GameView, MatchReport, TeamStats } from '@fl/game-contracts';
 import { useGame } from '../engine/store';
 import { useI18n } from '../i18n';
@@ -6,6 +6,7 @@ import { clubById, Crest, useEventText } from '../ui/components';
 import { Illustration } from '../ui/Illustration';
 import { RetirePanel } from './Legacy';
 import { sound } from '../audio/sound';
+import { useFocusOnMount } from '../ui/focus';
 
 export function PreMatch({ view }: { view: GameView }) {
   const { t } = useI18n();
@@ -262,6 +263,8 @@ export function SeasonEnd({
   const { send, busy } = useGame();
   const s = view.season_summary;
   const won = s?.champion === view.club.id;
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  useFocusOnMount(titleRef, { onlyIfLost: true });
   useEffect(() => {
     if (won) sound.play('fanfare');
   }, [won]);
@@ -272,7 +275,9 @@ export function SeasonEnd({
   return (
     <>
       <div className="page-head">
-        <h1>{t('season.title', { season: s.season })}</h1>
+        <h1 ref={titleRef} tabIndex={-1}>
+          {t('season.title', { season: s.season })}
+        </h1>
         <button
           className="btn btn-primary"
           disabled={busy || view.retirement.forced}
