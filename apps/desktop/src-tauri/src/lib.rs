@@ -22,34 +22,6 @@ fn save_db_path(app_data_dir: &Path) -> PathBuf {
     app_data_dir.join(SAVE_DB_FILE)
 }
 
-/// Reduces a UI-provided file name to a single safe path component
-/// (no directory separators, no `..`, no control characters), ending in
-/// `.json`. Used where Rust picks the directory itself (mobile export).
-#[cfg_attr(not(mobile), allow(dead_code))]
-fn sanitize_export_file_name(file_name: &str) -> String {
-    let base: String = file_name
-        .chars()
-        .map(|c| {
-            if c.is_alphanumeric() || matches!(c, '-' | '_' | '.' | ' ') {
-                c
-            } else {
-                '_'
-            }
-        })
-        .collect();
-    let base = base.trim().trim_matches('.').to_string();
-    let base = if base.is_empty() {
-        "football-legacy-save".to_string()
-    } else {
-        base
-    };
-    if base.to_ascii_lowercase().ends_with(".json") {
-        base
-    } else {
-        format!("{base}.json")
-    }
-}
-
 #[tauri::command]
 fn command(state: tauri::State<'_, AppState>, cmd: Command) -> Result<Response, ApiError> {
     let mut api = state
@@ -69,10 +41,40 @@ fn exported_save(state: &AppState, slot: String) -> Result<String, ApiError> {
         .ok_or_else(|| ApiError::new("save_not_found", "nothing to export"))
 }
 
-/// "Save as…": asks the engine for the exported save, lets the player pick a
-/// file with the native dialog, and writes it from Rust. The webview gets no
-/// filesystem permission. Returns the chosen path, or `None` if cancelled.
-#[cfg(desktop)]
+/// Opens `path` for writing and writes `json`. A `content://` URI (Android
+/// save dialog) is resolved by `tauri-plugin-fs`; a plain path (desktop) is
+/// opened with `std::fs`.
+fn write_export(
+    app: &tauri::AppHandle,
+    path: tauri_plugin_fs::FilePath,
+    json: &str,
+) -> Result<(), ApiError> {
+    use std::io::Write;
+    use tauri_plugin_fs::FsExt;
+    let mut file = app
+        .fs()
+        .open(path, export_open_options())
+        .map_err(|e| ApiError::new("export_failed", e.to_string()))?;
+    file.write_all(json.as_bytes())
+        .and_then(|()| file.flush())
+        .map_err(|e| ApiError::new("export_failed", e.to_string()))
+}
+
+/// Create the file if needed and truncate it, so replacing an export never
+/// leaves the tail of the previous one.
+fn export_open_options() -> tauri_plugin_fs::OpenOptions {
+    let mut opts = tauri_plugin_fs::OpenOptions::new();
+    opts.write(true).create(true).truncate(true);
+    opts
+}
+
+/// "Save as…": asks the engine for the exported save, lets the player pick the
+/// destination with the system save dialog, and writes it from Rust. The
+/// webview gets no filesystem permission. Desktop: native dialog, which asks
+/// before replacing a file. Android: the system document picker
+/// (`ACTION_CREATE_DOCUMENT`), which lets the player choose any folder
+/// (Downloads, Drive...) and never overwrites silently (it renames a clash).
+/// Returns a display name of the destination, or `None` if cancelled.
 #[tauri::command]
 async fn export_save_as(
     app: tauri::AppHandle,
@@ -91,34 +93,9 @@ async fn export_save_as(
     else {
         return Ok(None);
     };
-    let path = path
-        .into_path()
-        .map_err(|e| ApiError::new("export_failed", e.to_string()))?;
-    std::fs::write(&path, json).map_err(|e| ApiError::new("export_failed", e.to_string()))?;
-    Ok(Some(path.display().to_string()))
-}
-
-/// Mobile "Save as…": the Android save dialog returns a `content://` URI that
-/// cannot be written with `std::fs`, so the export goes to an `exports`
-/// folder inside the app data directory. Returns the written path.
-#[cfg(mobile)]
-#[tauri::command]
-async fn export_save_as(
-    app: tauri::AppHandle,
-    state: tauri::State<'_, AppState>,
-    slot: String,
-    file_name: String,
-) -> Result<Option<String>, ApiError> {
-    let json = exported_save(&state, slot)?;
-    let dir = app
-        .path()
-        .app_data_dir()
-        .map_err(|e| ApiError::new("export_failed", e.to_string()))?
-        .join("exports");
-    std::fs::create_dir_all(&dir).map_err(|e| ApiError::new("export_failed", e.to_string()))?;
-    let path = dir.join(sanitize_export_file_name(&file_name));
-    std::fs::write(&path, json).map_err(|e| ApiError::new("export_failed", e.to_string()))?;
-    Ok(Some(path.display().to_string()))
+    let shown = path.to_string();
+    write_export(&app, path, &json)?;
+    Ok(Some(shown))
 }
 
 /// Starts the app. Desktop: called by `main.rs`. Android/iOS: called by the
@@ -127,9 +104,9 @@ async fn export_save_as(
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_fs::init())
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
-            std::fs::create_dir_all(&dir)?;
             let store = SaveStore::open(&save_db_path(&dir))?;
             app.manage(AppState(Mutex::new(GameApi::new(store))));
             Ok(())
@@ -153,23 +130,15 @@ mod tests {
     }
 
     #[test]
-    fn export_name_keeps_simple_names() {
-        assert_eq!(
-            sanitize_export_file_name("carriere-2026.json"),
-            "carriere-2026.json"
-        );
-        assert_eq!(sanitize_export_file_name("Ma carrière"), "Ma carrière.json");
-    }
-
-    #[test]
-    fn export_name_cannot_escape_the_directory() {
-        for evil in ["../../etc/passwd", "a/b\\c.json", "..", "/", "\u{0}x"] {
-            let name = sanitize_export_file_name(evil);
-            assert!(!name.contains('/') && !name.contains('\\'), "{name}");
-            assert!(!name.starts_with('.'), "{name}");
-            assert!(!name.contains('\u{0}'), "{name}");
-            assert!(name.ends_with(".json"), "{name}");
-        }
-        assert_eq!(sanitize_export_file_name(".."), "football-legacy-save.json");
+    fn export_replaces_a_longer_existing_file_without_leftovers() {
+        let tmp = std::env::temp_dir().join(format!("fl-export-{}.json", std::process::id()));
+        std::fs::write(&tmp, "x".repeat(100)).unwrap();
+        let mut f = std::fs::OpenOptions::from(export_open_options())
+            .open(&tmp)
+            .unwrap();
+        std::io::Write::write_all(&mut f, b"{\"a\":1}").unwrap();
+        drop(f);
+        assert_eq!(std::fs::read_to_string(&tmp).unwrap(), "{\"a\":1}");
+        std::fs::remove_file(&tmp).unwrap();
     }
 }

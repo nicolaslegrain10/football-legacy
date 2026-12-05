@@ -24,3 +24,4 @@ fl-domain.workspace = true
 fl-game-api.workspace = true
 fl-persistence.workspace = true
 tauri-plugin-dialog = "2"
+tauri-plugin-fs = "2"

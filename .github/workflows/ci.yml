@@ -85,6 +85,10 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
+      - name: Tauri shell tests and lint (fl-desktop is outside default-members)
+        run: |
+          cargo test -p fl-desktop
+          cargo clippy -p fl-desktop --all-targets -- -D warnings
       - run: tools/smoke-native.sh
       - uses: actions/upload-artifact@v4
         if: always()
@@ -134,7 +138,7 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION" > /dev/null
           echo "NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@stable
-        with: { targets: 'aarch64-linux-android, x86_64-linux-android' }
+        with: { targets: 'aarch64-linux-android, x86_64-linux-android', components: clippy }
       - uses: Swatinem/rust-cache@v2
         with: { key: android }
       - uses: pnpm/action-setup@v4
@@ -144,12 +148,21 @@ jobs:
       - name: Generate the Android project
         working-directory: apps/desktop
         run: pnpm tauri android init --ci
+      - name: Release without the INTERNET permission (the game is offline)
+        run: tools/android-release-no-internet.sh
       - name: Debug APK (arm64 + x86_64)
         working-directory: apps/desktop
         run: pnpm tauri android build --ci --debug --apk --target aarch64 x86_64
       - name: Release AAB (unsigned, arm64)
         working-directory: apps/desktop
         run: pnpm tauri android build --ci --aab --target aarch64
+      - name: Release manifest has no INTERNET permission
+        run: tools/android-check-permissions.sh
+      - name: Clippy on the Android target (cfg(mobile) code)
+        env:
+          CC_aarch64_linux_android: ${{ env.NDK_HOME }}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang
+          AR_aarch64_linux_android: ${{ env.NDK_HOME }}/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar
+        run: cargo clippy -p fl-desktop --target aarch64-linux-android -- -D warnings
       - name: List outputs
         run: find apps/desktop/src-tauri/gen/android/app/build/outputs \( -name '*.apk' -o -name '*.aab' \) -exec ls -l {} \;
       - uses: actions/upload-artifact@v4
@@ -159,3 +172,33 @@ jobs:
           path: |
             apps/desktop/src-tauri/gen/android/app/build/outputs/apk/**/*.apk
             apps/desktop/src-tauri/gen/android/app/build/outputs/bundle/**/*.aab
+          retention-days: 7
+
+  android-smoke:
+    # Launch check on an x86_64 emulator: install the debug APK, go offline,
+    # start the app, check the process, logcat and the SQLite save database.
+    # It is NOT the full career -> match -> save -> relaunch path (see docs/architecture/ANDROID.md).
+    needs: [android]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with: { name: football-legacy-android, path: android-artifacts }
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: tools/android-smoke.sh android-artifacts/apk/universal/debug/app-universal-debug.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-smoke
+          path: target/android-smoke
+          retention-days: 7
