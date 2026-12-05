@@ -10,10 +10,9 @@
 //! acceptance testing, then reloads them to check they are readable.
 
 use fl_domain::contracts::Command;
-use fl_domain::employment::OfferStatus;
 use fl_domain::player::Position;
 use fl_persistence::SaveStore;
-use fl_simulation::autoplay::{default_input, play_season};
+use fl_simulation::autoplay::{default_input, play_whole_career};
 use fl_simulation::Engine;
 use std::path::Path;
 use std::time::Instant;
@@ -36,7 +35,8 @@ pub struct CareerOutcome {
     pub assists: u32,
     pub legacy: f32,
     pub peak_overall: f32,
-    pub peak_age: u8,
+    /// First age within one point of the best rating (same definition as `balance-report`).
+    pub plateau_age: u8,
     /// Overall rating at the end of the season played at each `TRAJECTORY_AGES` age.
     pub trajectory: [Option<f32>; TRAJECTORY_AGES.len()],
     pub save_bytes: usize,
@@ -55,107 +55,79 @@ fn new_engine(seed: u32, pos: Position) -> Result<Engine, String> {
     Ok(e)
 }
 
-/// Accepts the first open contract offer, as the balance-report autopilot does.
-fn accept_open_offer(e: &mut Engine) {
-    let offer = e.view().and_then(|v| {
-        v.contract
-            .offers
-            .iter()
-            .find(|o| o.status == OfferStatus::Open)
-            .map(|o| o.id)
-    });
-    if let Some(offer) = offer {
-        let _ = e.apply(&Command::AnswerOffer {
-            offer,
-            accept: true,
-        });
+impl CareerOutcome {
+    fn empty(position: Position) -> Self {
+        CareerOutcome {
+            position,
+            retired: false,
+            final_age: 0,
+            seasons: 0,
+            appearances: 0,
+            goals: 0,
+            assists: 0,
+            legacy: 0.0,
+            peak_overall: 0.0,
+            plateau_age: 0,
+            trajectory: [None; TRAJECTORY_AGES.len()],
+            save_bytes: 0,
+            failure: None,
+            millis: 0.0,
+        }
     }
 }
 
-/// Autopilot retirement rule shared with `balance-report`: at 35, when
-/// forced, or from 33 without a contract.
-fn should_retire(e: &Engine) -> bool {
-    let Some(v) = e.view() else {
-        return false;
-    };
-    let age = v.protagonist.age;
-    v.retirement.can_retire
-        && (age >= 35 || v.retirement.forced || (age >= 33 && v.contract.current.is_none()))
+/// Identifies a career in failure messages so that it can be replayed.
+fn career_label(index: u32, seed: u32, pos: Position) -> String {
+    format!("career #{index} (seed {seed}, {pos:?})")
 }
 
-/// Plays one whole career on autopilot. `stop_at_age` ends it early (demo saves).
+/// Plays one career on autopilot, 13 → retirement (or to `stop_at_age`, used
+/// by tests to keep careers short). Never panics on engine errors: they end up
+/// in `failure`, prefixed with the career label.
 fn play_career(
+    index: u32,
     seed: u32,
     pos: Position,
+    max_seasons: u64,
     stop_at_age: Option<u8>,
-) -> (Option<Engine>, CareerOutcome) {
+) -> CareerOutcome {
     let t0 = Instant::now();
-    let mut out = CareerOutcome {
-        position: pos,
-        retired: false,
-        final_age: 0,
-        seasons: 0,
-        appearances: 0,
-        goals: 0,
-        assists: 0,
-        legacy: 0.0,
-        peak_overall: 0.0,
-        peak_age: 0,
-        trajectory: [None; TRAJECTORY_AGES.len()],
-        save_bytes: 0,
-        failure: None,
-        millis: 0.0,
-    };
+    let label = career_label(index, seed, pos);
+    let mut out = CareerOutcome::empty(pos);
     let mut e = match new_engine(seed, pos) {
         Ok(e) => e,
         Err(f) => {
-            out.failure = Some(f);
-            return (None, out);
+            out.failure = Some(format!("{label}: {f}"));
+            return out;
         }
     };
-    if stop_at_age.is_some_and(|a| e.view().map(|v| v.protagonist.age >= a).unwrap_or(false)) {
-        out.final_age = e.view().map(|v| v.protagonist.age).unwrap_or(0);
-        return (Some(e), out);
-    }
-    for season in 0..MAX_SEASONS {
-        play_season(&mut e, seed as u64 * 100 + season, 5000);
-        let v = match e.view() {
-            Some(v) => v,
-            None => {
-                out.failure = Some(format!("no view after season {season}"));
-                break;
+    let mut by_age: Vec<(u8, f32)> = Vec::new();
+    let run = play_whole_career(
+        &mut e,
+        |n| seed as u64 * 100 + n,
+        max_seasons,
+        stop_at_age,
+        |e| {
+            if let Some(v) = e.view() {
+                let (age, overall) = (v.protagonist.age, v.protagonist.overall);
+                if let Some(i) = TRAJECTORY_AGES.iter().position(|a| *a == age) {
+                    out.trajectory[i] = Some(overall);
+                }
+                by_age.push((age, overall));
             }
-        };
-        if v.season_summary.is_none() {
-            out.failure = Some(format!(
-                "season {season} did not complete (age {})",
-                v.protagonist.age
-            ));
-            break;
-        }
-        let (age, overall) = (v.protagonist.age, v.protagonist.overall);
-        if let Some(i) = TRAJECTORY_AGES.iter().position(|a| *a == age) {
-            out.trajectory[i] = Some(overall);
-        }
-        if overall > out.peak_overall {
-            out.peak_overall = overall;
-            out.peak_age = age;
-        }
-        accept_open_offer(&mut e);
-        if should_retire(&e) {
-            if let Err(err) = e.apply(&Command::Retire) {
-                out.failure = Some(format!("retire at {age}: {err:?}"));
-            }
-            break;
-        }
-        if let Err(err) = e.apply(&Command::StartNextSeason) {
-            out.failure = Some(format!("next season at {age}: {err:?}"));
-            break;
-        }
-        if stop_at_age.is_some_and(|a| age + 1 >= a) {
-            break;
-        }
+        },
+    );
+    match run {
+        Ok(r) => out.retired = r.retired,
+        Err(f) => out.failure = Some(format!("{label}: {f}")),
     }
+    // Start of the plateau, as in `balance-report`: first age within one
+    // point of the best level.
+    out.peak_overall = by_age.iter().fold(0.0, |m, (_, o)| o.max(m));
+    out.plateau_age = by_age
+        .iter()
+        .find(|(_, o)| *o >= out.peak_overall - 1.0)
+        .map_or(0, |(a, _)| *a);
     if let Some(s) = e.state.as_ref() {
         out.retired = s.career.retired_season.is_some();
         out.final_age = s.protagonist().age;
@@ -165,13 +137,33 @@ fn play_career(
         out.goals = t.goals;
         out.assists = t.assists;
         out.legacy = fl_simulation::legacy::legacy_score(s);
-        out.save_bytes = serde_json::to_vec(s).map(|b| b.len()).unwrap_or(0);
+        match serde_json::to_vec(s) {
+            Ok(b) => out.save_bytes = b.len(),
+            Err(err) if out.failure.is_none() => {
+                out.failure = Some(format!("{label}: serialize save: {err}"));
+            }
+            Err(_) => {}
+        }
     }
     if stop_at_age.is_none() && out.failure.is_none() && !out.retired {
-        out.failure = Some(format!("not retired after {MAX_SEASONS} seasons"));
+        out.failure = Some(format!("{label}: not retired after {max_seasons} seasons"));
     }
     out.millis = t0.elapsed().as_secs_f64() * 1000.0;
-    (Some(e), out)
+    out
+}
+
+/// Runs `f`, turning a panic into a failed outcome that names the career.
+fn guarded(
+    index: u32,
+    seed: u32,
+    pos: Position,
+    f: impl FnOnce() -> CareerOutcome + std::panic::UnwindSafe,
+) -> CareerOutcome {
+    std::panic::catch_unwind(f).unwrap_or_else(|_| {
+        let mut o = CareerOutcome::empty(pos);
+        o.failure = Some(format!("{}: panic", career_label(index, seed, pos)));
+        o
+    })
 }
 
 /// Seed of career `i` in a soak run. Positions rotate so each gets the same share.
@@ -182,39 +174,36 @@ fn career_plan(seed: u32, i: u32) -> (u32, Position) {
 
 /// Runs `careers` whole careers on `threads` threads; results are in index order.
 pub fn run_soak(careers: u32, seed: u32, threads: usize) -> Vec<CareerOutcome> {
+    run_soak_with(careers, seed, threads, MAX_SEASONS, None)
+}
+
+fn run_soak_with(
+    careers: u32,
+    seed: u32,
+    threads: usize,
+    max_seasons: u64,
+    stop_at_age: Option<u8>,
+) -> Vec<CareerOutcome> {
     let threads = threads.max(1);
+    let per_thread = (careers as usize).div_ceil(threads).max(1);
     let mut results: Vec<Option<CareerOutcome>> = vec![None; careers as usize];
     std::thread::scope(|scope| {
-        let chunks: Vec<_> = results
-            .chunks_mut((careers as usize).div_ceil(threads).max(1))
+        let handles: Vec<_> = results
+            .chunks_mut(per_thread)
             .enumerate()
             .map(|(c, chunk)| {
-                let base = c * (careers as usize).div_ceil(threads).max(1);
                 scope.spawn(move || {
                     for (k, slot) in chunk.iter_mut().enumerate() {
-                        let (s, pos) = career_plan(seed, (base + k) as u32);
-                        let r = std::panic::catch_unwind(|| play_career(s, pos, None).1);
-                        *slot = Some(r.unwrap_or_else(|_| CareerOutcome {
-                            position: pos,
-                            retired: false,
-                            final_age: 0,
-                            seasons: 0,
-                            appearances: 0,
-                            goals: 0,
-                            assists: 0,
-                            legacy: 0.0,
-                            peak_overall: 0.0,
-                            peak_age: 0,
-                            trajectory: [None; TRAJECTORY_AGES.len()],
-                            save_bytes: 0,
-                            failure: Some(format!("panic (seed {s})")),
-                            millis: 0.0,
+                        let i = (c * per_thread + k) as u32;
+                        let (s, pos) = career_plan(seed, i);
+                        *slot = Some(guarded(i, s, pos, || {
+                            play_career(i, s, pos, max_seasons, stop_at_age)
                         }));
                     }
                 })
             })
             .collect();
-        for h in chunks {
+        for h in handles {
             h.join().expect("soak thread");
         }
     });
@@ -248,7 +237,7 @@ pub fn report(
     let _ = writeln!(r, "## Results by position\n");
     let _ = writeln!(
         r,
-        "| Position | Careers | Retired | Failures | Retirement age | Seasons | Apps | Goals | Assists | Goals/app | Legacy | Peak overall | Peak age |"
+        "| Position | Careers | Retired | Failures | Retirement age | Seasons | Apps | Goals | Assists | Goals/app | Legacy | Peak overall | Plateau start age |"
     );
     let _ = writeln!(r, "|---|---|---|---|---|---|---|---|---|---|---|---|---|");
     for pos in Position::ALL {
@@ -277,10 +266,17 @@ pub fn report(
             m(&|o| o.goals as f64 / o.appearances.max(1) as f64),
             m(&|o| o.legacy as f64),
             m(&|o| o.peak_overall as f64),
-            m(&|o| o.peak_age as f64),
+            m(&|o| o.plateau_age as f64),
         );
     }
-    let _ = writeln!(r, "\n## Average overall rating by age (end of season)\n");
+    let _ = writeln!(
+        r,
+        "\nPlateau start age: first age within one point of the career's best rating (same definition as `balance-report`)."
+    );
+    let _ = writeln!(
+        r,
+        "\n## Average overall rating by age (end of season)\n\nEach cell is the mean over the careers that reached that age, with their number in parentheses: the sample shrinks with age (survivors), so compare cells only with their headcount in view.\n"
+    );
     let mut head = String::from("| Position |");
     let mut sep = String::from("|---|");
     for a in TRAJECTORY_AGES {
@@ -306,14 +302,19 @@ pub fn report(
             if v.is_empty() {
                 line.push_str(" — |");
             } else {
-                let _ = write!(line, " {:.1} |", mean(v.iter().copied()));
+                let _ = write!(line, " {:.1} (n={}) |", mean(v.iter().copied()), v.len());
             }
         }
         let _ = writeln!(r, "{line}");
     }
     let seasons: u64 = results.iter().map(|o| o.seasons as u64).sum();
-    let cpu_ms: f64 = results.iter().map(|o| o.millis).sum();
-    let mut sizes: Vec<usize> = results.iter().map(|o| o.save_bytes).collect();
+    let busy_ms: f64 = results.iter().map(|o| o.millis).sum();
+    // Sizes of the careers that completed: a failed career has no meaningful save.
+    let mut sizes: Vec<usize> = results
+        .iter()
+        .filter(|o| o.failure.is_none())
+        .map(|o| o.save_bytes)
+        .collect();
     sizes.sort_unstable();
     let p = |q: f64| {
         sizes
@@ -328,13 +329,13 @@ pub fn report(
     );
     let _ = writeln!(
         r,
-        "- CPU time per season: {:.1} ms · per career: {:.0} ms",
-        cpu_ms / seasons.max(1) as f64,
-        cpu_ms / results.len().max(1) as f64
+        "- Wall-clock time per season: {:.1} ms · per career: {:.0} ms (measured inside each of the {threads} threads, so inflated by contention: not CPU time)",
+        busy_ms / seasons.max(1) as f64,
+        busy_ms / results.len().max(1) as f64
     );
     let _ = writeln!(
         r,
-        "- Save size at retirement (JSON): median {:.0} kB · p95 {:.0} kB · max {:.0} kB",
+        "- Save size at retirement (JSON, completed careers): median {:.0} kB · p95 {:.0} kB · max {:.0} kB",
         p(0.5) as f64 / 1000.0,
         p(0.95) as f64 / 1000.0,
         p(1.0) as f64 / 1000.0
@@ -360,38 +361,61 @@ pub fn report(
     (r, failed.len())
 }
 
-pub fn cmd_soak(careers: u32, seed: u32, threads: usize) -> i32 {
-    let t0 = Instant::now();
-    let results = run_soak(careers, seed, threads);
-    let (text, failed) = report(&results, seed, threads, t0.elapsed().as_secs_f64());
-    print!("{text}");
-    i32::from(failed > 0)
+/// Report text and process exit code (0 all good, 1 a career failed).
+fn finish(results: &[CareerOutcome], seed: u32, threads: usize, wall_s: f64) -> (String, i32) {
+    let (text, failed) = report(results, seed, threads, wall_s);
+    (text, i32::from(failed > 0))
 }
 
-/// Writes one save per `DEMO_AGES` age (slots `demo-13`, `demo-18`…) and
-/// reloads each one. Returns the slot names and ages actually saved.
-pub fn write_demo_saves(db: &Path, seed: u32) -> Result<Vec<(String, u8)>, String> {
+pub fn cmd_soak(careers: u32, seed: u32, threads: usize) -> i32 {
+    if careers == 0 {
+        eprintln!("ERROR: --careers must be at least 1");
+        return 2;
+    }
+    let t0 = Instant::now();
+    let results = run_soak(careers, seed, threads);
+    let (text, code) = finish(&results, seed, threads, t0.elapsed().as_secs_f64());
+    print!("{text}");
+    code
+}
+
+/// Writes one save per age (slots `demo-13`, `demo-18`…) from a **single**
+/// career, and reloads each one, checking age and full state. Retirement is
+/// never applied before the last age; a save at the wrong age is an error.
+/// Returns the slot names and ages saved.
+pub fn write_demo_saves_at(db: &Path, seed: u32, ages: &[u8]) -> Result<Vec<(String, u8)>, String> {
     let mut store = SaveStore::open(db).map_err(|e| format!("open {}: {e:?}", db.display()))?;
+    let mut engine = new_engine(seed, Position::St)?;
     let mut saved = Vec::new();
-    for age in DEMO_AGES {
-        let (engine, out) = play_career(seed, Position::St, Some(age));
-        if let Some(f) = out.failure {
-            return Err(format!("demo career to {age}: {f}"));
-        }
+    for &age in ages {
+        play_whole_career(
+            &mut engine,
+            |n| seed as u64 * 100 + n,
+            MAX_SEASONS,
+            Some(age),
+            |_| {},
+        )
+        .map_err(|f| format!("demo career to {age} (seed {seed}): {f}"))?;
         let state = engine
-            .and_then(|e| e.state)
+            .state
+            .as_ref()
             .ok_or_else(|| format!("no state at {age}"))?;
         let real_age = state.protagonist().age;
+        if real_age != age {
+            return Err(format!(
+                "demo career (seed {seed}) reached age {real_age} instead of {age}"
+            ));
+        }
         let slot = format!("demo-{age}");
-        let label = format!("Démo — {real_age} ans (seed {seed})");
+        let label = format!("{slot} · {real_age} · seed {seed}");
         store
-            .save(&slot, &label, &state)
+            .save(&slot, &label, state)
             .map_err(|e| format!("save {slot}: {e:?}"))?;
         let back = store
             .load(&slot)
             .map_err(|e| format!("reload {slot}: {e:?}"))?;
-        if back.protagonist().age != real_age {
-            return Err(format!("{slot}: reloaded age differs"));
+        if &back != state {
+            return Err(format!("{slot}: reloaded state differs from the saved one"));
         }
         saved.push((slot, real_age));
     }
@@ -399,6 +423,10 @@ pub fn write_demo_saves(db: &Path, seed: u32) -> Result<Vec<(String, u8)>, Strin
         return Err("integrity check failed".into());
     }
     Ok(saved)
+}
+
+pub fn write_demo_saves(db: &Path, seed: u32) -> Result<Vec<(String, u8)>, String> {
+    write_demo_saves_at(db, seed, &DEMO_AGES)
 }
 
 pub fn cmd_demo_saves(db: &str, seed: u32) -> i32 {
@@ -425,11 +453,149 @@ mod tests {
         v
     }
 
+    fn outcome(pos: Position, age: u8, bytes: usize, failure: Option<&str>) -> CareerOutcome {
+        let mut o = CareerOutcome::empty(pos);
+        o.retired = failure.is_none();
+        o.final_age = age;
+        o.seasons = age.saturating_sub(13) as u32;
+        o.save_bytes = bytes;
+        o.peak_overall = 60.0;
+        o.plateau_age = 27;
+        o.trajectory[0] = Some(40.0);
+        o.failure = failure.map(str::to_owned);
+        o
+    }
+
+    struct TempDir(std::path::PathBuf);
+    impl TempDir {
+        fn new(tag: &str) -> Self {
+            let dir = std::env::temp_dir().join(format!("fl-{tag}-{}", std::process::id()));
+            std::fs::create_dir_all(&dir).unwrap();
+            TempDir(dir)
+        }
+    }
+    impl Drop for TempDir {
+        fn drop(&mut self) {
+            std::fs::remove_dir_all(&self.0).ok();
+        }
+    }
+
+    // --- failure path of the report and of the exit code ---
+
     #[test]
-    fn soak_careers_reach_retirement_for_every_position() {
-        let r = run_soak(Position::ALL.len() as u32, 3, 4);
-        assert_eq!(r.len(), Position::ALL.len());
-        for o in &r {
+    fn a_failed_career_is_reported_and_makes_the_exit_code_one() {
+        let results = vec![
+            outcome(Position::St, 34, 1_000_000, None),
+            outcome(Position::St, 36, 3_000_000, None),
+            outcome(Position::St, 0, 0, Some("career #2 (seed 9, St): boom")),
+        ];
+        let (text, code) = finish(&results, 5, 2, 1.0);
+        assert_eq!(code, 1);
+        assert!(text.contains("## Failures: 1"), "{text}");
+        assert!(
+            text.contains("- St: career #2 (seed 9, St): boom"),
+            "{text}"
+        );
+        assert!(text.contains("RESULT: SOME CAREERS FAILED"), "{text}");
+        // 3 careers, 2 retired, 1 failure; the means exclude the failed career.
+        assert!(
+            text.contains("| St | 3 | 2 | 1 | 35.0 (34–36) | 22.0 |"),
+            "{text}"
+        );
+        // Save sizes ignore the failed career (size 0): sizes are {1 MB, 3 MB}.
+        assert!(
+            text.contains("median 3000 kB · p95 3000 kB · max 3000 kB"),
+            "{text}"
+        );
+        // Trajectory cell shows its headcount (2 careers, not 3).
+        assert!(text.contains("40.0 (n=2)"), "{text}");
+    }
+
+    #[test]
+    fn a_clean_run_exits_zero() {
+        let results = vec![outcome(Position::Gk, 35, 1_000_000, None)];
+        let (text, code) = finish(&results, 1, 1, 0.5);
+        assert_eq!(code, 0);
+        assert!(text.contains("RESULT: ALL CAREERS COMPLETED"), "{text}");
+    }
+
+    #[test]
+    fn zero_careers_is_refused() {
+        assert_eq!(cmd_soak(0, 1, 1), 2);
+    }
+
+    #[test]
+    fn a_career_that_never_retires_fails_with_its_seed_and_index() {
+        let o = play_career(3, 77, Position::Cm, 1, None);
+        let f = o.failure.expect("must fail");
+        assert!(
+            f.contains("career #3 (seed 77, Cm)") && f.contains("not retired after 1 seasons"),
+            "{f}"
+        );
+        assert!(!o.retired);
+    }
+
+    #[test]
+    fn a_panic_becomes_a_failure_naming_the_career() {
+        let o = guarded(4, 12, Position::Gk, || panic!("boom"));
+        assert_eq!(o.failure.as_deref(), Some("career #4 (seed 12, Gk): panic"));
+        assert_eq!(o.save_bytes, 0);
+    }
+
+    // --- soak runs (truncated careers: fast) ---
+
+    #[test]
+    fn truncated_soak_covers_every_position_whatever_the_thread_count() {
+        let n = Position::ALL.len() as u32;
+        let a = run_soak_with(n, 3, 4, MAX_SEASONS, Some(15));
+        for (o, pos) in a.iter().zip(Position::ALL) {
+            assert!(o.failure.is_none(), "{:?}: {:?}", o.position, o.failure);
+            assert_eq!(o.position, pos);
+            assert_eq!(o.final_age, 15, "{o:?}");
+            assert!(!o.retired && o.trajectory[0].is_some(), "{o:?}");
+        }
+        let (text, failed) = report(&a, 3, 4, 0.0);
+        assert_eq!(failed, 0);
+        assert!(text.contains("| Gk |") && text.contains("| St |"));
+        // Uneven split (3 threads for 8 careers) and more threads than careers.
+        let a = strip_time(a);
+        assert_eq!(a, strip_time(run_soak_with(n, 3, 3, MAX_SEASONS, Some(15))));
+        assert_eq!(
+            a,
+            strip_time(run_soak_with(n, 3, 11, MAX_SEASONS, Some(15)))
+        );
+    }
+
+    // --- demo saves ---
+
+    #[test]
+    fn demo_saves_hit_the_exact_ages_with_a_neutral_label() {
+        let dir = TempDir::new("demo-short");
+        let db = dir.0.join("demo.sqlite");
+        let ages = [13, 14, 15];
+        let saved = write_demo_saves_at(&db, 7, &ages).expect("demo saves");
+        let got: Vec<u8> = saved.iter().map(|(_, a)| *a).collect();
+        assert_eq!(got, ages);
+        let store = SaveStore::open(&db).unwrap();
+        let list = store.list().unwrap();
+        assert_eq!(list.len(), ages.len());
+        for s in &list {
+            assert!(
+                s.label.starts_with("demo-") && s.label.ends_with("seed 7"),
+                "{s:?}"
+            );
+        }
+    }
+
+    // --- full careers: slow in debug, run by the dedicated CI `soak` job
+    //     (`cargo test --release -p fl-simulation-cli -- --ignored`) ---
+
+    #[test]
+    #[ignore = "whole careers: run in the CI soak job, in release"]
+    fn full_careers_retire_and_are_reproducible_across_thread_counts() {
+        let n = Position::ALL.len() as u32;
+        let a = run_soak(n, 3, 4);
+        for o in &a {
             assert!(o.failure.is_none(), "{:?}: {:?}", o.position, o.failure);
             assert!(o.retired, "{:?} not retired", o.position);
             assert!((30..=40).contains(&o.final_age), "{o:?}");
@@ -439,32 +605,22 @@ mod tests {
                 "{o:?}"
             );
         }
-        let (text, failed) = report(&r, 3, 4, 0.0);
-        assert_eq!(failed, 0);
-        assert!(text.contains("ALL CAREERS COMPLETED"));
-        assert!(text.contains("| Gk |") && text.contains("| St |"));
+        assert_eq!(strip_time(a), strip_time(run_soak(n, 3, 3)));
     }
 
     #[test]
-    fn soak_results_do_not_depend_on_thread_count() {
-        let a = strip_time(run_soak(2, 11, 1));
-        let b = strip_time(run_soak(2, 11, 2));
-        assert_eq!(a, b);
-    }
-
-    #[test]
-    fn demo_saves_are_written_and_reloadable() {
-        let dir = std::env::temp_dir().join(format!("fl-demo-saves-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let db = dir.join("demo.sqlite");
-        let saved = write_demo_saves(&db, 7).expect("demo saves");
-        let ages: Vec<u8> = saved.iter().map(|(_, a)| *a).collect();
-        assert_eq!(ages.len(), DEMO_AGES.len());
-        for (want, got) in DEMO_AGES.iter().zip(&ages) {
-            assert!(got >= want && *got <= want + 1, "wanted {want}, got {got}");
+    #[ignore = "whole careers: run in the CI soak job, in release"]
+    fn demo_saves_reach_the_exact_ages_for_seeds_7_and_4() {
+        // Seed 4 used to retire at 33 (no contract) and silently wrote an
+        // age-33 save as `demo-34`.
+        for seed in [7, 4] {
+            let dir = TempDir::new(&format!("demo-full-{seed}"));
+            let db = dir.0.join("demo.sqlite");
+            let saved = write_demo_saves(&db, seed).expect("demo saves");
+            let got: Vec<u8> = saved.iter().map(|(_, a)| *a).collect();
+            assert_eq!(got, DEMO_AGES, "seed {seed}");
+            let store = SaveStore::open(&db).unwrap();
+            assert_eq!(store.list().unwrap().len(), DEMO_AGES.len());
         }
-        let store = SaveStore::open(&db).unwrap();
-        assert_eq!(store.list().unwrap().len(), DEMO_AGES.len());
-        std::fs::remove_dir_all(&dir).ok();
     }
 }

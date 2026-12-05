@@ -15,8 +15,8 @@ Machine de mesure : VM Linux, Intel Xeon 2,3 GHz, **2 cœurs**, 7 Go RAM, sans G
 | Mesure | Mesuré | Méthode |
 |---|---|---|
 | Saison jeune | 5,0 ms (0,45 ms par semaine) | `benchmark --careers 200` |
-| Saison, moyenne sur des carrières complètes (13 ans → retraite) | 87,3 ms de CPU | `soak --careers 2000 --seed 2026` |
-| Carrière complète | 1,96 s de CPU ; 2 000 carrières en 247 s sur 16 threads | idem |
+| Saison, moyenne sur des carrières complètes (13 ans → retraite) | 187,8 ms d'horloge par thread (16 threads, gonflé par la contention : ce n'est pas du temps CPU) | `soak --careers 2000 --seed 2026` |
+| Carrière complète | 4,2 s d'horloge par thread et par carrière ; 2 000 carrières en 541 s sur 16 threads (machine partagée ; 247 s lors de la première mesure) | idem |
 | Sauvegarde JSON à la retraite | médiane 1 628 ko · p95 1 747 ko · max 1 828 ko | idem |
 
-Non mesuré à ce jour : FPS des QTE, latence IPC Tauri, mémoire de l'application desktop, temps de chargement d'une sauvegarde volumineuse. Ces mesures sont à ajouter avec le monde multi-pays (V0.4), seul point où les budgets risquent d'être contraints.
+Non mesuré à ce jour : FPS des QTE, latence IPC Tauri, mémoire de l'application desktop, temps de chargement d'une sauvegarde volumineuse. Le monde multi-pays est livré (lot 11) : ces mesures restent à faire, car c'est là que les budgets risquent d'être contraints.

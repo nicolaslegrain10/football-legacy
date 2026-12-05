@@ -1,9 +1,9 @@
 
-> football-legacy@0.1.0 e2e /home/nicolaslegrain10/dev/football-legacy
+> football-legacy@0.1.0 e2e .
 > pnpm --filter @fl/desktop e2e
 
 
-> @fl/desktop@0.1.0 e2e /home/nicolaslegrain10/dev/football-legacy/apps/desktop
+> @fl/desktop@0.1.0 e2e apps/desktop
 > playwright test
 
 [WebServer] warning: unused field `rust-version` in `workspace.package`
@@ -50,7 +50,7 @@ Running 10 tests using 1 worker
       57 | });
       58 |
       59 | test('high contrast and large text stay accessible', async ({ page }) => {
-        at /home/nicolaslegrain10/dev/football-legacy/apps/desktop/tests/a11y.spec.ts:56:41
+        at apps/desktop/tests/a11y.spec.ts:56:41
 
     attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
     test-results/a11y-main-screens-have-no-WCAG-2-1-AA-violations-chromium/test-failed-1.png
@@ -61,7 +61,7 @@ Running 10 tests using 1 worker
   1 failed
     [chromium] › tests/a11y.spec.ts:20:1 › main screens have no WCAG 2.1 AA violations ─────────────
   9 passed (23.5s)
-/home/nicolaslegrain10/dev/football-legacy/apps/desktop:
+apps/desktop:
  ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  @fl/desktop@0.1.0 e2e: `playwright test`
 Exit status 1
  ELIFECYCLE  Command failed with exit code 1.

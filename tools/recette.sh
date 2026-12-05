@@ -3,19 +3,30 @@
 # keeps dated, traceable evidence in target/recette/<date>-<sha>/.
 #
 #   tools/recette.sh                 # everything (soak: 2000 careers)
-#   SOAK_CAREERS=200 tools/recette.sh
+#   SOAK_CAREERS=200 tools/recette.sh   # positive integer
+#   STEP_TIMEOUT=600 tools/recette.sh    # per-step bound, seconds (default 3600)
 #   SKIP_E2E=1 tools/recette.sh      # no browser available
 #
 # Each step's full log is kept; SUMMARY.md lists command, exit code and duration.
 # A failing step does not stop the run; the script exits 1 if any step failed.
 set -uo pipefail
 cd "$(dirname "$0")/.."
+root=$PWD
+
+soak_careers=${SOAK_CAREERS:-2000}
+if ! [[ "$soak_careers" =~ ^[1-9][0-9]*$ ]]; then
+  echo "SOAK_CAREERS must be a positive integer (got: $soak_careers)" >&2
+  exit 2
+fi
+# Upper bound per step, in seconds (the soak and the E2E are the longest).
+step_timeout=${STEP_TIMEOUT:-3600}
 
 sha=$(git rev-parse HEAD)
 dirty=$(git status --porcelain | wc -l)
 stamp=$(date +%Y%m%dT%H%M%S)
 out="target/recette/${stamp}-${sha:0:8}"
 mkdir -p "$out/captures"
+export RECETTE_OUT="$out"
 summary="$out/SUMMARY.md"
 failed=0
 
@@ -36,8 +47,10 @@ step() {
   local log="$out/$name.log" t0 t1 code
   echo "==> $name: $*"
   t0=$(date +%s)
-  bash -c "$*" >"$log" 2>&1
+  timeout "$step_timeout" bash -c "$*" >"$log" 2>&1
   code=$?
+  # Logs are versioned: never keep the absolute path of the machine that ran them.
+  sed -i "s|$root/||g; s|$root|.|g" "$log"
   t1=$(date +%s)
   [ "$code" -ne 0 ] && failed=1
   echo "| $name | \`$*\` | $code | $((t1 - t0)) s | [$name.log]($name.log) |" >>"$summary"
@@ -52,12 +65,13 @@ step prettier "pnpm format:check"
 step validate-data "cargo run -q -p fl-simulation-cli -- validate-data"
 step replay-check "cargo run -q --release -p fl-simulation-cli -- replay-check --seed 7"
 step balance-report "cargo run -q --release -p fl-simulation-cli -- balance-report"
-step soak "cargo run -q --release -p fl-simulation-cli -- soak --careers ${SOAK_CAREERS:-2000} --seed 2026"
-step demo-saves "rm -f $out/demo-saves.sqlite* && cargo run -q --release -p fl-simulation-cli -- demo-saves --db $out/demo-saves.sqlite --seed 7"
+step soak "cargo run -q --release -p fl-simulation-cli -- soak --careers $soak_careers --seed 2026"
+step demo-saves 'cargo run -q --release -p fl-simulation-cli -- demo-saves --db "$RECETTE_OUT/demo-saves.sqlite" --seed 7'
+step soak-tests "cargo test -q --release -p fl-simulation-cli -- --ignored"
 step benchmark "cargo run -q --release -p fl-simulation-cli -- benchmark --careers 200"
 if [ -z "${SKIP_E2E:-}" ]; then
   step e2e "pnpm e2e"
-  step captures "RECETTE_DIR=$PWD/$out/captures pnpm --filter @fl/desktop recette:captures"
+  step captures 'RECETTE_DIR="../../$RECETTE_OUT/captures" pnpm --filter @fl/desktop recette:captures'
 else
   echo "| e2e, captures | — | non lancées (SKIP_E2E) | — | — |" >>"$summary"
 fi

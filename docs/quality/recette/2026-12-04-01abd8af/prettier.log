@@ -1,5 +1,5 @@
 
-> football-legacy@0.1.0 format:check /home/nicolaslegrain10/dev/football-legacy
+> football-legacy@0.1.0 format:check .
 > prettier --check .
 
 Checking formatting...

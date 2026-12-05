@@ -1,5 +1,5 @@
 
-> @fl/desktop@0.1.0 recette:captures /home/nicolaslegrain10/dev/football-legacy/apps/desktop
+> @fl/desktop@0.1.0 recette:captures apps/desktop
 > playwright test -c playwright.recette.config.ts
 
 [WebServer] warning: unused field `rust-version` in `workspace.package`

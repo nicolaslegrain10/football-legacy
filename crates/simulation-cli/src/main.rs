@@ -2,7 +2,7 @@
 
 use fl_domain::contracts::{Command, Phase};
 use fl_domain::player::Position;
-use fl_simulation::autoplay::{default_input, play_season};
+use fl_simulation::autoplay::{default_input, play_season, play_whole_career};
 use fl_simulation::data::GameData;
 use fl_simulation::match_engine::MatchSession;
 use fl_simulation::Engine;
@@ -909,37 +909,20 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
             let mut e = new_engine(seed.wrapping_mul(43).wrapping_add(i), Position::St);
             let mut best = (0.0f32, 0u8);
             let mut by_age: Vec<(u8, f32)> = Vec::new();
-            for season in 0..30u64 {
-                play_season(&mut e, i as u64 * 10 + season, 5000);
-                let v = e.view().expect("view");
-                by_age.push((v.protagonist.age, v.protagonist.overall));
-                if v.protagonist.overall > best.0 {
-                    best = (v.protagonist.overall, v.protagonist.age);
-                }
-                if let Some(o) = v
-                    .contract
-                    .offers
-                    .iter()
-                    .find(|o| o.status == fl_domain::employment::OfferStatus::Open)
-                {
-                    let _ = e.apply(&Command::AnswerOffer {
-                        offer: o.id,
-                        accept: true,
-                    });
-                }
-                let v = e.view().expect("view");
-                let age = v.protagonist.age;
-                // Autopilot: retires at 35, or from 33 without a contract.
-                if v.retirement.can_retire
-                    && (age >= 35
-                        || v.retirement.forced
-                        || (age >= 33 && v.contract.current.is_none()))
-                {
-                    let _ = e.apply(&Command::Retire);
-                    break;
-                }
-                let _ = e.apply(&Command::StartNextSeason);
-            }
+            play_whole_career(
+                &mut e,
+                |n| i as u64 * 10 + n,
+                30,
+                None,
+                |e| {
+                    let v = e.view().expect("view");
+                    by_age.push((v.protagonist.age, v.protagonist.overall));
+                    if v.protagonist.overall > best.0 {
+                        best = (v.protagonist.overall, v.protagonist.age);
+                    }
+                },
+            )
+            .expect("whole career");
             let s = e.state.as_ref().expect("state");
             if s.career.retired_season.is_some() {
                 retire_age.add(s.protagonist().age as f64);
@@ -1048,32 +1031,8 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
             let mut legacy = Acc::default();
             for i in 0..n {
                 let mut e = new_engine(seed.wrapping_mul(47).wrapping_add(i), pos);
-                for season in 0..30u64 {
-                    play_season(&mut e, i as u64 * 10 + season, 5000);
-                    let v = e.view().expect("view");
-                    if let Some(o) = v
-                        .contract
-                        .offers
-                        .iter()
-                        .find(|o| o.status == fl_domain::employment::OfferStatus::Open)
-                    {
-                        let _ = e.apply(&Command::AnswerOffer {
-                            offer: o.id,
-                            accept: true,
-                        });
-                    }
-                    let v = e.view().expect("view");
-                    let age = v.protagonist.age;
-                    if v.retirement.can_retire
-                        && (age >= 35
-                            || v.retirement.forced
-                            || (age >= 33 && v.contract.current.is_none()))
-                    {
-                        let _ = e.apply(&Command::Retire);
-                        break;
-                    }
-                    let _ = e.apply(&Command::StartNextSeason);
-                }
+                play_whole_career(&mut e, |n| i as u64 * 10 + n, 30, None, |_| {})
+                    .expect("whole career");
                 legacy.add(
                     fl_simulation::legacy::legacy_score(e.state.as_ref().expect("state")) as f64,
                 );

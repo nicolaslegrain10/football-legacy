@@ -7,11 +7,11 @@ warning: unused field `rust-version` in `workspace.package`
    = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
 help: consider removing the field `workspace.package.rust-version`
 warning: workspace (manifest) generated 1 warning
-   Compiling fl-domain v0.1.0 (/home/nicolaslegrain10/dev/football-legacy/crates/domain)
-   Compiling fl-persistence v0.1.0 (/home/nicolaslegrain10/dev/football-legacy/crates/persistence)
-   Compiling fl-simulation v0.1.0 (/home/nicolaslegrain10/dev/football-legacy/crates/simulation)
-   Compiling fl-game-api v0.1.0 (/home/nicolaslegrain10/dev/football-legacy/crates/game-api)
-   Compiling fl-simulation-cli v0.1.0 (/home/nicolaslegrain10/dev/football-legacy/crates/simulation-cli)
+   Compiling fl-domain v0.1.0 (crates/domain)
+   Compiling fl-persistence v0.1.0 (crates/persistence)
+   Compiling fl-simulation v0.1.0 (crates/simulation)
+   Compiling fl-game-api v0.1.0 (crates/game-api)
+   Compiling fl-simulation-cli v0.1.0 (crates/simulation-cli)
     Finished `test` profile [unoptimized + debuginfo] target(s) in 4.52s
      Running unittests src/lib.rs (target/debug/build/fl-domain/524d7eae6ad322d7/out/fl_domain-524d7eae6ad322d7)
 

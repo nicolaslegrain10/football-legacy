@@ -18,14 +18,14 @@ packages/game-contracts test$ echo 'contracts are tested from Rust (cargo test -
 packages/game-contracts test: contracts are tested from Rust (cargo test -p fl-domain)
 packages/game-contracts test: Done
 packages/qte test$ vitest run
-packages/qte test:  RUN  v4.1.12 /home/nicolaslegrain10/dev/football-legacy/packages/qte
+packages/qte test:  RUN  v4.1.12 packages/qte
 packages/qte test:  Test Files  1 passed (1)
 packages/qte test:       Tests  6 passed (6)
 packages/qte test:    Start at  22:11:49
 packages/qte test:    Duration  106ms (transform 24ms, setup 0ms, import 32ms, tests 3ms, environment 0ms)
 packages/qte test: Done
 apps/desktop test$ vitest run
-apps/desktop test:  RUN  v4.1.12 /home/nicolaslegrain10/dev/football-legacy/apps/desktop
+apps/desktop test:  RUN  v4.1.12 apps/desktop
 apps/desktop test:  Test Files  5 passed (5)
 apps/desktop test:       Tests  27 passed (27)
 apps/desktop test:    Start at  22:11:49

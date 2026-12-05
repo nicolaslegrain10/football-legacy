@@ -18,6 +18,6 @@
 | demo-saves | `rm -f target/recette/20261204T221009-01abd8af/demo-saves.sqlite* && cargo run -q --release -p fl-simulation-cli -- demo-saves --db target/recette/20261204T221009-01abd8af/demo-saves.sqlite --seed 7` | 0 | 1 s | [demo-saves.log](demo-saves.log) |
 | benchmark | `cargo run -q --release -p fl-simulation-cli -- benchmark --careers 200` | 0 | 1 s | [benchmark.log](benchmark.log) |
 | e2e | `pnpm e2e` | 1 | 24 s | [e2e.log](e2e.log) |
-| captures | `RECETTE_DIR=/home/nicolaslegrain10/dev/football-legacy/target/recette/20261204T221009-01abd8af/captures pnpm --filter @fl/desktop recette:captures` | 0 | 6 s | [captures.log](captures.log) |
+| captures | `RECETTE_DIR=target/recette/20261204T221009-01abd8af/captures pnpm --filter @fl/desktop recette:captures` | 0 | 6 s | [captures.log](captures.log) |
 
 Résultat : **au moins une étape a échoué**.
