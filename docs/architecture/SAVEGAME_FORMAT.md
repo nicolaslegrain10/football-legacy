@@ -29,9 +29,10 @@ Le moteur suppose des invariants (protagoniste présent, clubs référencés exi
 
 - chaque joueur est rangé sous son propre identifiant, inférieur à `next_player_id` ; le protagoniste existe ;
 - les identifiants de clubs sont uniques ; le club courant, le club de chaque joueur, les clubs des compétitions (championnat courant, `leagues`) et de leurs matchs, des offres de contrat et des sélections nationales existent ; chaque joueur d'un effectif existe ;
+- le contrat en cours (ou à venir) et, tant que `loan.season` n'est pas passée, le prêt (`club` et `parent`) référencent des clubs existants ;
 - le match en cours (`session`) ne référence que des clubs et joueurs existants, et n'a pas d'intervention sans protagoniste ;
 - la taille des collections est bornée (`fl_simulation::state::limits`, avec une marge d'au moins ×10 sur une carrière de 25 saisons).
 
-Ne sont pas vérifiés, car des clubs disparaissent légitimement en cours de carrière (élagage des clubs de jeunes et des sélections) : les clubs cités dans l'historique (contrats passés, prêt, palmarès, journal) et les relations vers des joueurs retirés.
+Ne sont pas vérifiés, car des clubs disparaissent légitimement en cours de carrière (élagage des clubs de jeunes et des sélections) : `contract_history`, les prêts passés (`loan.season` antérieure à la saison courante), le palmarès, le journal et les relations vers des joueurs retirés.
 
 Emplacement : dossier de données de l'application (Tauri `app_data_dir`) / `saves.sqlite`.

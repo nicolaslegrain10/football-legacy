@@ -171,6 +171,19 @@ impl GameState {
             }
         }
 
+        // Signed contract (current or starting next season) and announced
+        // loan: the engine moves the protagonist to these clubs. A loan of a
+        // past season is history and is not checked.
+        if let Some(c) = &self.career.contract {
+            club(c.club, "contract")?;
+        }
+        if let Some(l) = &self.career.loan {
+            if l.season >= self.date.season {
+                club(l.club, "loan")?;
+                club(l.parent, "loan parent")?;
+            }
+        }
+
         // Competitions.
         for comp in std::iter::once(&self.competition).chain(&self.leagues) {
             let what = format!("competition {}", comp.id);

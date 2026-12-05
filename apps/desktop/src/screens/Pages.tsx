@@ -619,13 +619,16 @@ export function SavesPage({ view, onLoaded }: { view: GameView | null; onLoaded?
             void send({
               type: 'save',
               slot,
-              label:
+              label: Array.from(
                 label.trim() ||
-                t('saves.slot_label', {
-                  player: `${view.protagonist.first_name} ${view.protagonist.last_name}`,
-                  season: view.date.season,
-                  week: view.date.week,
-                }),
+                  t('saves.slot_label', {
+                    player: `${view.protagonist.first_name} ${view.protagonist.last_name}`,
+                    season: view.date.season,
+                    week: view.date.week,
+                  }),
+              )
+                .slice(0, MAX_LABEL_CHARS)
+                .join(''),
             });
             setLabel('');
           }}
