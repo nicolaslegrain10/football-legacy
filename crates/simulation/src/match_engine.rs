@@ -15,6 +15,9 @@ use fl_domain::matchday::*;
 use fl_domain::player::{Player, Position};
 use fl_domain::world::{Club, Fixture, Formation, Philosophy};
 use fl_domain::{Attr, ClubId, PlayerId};
+
+/// Choices without QTE are bounded by `max_per_match` times this factor.
+const REFUSAL_GUARD_FACTOR: u16 = 3;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -55,6 +58,7 @@ pub struct MatchSession {
     pub protagonist: Option<PlayerId>,
     pub protagonist_side: Option<Side>,
     pub pending: Option<PendingIntervention>,
+    /// Every opportunity opened, with or without QTE (guard against loops).
     pub interventions_count: u8,
     pub next_intervention_id: u32,
     pub results: Vec<InterventionResult>,
@@ -848,13 +852,15 @@ impl MatchSession {
             None,
             false,
         );
-        let taker = self.penalty_taker(att, players);
-        if Some(taker) == self.protagonist
-            && self.protagonist_side == Some(att)
-            && self.can_chain_intervention()
-        {
-            self.open_intervention(SituationKind::Penalty, att, players, None, bal);
-            return;
+        let mut taker = self.penalty_taker(att, players);
+        if Some(taker) == self.protagonist && self.protagonist_side == Some(att) {
+            if self.can_chain_intervention() {
+                self.open_intervention(SituationKind::Penalty, att, players, None, bal);
+                return;
+            }
+            // No QTE credit left: a teammate takes it, never the character
+            // without a QTE.
+            taker = self.penalty_taker_excluding(att, players, self.protagonist);
         }
         // The character in goal faces the penalty.
         let def = att.other();
@@ -876,10 +882,21 @@ impl MatchSession {
     }
 
     pub fn penalty_taker(&self, side: Side, players: &Players) -> PlayerId {
+        self.penalty_taker_excluding(side, players, None)
+    }
+
+    /// Best penalty taker of `side`, leaving out `exclude` (the character
+    /// when he has no QTE credit left).
+    pub fn penalty_taker_excluding(
+        &self,
+        side: Side,
+        players: &Players,
+        exclude: Option<PlayerId>,
+    ) -> PlayerId {
         self.sides[side.idx()]
             .on_pitch
             .iter()
-            .filter(|o| o.slot != Position::Gk)
+            .filter(|o| o.slot != Position::Gk && Some(o.id) != exclude)
             .max_by(|a, b| {
                 let sa = players[&a.id].attributes.get(Attr::Penalties)
                     + players[&a.id].attributes.get(Attr::Composure) * 0.3;
@@ -1102,7 +1119,12 @@ impl MatchSession {
     /// The character may take part in an action right now (pitch, safety cap).
     fn can_take_part(&self) -> bool {
         let max = GameData::embedded().balancing.intervention.max_per_match;
-        self.protagonist_on_pitch() && self.interventions_count < max && self.pending.is_none()
+        // The safety cap bears on the QTEs; choices without QTE only hit a
+        // wider guard, so that refusals cannot use up the QTE quota.
+        self.protagonist_on_pitch()
+            && self.qte_played < max
+            && u16::from(self.interventions_count) < u16::from(max) * REFUSAL_GUARD_FACTOR
+            && self.pending.is_none()
     }
 
     /// A natural trigger may open an intervention: the QTE quota of the
@@ -1126,8 +1148,19 @@ impl MatchSession {
     }
 
     /// Number of QTEs planned for the character in this match.
+    /// Once the character has left the pitch (substitution, red card) the
+    /// target is brought back to the QTEs actually reached.
     pub fn qte_target(&self) -> u8 {
-        self.qte_plan.as_ref().map(|p| p.target).unwrap_or(0)
+        self.qte_plan
+            .as_ref()
+            .map(|p| {
+                if self.protagonist_on_pitch() {
+                    p.target
+                } else {
+                    p.target.min(self.qte_played)
+                }
+            })
+            .unwrap_or(0)
     }
 
     /// Plans the character's QTEs when he steps onto the pitch.

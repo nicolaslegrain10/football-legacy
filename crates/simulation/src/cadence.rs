@@ -16,7 +16,7 @@
 //!   the character then goes for an action with a QTE.
 //! - Chains (a beaten defender opening the box, a penalty won) may use the
 //!   next window in advance, never more than the target. Without credit, a
-//!   penalty is taken by a teammate.
+//!   penalty is taken by a teammate, never by the character without a QTE.
 
 use crate::rng::Rng;
 use serde::{Deserialize, Serialize};

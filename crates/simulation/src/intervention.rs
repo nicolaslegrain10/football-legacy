@@ -1027,12 +1027,16 @@ fn resolve(s: &mut MatchSession, action: ActionKind, q: f32, zone: Option<u8>, p
                             None,
                             true,
                         );
-                        let taker = s.penalty_taker(side, players);
+                        let mut taker = s.penalty_taker(side, players);
                         if (taker == me || me_p.state.coach_confidence > 55.0)
                             && s.can_chain_intervention()
                         {
                             chain = Some(SituationKind::Penalty);
                         } else {
+                            if taker == me {
+                                // No QTE credit: a teammate takes it.
+                                taker = s.penalty_taker_excluding(side, players, Some(me));
+                            }
                             s.npc_shot_from(side, players, bal, taker, None, ShotOrigin::Penalty);
                         }
                     } else {

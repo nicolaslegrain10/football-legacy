@@ -15,7 +15,7 @@ Conseils : l'intensité « intense » fait progresser plus vite et plaît au coa
 - Le coach annonce la composition et t'explique son choix.
 - Le match se simule. Il s'arrête quand **ton joueur** est au cœur d'une action : lis la situation et les indices (défenseur qui arrive, coéquipier démarqué, gardien avancé…), puis choisis.
 - Certaines actions demandent un QTE ([CONTROLS.md](CONTROLS.md)). Une bonne exécution augmente tes chances, sans rien garantir.
-- Compte environ un temps fort avec QTE toutes les 9 minutes passées sur le terrain (10 sur un match de 90 minutes, moins si tu entres en cours de jeu ou si le match est plus court). Le compteur « Temps forts » sous le score les suit. Choisir une action sans QTE (conserver, temporiser) ne compte pas : une autre occasion viendra.
+- Compte environ un temps fort avec QTE toutes les 9 minutes passées sur le terrain (10 sur un match de 90 minutes, moins si tu entres en cours de jeu ou si le match est plus court). Le compteur « Actions jouées » sous le score les suit. Choisir une action sans QTE (conserver, temporiser) ne compte pas : une autre occasion viendra.
 - « Laisser jouer mon joueur jusqu'à la fin » confie le reste du match à ses attributs.
 - Le résumé donne ta note, tes statistiques et les temps forts.
 
@@ -41,4 +41,4 @@ Dès 30 ans, ton corps décline ; un changement de poste (page Joueur) peut prol
 Une sauvegarde automatique est faite chaque semaine. Tu peux créer autant de sauvegardes manuelles que tu veux (sauf pendant un match). Écraser ou supprimer une sauvegarde en conserve une copie de secours.
 
 ## Paramètres
-Langue (français / anglais), difficulté, implication en match, assistance aux QTE, QTE sans contrainte de temps, résolution automatique des QTE, réduction des animations, taille du texte, contraste élevé, volume et coupure du son. Un lien « Aller au contenu » apparaît au premier appui sur Tab.
+Langue (français / anglais), difficulté, implication en match (part des actions qui viennent naturellement à toi, sans changer le total d'environ 10 par match), assistance aux QTE, QTE sans contrainte de temps, résolution automatique des QTE, réduction des animations, taille du texte, contraste élevé, volume et coupure du son. Un lien « Aller au contenu » apparaît au premier appui sur Tab.

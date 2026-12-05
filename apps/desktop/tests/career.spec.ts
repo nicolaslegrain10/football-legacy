@@ -93,11 +93,10 @@ test('create a career, train, play a match with a QTE, save and reload', async (
   test.info().annotations.push({ type: 'qte', description: `${qtePlayed} (${qteCount})` });
   // Every planned QTE was offered and played, none outside the time on the pitch.
   const [played, target] = (qteCount.match(/(\d+)\/(\d+)/) ?? []).slice(1).map(Number);
-  if (target) {
-    expect(played).toBe(target);
-    expect(qtePlayed).toBe(target);
-    expect(target).toBeGreaterThanOrEqual(1);
-  }
+  expect(qteCount).toMatch(/\d+\/\d+/);
+  expect(played).toBe(target);
+  expect(qtePlayed).toBe(target);
+  expect(target).toBeGreaterThanOrEqual(1);
   await page.getByTestId('finish-match').click();
 
   // Save, play on, reload: state restored.

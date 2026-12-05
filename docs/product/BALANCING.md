@@ -100,25 +100,29 @@ Le déclin reste modeste pour un attaquant, dont le niveau dépend surtout de qu
 ## Cadence des QTE (FOO-5)
 Le personnage vit environ 10 QTE par 90 minutes jouées (voir [QTE_DESIGN.md](QTE_DESIGN.md)). Nouvel indicateur `QTE per 90 min (last match, >=30 min)`, cible 9 à 11 ; « interventions in last match » passe d'une cible 1–6 à 1–14 (les choix sans QTE s'ajoutent aux QTE). Mesures `balance-report`, graine 42, avant → après :
 
-| Indicateur | Cible | Avant | Après |
+| Indicateur | Cible | Avant (`main` 249e89b) | Après (tête) |
 |---|---|---|---|
 | QTE par 90 min, attaquant | 9 à 11 | 6,5 | 10,7 |
 | QTE par 90 min, ailier / milieu / défenseur central / gardien | 9 à 11 | 4,6 / 4,4 / 7,1 / 7,8 | 10,7 / 10,4 / 10,4 / 10,3 |
-| Interventions dans le dernier match (attaquant) | 1 à 14 | 3,1 | 4,6 |
-| Buts du personnage par saison (attaquant) | 1 à 6 | 1,29 | 1,36 |
-| Note moyenne du personnage (attaquant) | 6,1 à 7,2 | 6,39 | 6,49 |
-| Note moyenne ailier / milieu / défenseur central / gardien | 6 à 7,2 | 6,53 / 6,37 / 6,21 / 6,33 | 6,75 / 6,78 / 6,48 / 6,43 |
-| Buts par match en carrière (attaquant) | 0,2 à 0,9 | 0,50 | 0,54 |
-| Note moyenne en seniors | 6 à 7,4 | 6,98 | 7,06 |
-| Taux d'admission en centre après essai | 0,3 à 0,8 | 0,70 | 0,65 |
-| Carrières avec un sponsor avant 20 ans | 0,1 à 0,8 | 0,54 | 0,72 |
-| Héritage gardien / attaquant | 0,6 à 1,5 | 0,95 | 0,75 |
+| Interventions dans le dernier match (attaquant) | 1 à 14 (1 à 6 avant) | 3,26 | 4,54 |
+| Buts du personnage par saison (attaquant) | 1 à 6 | 1,220 | 1,250 |
+| Note moyenne du personnage (attaquant) | 6,1 à 7,2 | 6,384 | 6,465 |
+| Note moyenne ailier / milieu / défenseur central / gardien | 6 à 7,2 | 6,539 / 6,351 / 6,198 / 6,349 | 6,730 / 6,808 / 6,469 / 6,455 |
+| Note moyenne en seniors | 6 à 7,4 | 6,939 | 7,066 |
+| Taux d'admission en centre après essai | 0,3 à 0,8 | 0,543 | 0,646 |
+| Carrières avec un sponsor avant 20 ans | 0,1 à 0,8 | 0,540 | 0,720 |
+| Héritage milieu / attaquant | 0,6 à 1,5 | 0,859 | 1,122 |
+| Héritage défenseur central / attaquant | 0,6 à 1,5 | 1,060 | 1,092 |
+| Héritage gardien / attaquant | 0,6 à 1,5 | 0,717 | 0,687 |
+
+Les lignes « QTE par 90 min » n'existent pas dans le rapport de `main` : leurs valeurs « avant » viennent d'une mesure faite avant la PR avec le même rapport (graine 42), sur l'ancien déclenchement aléatoire. Toutes les autres lignes sont lues dans `BALANCE_REPORT.md` de `main` (249e89b) et de la tête (graine 42, 2000 matchs, 200 carrières).
 
 Analyse d'impact :
-- Les matchs sans personnage ne changent pas (flux RNG dédié) : section Matchs identique.
-- Plus de temps forts donnent un personnage plus présent : notes en hausse de 0,1 à 0,4, plus de buts. Les temps forts planifiés offensifs partent plus loin du but que les déclencheurs naturels (moins d'occasions franches dans la surface), pour ne pas transformer 10 QTE en 10 tirs.
-- Réglage : seuil d'admission en centre 54 → 55 ; l'attention médiatique minimale du premier sponsor (L'Atelier du Crampon) vaut 35 (valeur de `main`, lot 16) : le réglage 33 prévu avant la fusion est abandonné. Après fusion avec `main`, graines 42 / 7 / 99 : ALL WITHIN TARGETS ; sponsor 0,72 / 0,72 / 0,64 ; admission 0,65 / 0,66 / 0,59.
-- L'héritage des gardiens baisse par rapport aux attaquants (0,95 → 0,75), dans la cible mais à surveiller.
+- Les matchs sans personnage ne changent pas (flux RNG dédié, empreinte figée par un test) : section Matchs identique.
+- Un personnage plus présent (10 QTE au lieu de 4 à 8) gagne en note (+0,08 pour l'attaquant, +0,1 à +0,46 pour les autres postes) et marque un peu plus (1,220 → 1,250 buts par saison). Les temps forts planifiés offensifs partent plus loin du but que les déclencheurs naturels, pour ne pas transformer 10 QTE en 10 tirs.
+- Effet principal : l'héritage des milieux et des défenseurs centraux monte par rapport à celui de l'attaquant (Cm/St 0,859 → 1,122 ; Cb/St 1,060 → 1,092), car ces postes gagnaient le plus en présence ; Cm/St reste sous la borne de 1,5 mais est à surveiller. Le gardien baisse légèrement (0,717 → 0,687), proche de la borne basse de 0,6.
+- Le taux d'admission en centre monte (0,543 → 0,646) et les sponsors avant 20 ans aussi (0,540 → 0,720, borne haute 0,8) : réglage seuil d'admission en centre 54 → 55 ; l'attention médiatique minimale du premier sponsor reste celle de `main` (35, lot 16), le réglage 33 prévu avant la fusion est abandonné. Graines 42 / 7 / 99 : ALL WITHIN TARGETS (sponsor 0,72 / 0,66 / 0,72).
+- Correction de revue : le personnage ne tire plus de penalty sans QTE (un coéquipier le tire quand il n'a plus de crédit) et les choix sans QTE n'usent plus le garde-fou `max_per_match` ; le rapport a été régénéré après ces deux corrections.
 
 ## Narration senior et sauvegarde (lot 16)
 | Indicateur | Cible | Mesure (graine 42) |

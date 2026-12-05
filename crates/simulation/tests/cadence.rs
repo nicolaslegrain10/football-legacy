@@ -32,6 +32,8 @@ enum Driver {
     /// Sometimes picks actions without QTE (they must not count), never
     /// twice in a row.
     Mixed,
+    /// Refuses twice in a row before every QTE (when it can).
+    Refuses,
 }
 
 fn state_at(seed: u32, pos: Position, starter: bool) -> GameState {
@@ -98,6 +100,7 @@ fn qte_input(spec: &QteSpec) -> QteInput {
 /// ever pending while the character is off the pitch.
 fn play(m: &mut MatchSession, players: &Players, driver: Driver, seed: u64) {
     let mut rng = Rng::stream(seed, "test-driver", &[]);
+    let mut refused = 0;
     for _ in 0..1000 {
         m.run(players);
         if m.finished {
@@ -127,7 +130,14 @@ fn play(m: &mut MatchSession, players: &Players, driver: Driver, seed: u64) {
             Driver::Mixed if !without.is_empty() && !m.qte_overdue() && rng.chance(0.35) => {
                 *rng.pick(&without).unwrap()
             }
-            _ => *rng.pick(&with_qte).unwrap_or(&p.view.choices[0].action),
+            Driver::Refuses if !without.is_empty() && refused < 2 => {
+                refused += 1;
+                *rng.pick(&without).unwrap()
+            }
+            _ => {
+                refused = 0;
+                *rng.pick(&with_qte).unwrap_or(&p.view.choices[0].action)
+            }
         };
         if intervention::choose(m, action, players).unwrap() {
             let spec = m.pending.as_ref().unwrap().view.qte.clone().unwrap();
@@ -423,7 +433,8 @@ fn cadence_is_deterministic() {
 
 #[test]
 fn matches_without_the_character_are_unchanged_by_the_cadence() {
-    // NPC-only matches never build a plan nor draw from the cadence stream.
+    // NPC-only matches never build a plan nor draw from the cadence stream:
+    // score and events are frozen (same values on `main` before the cadence).
     let s = state_at(61, Position::St, true);
     let f = s.competition.fixtures[0].clone();
     let home = s.club_by_id(f.home).clone();
@@ -441,4 +452,108 @@ fn matches_without_the_character_are_unchanged_by_the_cadence() {
     m.run(&s.players);
     assert!(m.qte_plan.is_none());
     assert!(m.results.is_empty());
+    // FNV-1a fingerprint of the score and of every event.
+    let mut h: u64 = 0xcbf29ce484222325;
+    for b in format!("{:?}{:?}", m.goals, m.events).bytes() {
+        h = (h ^ b as u64).wrapping_mul(0x100000001b3);
+    }
+    assert_eq!(
+        (m.goals, m.events.len(), h),
+        FROZEN_NPC_MATCH,
+        "an NPC-only match changed: the cadence must not touch it"
+    );
+}
+
+/// (score, number of events, fingerprint) of the NPC-only match above.
+const FROZEN_NPC_MATCH: ([u8; 2], usize, u64) = ([2, 0], 45, 15602193316696829479);
+
+#[test]
+fn the_character_never_takes_a_penalty_without_a_qte() {
+    // He is the designated taker (Penalties 99) but may have no QTE credit
+    // left: a teammate must take it then, never him without a QTE.
+    let (mut taken, mut with_qte) = (0, 0);
+    for driver in [Driver::QteFirst, Driver::Auto] {
+        let mut s = state_at(71, Position::St, true);
+        let me = s.career.player;
+        s.players
+            .get_mut(&me)
+            .unwrap()
+            .attributes
+            .set(fl_domain::Attr::Penalties, 99.0);
+        for seed in 0..150u64 {
+            let mut m = new_match(&s, seed, 45, driver == Driver::Auto);
+            play(&mut m, &s.players, driver, seed);
+            let by_me = m
+                .events
+                .iter()
+                .filter(|e| {
+                    matches!(
+                        e.kind,
+                        MatchEventKind::PenaltyGoal | MatchEventKind::PenaltyMissed
+                    ) && e.player == Some(me)
+                })
+                .count();
+            let played = m
+                .results
+                .iter()
+                .filter(|r| r.situation == SituationKind::Penalty)
+                .count();
+            assert_eq!(by_me, played, "{driver:?} seed {seed}: penalty without QTE");
+            taken += by_me;
+            with_qte += played;
+        }
+    }
+    assert!(taken > 0 && with_qte == taken, "no penalty sampled");
+}
+
+#[test]
+fn refusals_do_not_use_up_the_qte_cap() {
+    // Two refusals before each QTE: the safety cap bears on the QTEs only.
+    let mut full = 0;
+    for pos in [Position::St, Position::W, Position::Cm, Position::Cb] {
+        let s = state_at(81, pos, true);
+        let me = s.career.player;
+        for seed in 0..12u64 {
+            let mut m = new_match(&s, seed, 45, false);
+            play(&mut m, &s.players, Driver::Refuses, seed);
+            if played_whole_match(&m, me) {
+                full += 1;
+                assert_eq!(
+                    qte_results(&m).len(),
+                    10,
+                    "{pos:?} seed {seed}: {} choices, {} QTEs",
+                    m.results.len(),
+                    qte_results(&m).len()
+                );
+            }
+        }
+    }
+    assert!(full >= 10, "only {full} full matches sampled");
+}
+
+#[test]
+fn the_displayed_target_follows_the_character_off_the_pitch() {
+    let mut exits = 0;
+    for pos in POSITIONS {
+        let s = state_at(91, pos, true);
+        let me = s.career.player;
+        for seed in 0..12u64 {
+            let mut m = new_match(&s, seed, 45, true);
+            play(&mut m, &s.players, Driver::Auto, seed);
+            let Some((_, left)) = presence(&m, me) else {
+                continue;
+            };
+            if left < m.total_minutes {
+                exits += 1;
+                assert_eq!(
+                    m.qte_target(),
+                    m.qte_played,
+                    "{pos:?} seed {seed}: left at {left}, {}/{}",
+                    m.qte_played,
+                    m.qte_target()
+                );
+            }
+        }
+    }
+    assert!(exits > 0, "no early exit sampled");
 }
