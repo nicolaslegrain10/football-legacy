@@ -39,5 +39,8 @@ Dès 30 ans, ton corps décline ; un changement de poste (page Joueur) peut prol
 ## Sauvegardes
 Une sauvegarde automatique est faite chaque semaine. Tu peux créer autant de sauvegardes manuelles que tu veux (sauf pendant un match). Écraser ou supprimer une sauvegarde en conserve une copie de secours.
 
+## En cas de problème
+Si le moteur du jeu ne répond plus, une alerte reste affichée en haut de l'écran : ta dernière sauvegarde automatique est intacte. « Réessayer » reprend la partie dès que le moteur répond de nouveau ; « Écran titre » te ramène au menu, d'où tu peux recharger la sauvegarde. Les messages d'erreur restent affichés jusqu'à ce que tu les fermes avec le bouton « Fermer » (souris ou clavier). Quand une action prend du temps, une fine barre apparaît en haut de l'écran.
+
 ## Paramètres
 Langue (français / anglais), difficulté, implication en match, assistance aux QTE, QTE sans contrainte de temps, résolution automatique des QTE, réduction des animations, taille du texte, contraste élevé, volume et coupure du son. Un lien « Aller au contenu » apparaît au premier appui sur Tab.

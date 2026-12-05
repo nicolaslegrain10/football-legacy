@@ -4,6 +4,8 @@ import type { GameView } from '@fl/game-contracts';
 import { GameProvider, useGame } from './engine/store';
 import { I18nProvider, useI18n, type Lang } from './i18n';
 import { Toasts } from './ui/components';
+import { EngineBanner } from './ui/EngineBanner';
+import { BusyIndicator } from './ui/BusyIndicator';
 import { readableInk } from './ui/color';
 import { sound } from './audio/sound';
 import { Title } from './screens/Title';
@@ -180,18 +182,18 @@ function Root({ prefs, setPrefs }: { prefs: UiPrefs; setPrefs: (p: UiPrefs) => v
   // screen is still shown first and offers to continue it.
   const [entered, setEntered] = useState(false);
   const enter = () => setEntered(true);
-  if (entered && view && view.phase !== 'title')
+  if (entered && view && view.phase !== 'title') {
+    const exit = () => {
+      setEntered(false);
+      setScreen('title');
+    };
     return (
-      <Shell
-        view={view}
-        prefs={prefs}
-        setPrefs={setPrefs}
-        onExit={() => {
-          setEntered(false);
-          setScreen('title');
-        }}
-      />
+      <>
+        <EngineBanner onTitle={exit} />
+        <Shell view={view} prefs={prefs} setPrefs={setPrefs} onExit={exit} />
+      </>
     );
+  }
   if (screen === 'create') return <CreateCareer onCancel={() => setScreen('title')} onCreated={enter} />;
   if (screen === 'load' || screen === 'settings' || screen === 'hof') {
     return (
@@ -243,6 +245,7 @@ export function App() {
       <GameProvider>
         <Root prefs={prefs} setPrefs={setPrefs} />
         <Toasts />
+        <BusyIndicator />
       </GameProvider>
     </I18nProvider>
   );
