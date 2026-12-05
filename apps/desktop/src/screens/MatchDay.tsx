@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import type { GameView, MatchReport, TeamStats } from '@fl/game-contracts';
 import { useGame } from '../engine/store';
 import { useI18n } from '../i18n';
-import { clubById, Crest, Modal, useEventText } from '../ui/components';
+import { clubById, Crest, useEventText } from '../ui/components';
 import { Illustration } from '../ui/Illustration';
 import { RetirePanel } from './Legacy';
+import { useNextSeason } from './ExpireConfirm';
 import { sound } from '../audio/sound';
 
 export function PreMatch({ view }: { view: GameView }) {
@@ -259,10 +260,10 @@ export function SeasonEnd({
   onSponsors?: () => void;
 }) {
   const { t, num } = useI18n();
-  const { send, busy } = useGame();
+  const { busy } = useGame();
+  const next = useNextSeason(view, { onOffers, onSponsors });
   const s = view.season_summary;
   const won = s?.champion === view.club.id;
-  const [confirmExpire, setConfirmExpire] = useState(false);
   useEffect(() => {
     if (won) sound.play('fanfare');
   }, [won]);
@@ -270,54 +271,20 @@ export function SeasonEnd({
   const champion = clubById(view, s.champion);
   const openOffers = view.contract.offers.filter((o) => o.status === 'open').length;
   const openSponsors = view.life.sponsor_offers.filter((o) => o.status === 'open').length;
-  // FOO-31: open offers expire when the next season starts; never let one
-  // click throw them away. The count is the engine's, no rule is computed here.
-  const expiring = openOffers + openSponsors;
-  const nextSeason = () => void send({ type: 'start_next_season' });
   return (
     <>
       <div className="page-head">
         <h1>{t('season.title', { season: s.season })}</h1>
         <button
-          className={expiring > 0 ? 'btn' : 'btn btn-primary'}
+          className={next.expiring > 0 ? 'btn' : 'btn btn-primary'}
           disabled={busy || view.retirement.forced}
-          onClick={() => (expiring > 0 ? setConfirmExpire(true) : nextSeason())}
+          onClick={next.request}
           data-testid="next-season"
         >
           {t('season.next')}
         </button>
       </div>
-      {confirmExpire && expiring > 0 && (
-        <Modal labelledBy="expire-title">
-          <h2 id="expire-title" data-testid="expire-warning">
-            {t('season_end.expire_warning', { count: expiring })}
-          </h2>
-          {/* "See offers" comes first: the dialog focuses its first button. */}
-          <div className="choices" data-testid="expire-confirm">
-            <button
-              className="btn btn-primary"
-              onClick={() => {
-                setConfirmExpire(false);
-                (openOffers > 0 ? onOffers : onSponsors)?.();
-              }}
-              data-testid="expire-see-offers"
-            >
-              {t('season_end.see_offers')}
-            </button>
-            <button
-              className="btn"
-              disabled={busy}
-              onClick={() => {
-                setConfirmExpire(false);
-                nextSeason();
-              }}
-              data-testid="expire-continue"
-            >
-              {t('season_end.continue_anyway')}
-            </button>
-          </div>
-        </Modal>
-      )}
+      {next.dialog}
       {openOffers > 0 && (
         <section className="panel offers-callout" data-testid="offers-callout">
           <p style={{ fontSize: 'var(--fs-l)' }}>{t('season_end.offers', { count: openOffers })}</p>
