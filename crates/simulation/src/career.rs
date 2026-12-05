@@ -596,6 +596,7 @@ pub fn start_next_season(s: &mut GameState) -> Result<(), String> {
     crate::pyramid::rebuild(s, memberships, first_id);
     crate::life::new_season(s);
     crate::life::place_rival(s);
+    crate::pyramid::prune_youth(s);
     s.date.season += 1;
     s.date.week = 1;
     s.season_summary = None;

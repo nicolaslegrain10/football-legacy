@@ -110,13 +110,20 @@ Le personnage vit environ 10 QTE par 90 minutes jouées (voir [QTE_DESIGN.md](QT
 | Note moyenne ailier / milieu / défenseur central / gardien | 6 à 7,2 | 6,53 / 6,37 / 6,21 / 6,33 | 6,75 / 6,78 / 6,48 / 6,43 |
 | Buts par match en carrière (attaquant) | 0,2 à 0,9 | 0,50 | 0,54 |
 | Note moyenne en seniors | 6 à 7,4 | 6,98 | 7,06 |
-| Taux d'admission en centre après essai | 0,3 à 0,8 | 0,70 | 0,48 |
-| Carrières avec un sponsor avant 20 ans | 0,1 à 0,8 | 0,76 | 0,76 |
-| Héritage gardien / attaquant | 0,6 à 1,5 | 0,95 | 0,71 |
+| Taux d'admission en centre après essai | 0,3 à 0,8 | 0,70 | 0,65 |
+| Carrières avec un sponsor avant 20 ans | 0,1 à 0,8 | 0,54 | 0,72 |
+| Héritage gardien / attaquant | 0,6 à 1,5 | 0,95 | 0,75 |
 
 Analyse d'impact :
 - Les matchs sans personnage ne changent pas (flux RNG dédié) : section Matchs identique.
 - Plus de temps forts donnent un personnage plus présent : notes en hausse de 0,1 à 0,4, plus de buts. Les temps forts planifiés offensifs partent plus loin du but que les déclencheurs naturels (moins d'occasions franches dans la surface), pour ne pas transformer 10 QTE en 10 tirs.
-- Sans réglage, la graine 7 sortait des cibles (admission en centre 0,81, sponsor 0,82). Deux réglages : seuil d'admission en centre 54 → 55 (admission 0,48 / 0,71 / 0,66 sur les graines 42 / 7 / 99) et attention médiatique minimale du premier sponsor (L'Atelier du Crampon) 30 → 33 (sponsor 0,76 / 0,80 / 0,68). Le sponsor reste en limite haute avec la graine 7.
-- L'héritage des gardiens baisse par rapport aux attaquants (0,95 → 0,71), dans la cible mais à surveiller.
+- Réglage : seuil d'admission en centre 54 → 55 ; l'attention médiatique minimale du premier sponsor (L'Atelier du Crampon) vaut 35 (valeur de `main`, lot 16) : le réglage 33 prévu avant la fusion est abandonné. Après fusion avec `main`, graines 42 / 7 / 99 : ALL WITHIN TARGETS ; sponsor 0,72 / 0,72 / 0,64 ; admission 0,65 / 0,66 / 0,59.
+- L'héritage des gardiens baisse par rapport aux attaquants (0,95 → 0,75), dans la cible mais à surveiller.
 
+## Narration senior et sauvegarde (lot 16)
+| Indicateur | Cible | Mesure (graine 42) |
+|---|---|---|
+| Événements par saison senior | 2 à 8 | 4,6 |
+| Part de l'événement le plus fréquent en seniors | 0 à 25 % | 17 % (32 % avant) |
+| Taille de sauvegarde à 26 ans | ≤ 2 500 ko | 1 560 ko |
+| Carrières avec un sponsor avant 20 ans | 10 à 80 % | 54 % (68 % graine 7, 56 % graine 99) |

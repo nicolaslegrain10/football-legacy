@@ -1002,6 +1002,67 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
         );
     }
 
+    println!("\n## Senior narrative (striker, 18 to 27, autopilot)");
+    {
+        let n = (careers / 20).max(10);
+        let mut counts: std::collections::BTreeMap<String, u32> = Default::default();
+        let (mut seasons, mut size) = (0u32, Acc::default());
+        for i in 0..n {
+            let mut e = new_engine(seed.wrapping_mul(53).wrapping_add(i), Position::St);
+            for season in 0..14u64 {
+                let before = e.state.as_ref().expect("state").narrative.counts.clone();
+                play_season(&mut e, i as u64 * 10 + season, 5000);
+                let s = e.state.as_ref().expect("state");
+                if s.protagonist().age >= 18 {
+                    seasons += 1;
+                    for (k, v) in &s.narrative.counts {
+                        let d = v - before.get(k).copied().unwrap_or(0);
+                        if d > 0 {
+                            *counts.entry(k.clone()).or_default() += d as u32;
+                        }
+                    }
+                }
+                if season == 13 {
+                    size.add(serde_json::to_vec(s).map(|b| b.len()).unwrap_or(0) as f64);
+                }
+                let v = e.view().expect("view");
+                if let Some(o) = v
+                    .contract
+                    .offers
+                    .iter()
+                    .find(|o| o.status == fl_domain::employment::OfferStatus::Open)
+                {
+                    let _ = e.apply(&Command::AnswerOffer {
+                        offer: o.id,
+                        accept: true,
+                    });
+                }
+                let _ = e.apply(&Command::StartNextSeason);
+            }
+        }
+        let total: u32 = counts.values().sum();
+        let top = counts.values().copied().max().unwrap_or(0);
+        println!(
+            "  {} events in {seasons} senior seasons, {} distinct, save size at 26 {:.0} kB",
+            total,
+            counts.len(),
+            size.mean() / 1000.0
+        );
+        ok &= check(
+            "senior seasons: narrative events per season",
+            total as f64 / seasons.max(1) as f64,
+            2.0,
+            8.0,
+        );
+        ok &= check(
+            "senior seasons: share of the most frequent event",
+            top as f64 / total.max(1) as f64,
+            0.0,
+            0.25,
+        );
+        ok &= check("save size at 26 (kB)", size.mean() / 1000.0, 0.0, 2500.0);
+    }
+
     println!("\n## Legacy by position (whole careers, autopilot)");
     {
         let n = (careers / 50).max(4);

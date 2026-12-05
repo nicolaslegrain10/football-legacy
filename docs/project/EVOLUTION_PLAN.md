@@ -14,8 +14,8 @@ Document vivant, **mis à jour à la fin de chaque lot**. Il permet de reprendre
 ## État courant
 | Clé | Valeur |
 |---|---|
-| Branche de travail | `feat/polish` (basée sur `feat/legacy` = PR #9) |
-| Dernier lot terminé | Lot 15 |
+| Branche de travail | `fix/continuous-16-main` (basée sur `main`, PR #1 à #11 fusionnées) |
+| Dernier lot terminé | Lot 16 |
 | Lot en cours | Aucun : plan terminé, en attente de décisions (licence, distribution) |
 | Dernière mise à jour | 2026-12-04 |
 
@@ -179,6 +179,14 @@ Limites connues : les sélections sont composées de joueurs générés et non d
 - [x] Équilibrage : rapport complet vérifié sur trois graines (42, 7, 99), tout dans les cibles. Seuil d'admission en centre 53 → 54 (taux d'admission recentré autour de 0,70) ; l'arrivée en centre comptée au début de la 5ᵉ saison, puisque les invitations s'arrêtent à 16 ans ; héritage des gardiens rééquilibré (arrêts 0,2 → 0,5, clean sheets 0,8 → 1,5) et nouvelle section « héritage par poste »
 - [x] Tests : 2 scénarios E2E d'accessibilité, tests Vitest des couleurs lisibles et des signaux sonores
 
+### Lot 16 — Amélioration continue (audit) · ✅
+- [x] Audit complet (tests, équilibrage sur trois graines, benchmark, diagnostic d'une carrière de 13 à 36 ans) ; détail dans [QUALITY_REPORT.md](../quality/QUALITY_REPORT.md) et [BACKLOG.md](BACKLOG.md) (US-041 à US-048)
+- [x] Événements d'adolescents limités en âge, étiquette `youth_only` vérifiée par `validate-data`, test de non-régression
+- [x] « Fatigue » moins répétitive (délai 3 → 8 semaines) et 5 événements seniors
+- [x] Clubs jeunes retirés du monde dès 19 ans
+- [x] Seuil de la marque locale 30 → 35 (sponsors dans la cible sur les trois graines)
+- [x] Section « narration senior » et taille de sauvegarde dans le `balance-report`
+
 ### Après le plan
 Les 15 lots du plan sont livrés. Les prochaines étapes (bêta, publication, licence) demandent une décision : voir [OPEN_POINTS.md](OPEN_POINTS.md) (A4 licence, A5 distribution).
 
@@ -207,3 +215,4 @@ Voir [OPEN_POINTS.md](OPEN_POINTS.md). Hypothèses prises par défaut en attenda
 | 2026-12-04 | 13 | Rival, médias, sponsors, finances et vie personnelle | ee07d4b |
 | 2026-12-04 | 14 | Vieillissement, changement de poste, retraite, biographie, Hall of Fame | add5b1d |
 | 2026-12-04 | 15 | Accessibilité vérifiée (axe), son procédural, animations, équilibrage sur trois graines | 2631c14 |
+| 2026-12-04 | 16 | Audit continu : événements adaptés à l'âge, narration senior, clubs jeunes retirés | 93d3341 |

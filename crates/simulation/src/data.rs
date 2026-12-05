@@ -273,6 +273,7 @@ const EMBEDDED_EVENTS: &[&str] = &[
     include_str!("../../../game-data/events/youth_life.json"),
     include_str!("../../../game-data/events/youth_contracts.json"),
     include_str!("../../../game-data/events/youth_personal.json"),
+    include_str!("../../../game-data/events/senior_life.json"),
 ];
 const EMBEDDED_AGENTS: &[&str] = &[include_str!("../../../game-data/agents/agents.json")];
 const EMBEDDED_NAMES: &[&str] = &[
