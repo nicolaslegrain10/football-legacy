@@ -5,7 +5,7 @@
 // engine alone decides fouls, failures and quality.
 
 import type { DefenceCue, QteInput, QteSpec } from '@fl/game-contracts';
-import { clamp01 } from './logic';
+import { clamp01, pingPong, UNTIMED_FACTOR } from './logic';
 
 export type DefenceKind = DefenceCue['kind'];
 export type DefenceCueOf<K extends DefenceKind> = Extract<DefenceCue, { kind: K }>;
@@ -16,9 +16,9 @@ export function defenceCue<K extends DefenceKind>(spec: QteSpec, kind: K): Defen
   return c && c.kind === kind ? (c as DefenceCueOf<K>) : null;
 }
 
-/** Untimed (accessibility) mode stages the scene 2.5× slower. */
+/** Untimed (accessibility) mode stages the scene slower. */
 export function defenceSlowdown(spec: QteSpec): number {
-  return spec.untimed ? 2.5 : 1;
+  return spec.untimed ? UNTIMED_FACTOR : 1;
 }
 
 /** Converts scene time (ms) into engine time (ms). */
@@ -61,6 +61,22 @@ export function passProgress(engineTimeMs: number, passMs: number, crossMs: numb
   return clamp01((0.5 * (engineTimeMs - passMs)) / Math.max(1, crossMs - passMs));
 }
 
+/**
+ * Ends of the drawn pass (scene pixels, passer on the left, receiver on the
+ * right) so that the line crosses the defender's track at mid-line exactly at
+ * `lane` (0..1 along the track, which spans y 40..260), for every lane.
+ */
+export const INTERCEPT_TRACK = { x: 320, y0: 40, h: 220 } as const;
+export function passEndpoints(lane: number): {
+  passer: { x: number; y: number };
+  receiver: { x: number; y: number };
+} {
+  const laneY = INTERCEPT_TRACK.y0 + clamp01(lane) * INTERCEPT_TRACK.h;
+  // Keep both ends on the pitch (y 30..270) whatever the lane.
+  const d = Math.min(120, laneY - 30, 270 - laneY);
+  return { passer: { x: 80, y: laneY - d }, receiver: { x: 560, y: laneY + d } };
+}
+
 export function interceptInput(position: number, movedEngineMs: number | null, crossMs: number): QteInput {
   return {
     kind: 'intercept',
@@ -71,10 +87,15 @@ export function interceptInput(position: number, movedEngineMs: number | null, c
 
 // --- Aerial duel ----------------------------------------------------------
 
-/** Ball height while dropping: rises then reaches heading height at `peakMs`. */
+/**
+ * Ball height above heading height while it drops: 1 at the start, exactly 0
+ * (heading height) at `peakMs`, then below it (never under -0.4, the ground).
+ * The drawn ball therefore is at head height exactly when the engine expects
+ * the jump.
+ */
 export function aerialBallHeight(engineTimeMs: number, peakMs: number): number {
-  const t = engineTimeMs / Math.max(1, peakMs);
-  return Math.max(0, Math.sin(Math.PI * 0.5 * Math.min(t, 2)) * (t < 1 ? 1 : 2 - t));
+  const t = Math.max(0, engineTimeMs) / Math.max(1, peakMs);
+  return Math.max(-0.4, 1 - t * t);
 }
 
 export function aerialInput(position: number, engineTimeMs: number, peakMs: number): QteInput {
@@ -109,20 +130,31 @@ export function saveInput(dive: { x: number; y: number }, engineTimeMs: number, 
 
 // --- Rush-out -------------------------------------------------------------
 
-/** Keeper lateral position (goal half-widths) that closes the angle. */
-export function closedAngleX(attackerX: number): number {
-  return attackerX * 0.5;
+/** Top-down layout (scene pixels): goal on the left, lateral axis vertical. */
+export const RUSH = { goalX: 40, centreY: 150, halfWidthPx: 50 } as const;
+
+/** Keeper lateral position (goal half-widths) from his vertical pixel. */
+export function keeperXOfPx(py: number): number {
+  return (py - RUSH.centreY) / RUSH.halfWidthPx;
 }
 
-export function rushOutInput(
-  keeperX: number,
-  attackerX: number,
-  engineTimeMs: number,
-  touchMs: number,
-): QteInput {
+/**
+ * The drawn geometry of the rush-out: the line from the ball to the goal
+ * centre, and the keeper's column at `depth` of the way along it. Pure
+ * drawing: the engine computes the ideal position from the same cue
+ * (`attacker_x * depth`), and this line passes through it by construction.
+ */
+export function rushGeometry(cue: DefenceCueOf<'rush_out'>, ballX: number) {
+  const ballY = RUSH.centreY + cue.attacker_x * RUSH.halfWidthPx;
+  const columnX = RUSH.goalX + cue.depth * (ballX - RUSH.goalX);
+  const lineY = RUSH.centreY + cue.depth * (ballY - RUSH.centreY);
+  return { ballY, columnX, lineY };
+}
+
+export function rushOutInput(keeperX: number, engineTimeMs: number, touchMs: number): QteInput {
   return {
     kind: 'rush_out',
-    offset: keeperX - closedAngleX(attackerX),
+    keeper_x: Math.max(-1, Math.min(1, keeperX)),
     error_ms: Math.round(engineTimeMs - touchMs),
   };
 }
@@ -131,9 +163,7 @@ export function rushOutInput(
 
 /** Power while held: rises 0→1 in 1.2 s of engine time, then falls back. */
 export function distributionPower(heldEngineMs: number): number {
-  const p = 2400;
-  const x = (((heldEngineMs % p) + p) % p) / p;
-  return x < 0.5 ? x * 2 : 2 - x * 2;
+  return pingPong(heldEngineMs, 2400);
 }
 
 export function nextTarget(current: number, dir: Side, count: number): number {
@@ -147,5 +177,7 @@ export function distributionInput(target: number, power: number): QteInput {
 
 /** Time limit (scene ms) after which the QTE resolves on its own. */
 export function defenceDeadline(spec: QteSpec): number {
-  return spec.duration_ms * defenceSlowdown(spec);
+  // An interception resolves when the ball crosses the track, not later.
+  const end = spec.defence?.kind === 'intercept' ? spec.defence.cross_ms : spec.duration_ms;
+  return end * defenceSlowdown(spec);
 }

@@ -4,7 +4,6 @@ import type { QteInput, QteKey, QteSpec } from '@fl/game-contracts';
 import {
   clamp01,
   type Control,
-  controlFor,
   DEFAULT_KEYMAP,
   directionResult,
   drift,
@@ -17,6 +16,9 @@ import {
   timingError,
 } from './logic';
 import { DefenceScene } from './defence-scene';
+import { bindKeys, bindPad, BAD, CHALK, GOOD, H, hex, PITCH, PITCH_DARK, W } from './palette';
+
+export { mountOutcome, type OutcomeMountOptions } from './defence-outcome-scene';
 
 export interface QteMountOptions {
   spec: QteSpec;
@@ -25,20 +27,6 @@ export interface QteMountOptions {
   reducedMotion?: boolean;
   /** Club colour used for the player's marks. */
   accent?: string;
-}
-
-const W = 640;
-const H = 300;
-const CHALK = 0xf1efe6;
-const PITCH = 0x1d3a2f;
-const PITCH_DARK = 0x16302a;
-const GOOD = 0x9fe2a8;
-const BAD = 0xff8c7a;
-
-function hex(c: string | undefined, fallback: number): number {
-  if (!c) return fallback;
-  const n = Number.parseInt(c.replace('#', ''), 16);
-  return Number.isFinite(n) ? n : fallback;
 }
 
 class QteScene extends Phaser.Scene {
@@ -52,8 +40,7 @@ class QteScene extends Phaser.Scene {
   private flashes: { idx: number; ok: boolean }[] = [];
   private accent: number;
   private keymap: KeyMap;
-  private onKeyDown = (e: KeyboardEvent) => this.handleKey(e, true);
-  private onKeyUp = (e: KeyboardEvent) => this.handleKey(e, false);
+  private unbindKeys: (() => void) | null = null;
 
   constructor(private readonly opts: QteMountOptions) {
     super('qte');
@@ -64,45 +51,27 @@ class QteScene extends Phaser.Scene {
 
   create(): void {
     this.g = this.add.graphics();
-    window.addEventListener('keydown', this.onKeyDown);
-    window.addEventListener('keyup', this.onKeyUp);
+    this.unbindKeys = bindKeys(this.keymap, (c, down) => this.control(c, down));
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       this.pointerTo(p);
       this.control('action', true);
     });
     this.input.on('pointerup', () => this.control('action', false));
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.pointerTo(p));
-    const pad = (this.input as unknown as { gamepad?: Phaser.Input.Gamepad.GamepadPlugin }).gamepad;
-    const padMap: Record<number, Control> = { 0: 'action', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
-    pad?.on('down', (_p: unknown, b: { index: number }) => {
-      const c = padMap[b.index];
-      if (c) this.control(c, true);
-    });
-    pad?.on('up', (_p: unknown, b: { index: number }) => {
-      const c = padMap[b.index];
-      if (c) this.control(c, false);
-    });
+    bindPad(this.input, (c, down) => this.control(c, down));
     this.events.once('shutdown', () => this.cleanup());
     this.events.once('destroy', () => this.cleanup());
   }
 
   private cleanup(): void {
-    window.removeEventListener('keydown', this.onKeyDown);
-    window.removeEventListener('keyup', this.onKeyUp);
+    this.unbindKeys?.();
+    this.unbindKeys = null;
   }
 
   private pointerTo(p: Phaser.Input.Pointer): void {
     if (this.opts.spec.kind !== 'direction') return;
     this.reticle.x = clamp01((p.x - 160) / 320);
     this.reticle.y = clamp01((p.y - 60) / 160);
-  }
-
-  private handleKey(e: KeyboardEvent, down: boolean): void {
-    const c = controlFor(e.code, this.keymap);
-    if (!c) return;
-    e.preventDefault();
-    if (e.repeat) return;
-    this.control(c, down);
   }
 
   private done(input: QteInput): void {

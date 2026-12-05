@@ -49,33 +49,15 @@ Le moteur tire un **indice** (`QteSpec.defence`, type `DefenceCue`) avec le RNG 
 |---|---|---|---|---|
 | **Tacle** | l'attaquant pousse son ballon d'un côté ; il s'éloigne du pied à `exposed_ms` | erreur signée (ms) + côté du tacle | trop tôt (< −2f) : à travers l'homme ; glissé tardif (> 2f) : par derrière | mauvais côté ; debout tardif (> 3f) ; aucun engagement (≥ 900 ms) |
 | **Interception** | la passe part à `pass_ms`, croise la ligne du défenseur à `cross_ms` | position sur la ligne au croisement + instant du premier mouvement | — | parti avant la passe (le passeur change de côté) ; hors de portée (> 2 × allonge) |
-| **Duel aérien** | point de chute, attaquant, ballon à hauteur de tête à `peak_ms` | position au saut + erreur de saut signée | saut tôt (< −f) collé à l'attaquant | saut tardif (> 3f) ; loin du point de chute |
+| **Duel aérien** | point de chute, attaquant, départ (`start`), ballon à hauteur de tête (ligne verte) exactement à `peak_ms` | position au saut + erreur de saut signée | saut tôt (< −f) collé à l'attaquant | saut tardif (> 3f) ; loin du point de chute |
 | **Arrêt** | élan du tireur, puis trajectoire du ballon vers le point visé | point de plongeon (unités de but) + départ du plongeon / frappe | — | plongeon trop tard pour arriver ; parti avant la frappe hors penalty ; trop loin |
-| **Sortie** | l'attaquant approche ; touche longue à `touch_ms` ; angle vers les poteaux | écart à la ligne ballon → centre du but + erreur de sortie | sortie tardive (> 3f) : penalty | sortie trop tôt (lob, contournement) ; premier poteau ouvert ; jamais sorti |
+| **Sortie** | l'attaquant approche ; touche longue à `touch_ms` ; angle vers les poteaux ; ligne ballon → centre du but | position brute du gardien (`keeper_x`) + erreur de sortie ; le moteur calcule l'angle fermé (`attacker_x × depth`) et l'atteignabilité | sortie tardive (> 3f) : penalty | sortie trop tôt (lob, contournement) ; premier poteau ouvert ; jamais sorti |
 | **Relance** | trois partenaires, distance, marquage | cible choisie + puissance | — | partenaire marqué ; ballon trop court |
 
-Qualité : courbes partagées (1 au geste parfait, 0,85 au bord de la tolérance, puis décroissance) sur le temps et la distance ; l'arrêt mesure en mètres réels (but 7,32 × 2,44 m) avec une allonge qui diminue si le plongeon part tard. Les positions impossibles à atteindre (vitesse de l'indice) et les mesures non finies sont refusées.
+Qualité : courbes partagées (1 au geste parfait, 0,85 au bord de la tolérance, puis décroissance) sur le temps et la distance ; l'arrêt mesure en mètres réels (but 7,32 × 2,44 m) avec une allonge qui diminue si le plongeon part tard. Les positions impossibles à atteindre (vitesse de l'indice), les mesures non finies et les durées hors de ±600 000 ms sont refusées (`Err`). L'aide « position idéale » de la sortie est décidée par le moteur (`assist` dans l'indice).
 
-Résolution (`defending.rs`) : faute imposée → faute comptée, carton éventuel, penalty si dans la surface (sortie fautive : toujours penalty) ; échec imposé → le duel est perdu ou la relance interceptée, sans tirage ; un gardien battu n'est jamais crédité d'un arrêt (le tir est but s'il est cadré, sinon à côté). Sans verdict, la formule existante s'applique ; pour le plongeon, l'arrêt vaut `(0,2 + 0,72·q) × (0,6 + 0,6·compétence)` et la zone de frappe est celle montrée au joueur.
+Résolution (`defending.rs`) : faute imposée → faute comptée, carton éventuel, penalty si dans la surface (sortie fautive : toujours penalty) ; échec imposé → le duel est perdu ou la relance interceptée, sans tirage ; un gardien battu n'est jamais crédité d'un arrêt. Un tir montré au joueur (indice d'arrêt) est cadré : l'issue est un arrêt ou un but, jamais « à côté » ; seul un tir non montré (sortie battue) peut finir à côté. Sans verdict, la formule existante s'applique ; pour le plongeon, l'arrêt vaut `(0,2 + 0,72·q) × (0,6 + 0,6·compétence)` et la zone de frappe est celle montrée au joueur.
 
-Contrepartie : la simulation automatique (`auto_resolve`) et « laisser mon joueur exécuter » ne passent pas par ces gestes ; le `balance-report` n'est pas modifié.
+« Laisser mon joueur exécuter » joue l'indice montré : le gardien plonge comme le gardien automatique contre le tir affiché (même zone, même cadrage), avec la qualité d'une exécution automatique. La simulation automatique (`auto_resolve`, sans indice) ne passe pas par ces gestes : le `balance-report` n'est pas modifié.
 
-## Les 4 QTE
-| Type | Mesure envoyée | Qualité calculée par le moteur |
-|---|---|---|
-| Timing | erreur signée en ms | 1 − 0,15·e/f dans la fenêtre f, puis décroissance |
-| Direction | zone 0-5 + écart au centre 0-1 | (1 − écart)^1,2 ; zone vs plongeon du gardien |
-| Séquence | correctes / total / durée | ratio, ×0,6 si hors délai |
-| Puissance | puissance 0-1 | écart à la cible vs tolérance |
-
-## Résolution
-`indice = 0,45·compétence + 0,33·exécution + 0,22·pertinence − défense adverse − fatigue − pression`.
-Pour un tir : `P(but) = xG × (0,35 + 1,25·q) × (0,6 + 0,8·compétence) × gardien × pertinence`, plafonnée à 0,85 (0,93 au penalty).
-- Un QTE parfait ne garantit pas le but (test : < 90 %).
-- Un QTE raté n'est pas forcément catastrophique : faute obtenue, corner, simple perte de balle…
-- Des enchaînements naturels : dribble réussi → occasion dans la surface ; pressing réussi → contre-attaque ; dribble fauté dans la surface → penalty.
-
-## Accessibilité
-Clavier (Espace/Entrée, flèches, ZQSD, WASD), souris, manette (A + croix), assistance (fenêtres ×1,4), mode sans contrainte de temps, « laisser mon joueur exécuter », résolution automatique de tous les QTE (paramètre), réduction des animations. Les délais dépassés résolvent l'action : aucun blocage possible.
-
-Le remappage des touches existe dans le code (`KeyMap`) ; l'écran de remappage est au backlog (US-015).
+Fin de l'action : le résultat (`InterventionResult.finish`) renvoie l'indice joué, le verdict, le point d'arrivée du ballon et la position du geste ; l'UI les met en scène (`defence-outcome.ts`) : balle récupérée = ballon aux pieds du défenseur, arrêt = gardien sur le ballon, but = ballon au point visé et gardien battu, faute = coup de sifflet.

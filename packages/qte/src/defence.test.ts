@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { QteSpec } from '@fl/game-contracts';
 import {
+  aerialBallHeight,
   ballExposure,
+  keeperXOfPx,
+  passEndpoints,
+  rushGeometry,
+  RUSH,
+  INTERCEPT_TRACK,
   defenceCue,
   defenceDeadline,
   distributionInput,
@@ -88,8 +94,75 @@ describe('defensive raw measurements', () => {
     });
   });
 
-  it('rush-out: offset from the line that closes the angle', () => {
-    expect(rushOutInput(0.2, 0.4, 1200, 1100)).toEqual({ kind: 'rush_out', offset: 0, error_ms: 100 });
+  it('rush-out: sends the raw keeper position, never an offset to a rule', () => {
+    expect(rushOutInput(0.2, 1200, 1100)).toEqual({ kind: 'rush_out', keeper_x: 0.2, error_ms: 100 });
+    expect(rushOutInput(3, 1100, 1100)).toEqual({ kind: 'rush_out', keeper_x: 1, error_ms: 0 });
+  });
+
+  it('rush-out: the drawn ball-goal line crosses the keeper column where the engine expects him', () => {
+    // Engine geometry (Rust `closed_angle_x`): attacker_x * depth.
+    const cue = {
+      kind: 'rush_out',
+      attacker_x: 0.8,
+      touch_ms: 1100,
+      depth: 0.4,
+      speed: 1,
+      assist: true,
+    } as const;
+    for (const ballX of [300, 400, 560]) {
+      const g = rushGeometry(cue, ballX);
+      expect(keeperXOfPx(g.lineY)).toBeCloseTo(0.8 * 0.4, 6);
+      // The column is exactly `depth` of the way from the goal to the ball.
+      expect((g.columnX - RUSH.goalX) / (ballX - RUSH.goalX)).toBeCloseTo(0.4, 6);
+    }
+    // The old front-end rule (0.5 * attacker_x) did not match the drawing.
+    expect(keeperXOfPx(rushGeometry(cue, 300).lineY)).not.toBeCloseTo(0.5 * 0.8, 2);
+  });
+
+  it('aerial: the ball is at heading height exactly at the peak, then drops below', () => {
+    expect(aerialBallHeight(0, 1100)).toBe(1);
+    expect(aerialBallHeight(1100, 1100)).toBe(0);
+    expect(aerialBallHeight(2200, 1100)).toBeLessThan(0);
+    let last = Number.POSITIVE_INFINITY;
+    for (let t = 0; t <= 1100; t += 50) {
+      const h = aerialBallHeight(t, 1100);
+      expect(h).toBeLessThan(last);
+      last = h;
+    }
+    // Seen on screen (y = head - h * 140): head height at `peak`, not at 0 or 2 * peak.
+    expect(aerialBallHeight(550, 1100)).toBeGreaterThan(0.5);
+    expect(aerialBallHeight(2200, 1100)).toBeGreaterThanOrEqual(-0.4);
+  });
+
+  it('interception: the drawn pass crosses the track exactly at the lane, whatever the lane', () => {
+    for (const lane of [0, 0.1, 0.2, 0.5, 0.8, 0.9, 1]) {
+      const { passer, receiver } = passEndpoints(lane);
+      const mid = (passer.y + receiver.y) / 2;
+      expect(mid).toBeCloseTo(INTERCEPT_TRACK.y0 + lane * INTERCEPT_TRACK.h, 6);
+      // Mid-line is the track (x 320), and both ends stay on the pitch.
+      expect((passer.x + receiver.x) / 2).toBe(INTERCEPT_TRACK.x);
+      for (const e of [passer, receiver]) expect(e.y).toBeGreaterThanOrEqual(30);
+      for (const e of [passer, receiver]) expect(e.y).toBeLessThanOrEqual(270);
+    }
+  });
+
+  it('interception: the time bar ends when the ball crosses the track', () => {
+    const spec: QteSpec = {
+      ...base,
+      kind: 'intercept',
+      duration_ms: 1900,
+      defence: {
+        kind: 'intercept',
+        pass_ms: 700,
+        cross_ms: 1300,
+        lane: 0.7,
+        start: 0.5,
+        speed: 0.6,
+        reach: 0.08,
+      },
+    };
+    expect(defenceDeadline(spec)).toBe(1300);
+    expect(defenceDeadline({ ...spec, untimed: true })).toBe(3250);
   });
 
   it('distribution: power rises then falls while held, targets cycle', () => {

@@ -849,7 +849,8 @@ fn assert_on_target_only(m: &MatchSession, r: &InterventionResult) {
 
 #[test]
 fn a_shot_shown_on_target_never_ends_wide() {
-    let inputs: [(&str, fn(&QteSpec) -> QteInput); 4] = [
+    type Gesture = fn(&QteSpec) -> QteInput;
+    let inputs: [(&str, Gesture); 4] = [
         ("ideal", |sp| ideal_input(sp).unwrap()),
         ("late", |sp| match sp.defence {
             Some(DefenceCue::Save {

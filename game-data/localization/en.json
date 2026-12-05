@@ -977,6 +977,7 @@
  "qte.distribution": "Pick a free teammate (←/→ or a click), hold Space to dose the ball and release when it reaches him. A marked teammate gets intercepted.",
  "qte.intercept": "Wait for the pass, then cut its path with ↑/↓ (or by holding the mouse button). Moving before the pass gives your intention away.",
  "qte.power": "Hold Space (or the mouse button) and release inside the green zone.",
+ "qte.stage": "End of the action, as the engine resolved it: {outcome}",
  "qte.rush_out": "Close the angle with ↑/↓ (or the mouse), then come out with Space (or a click) when the attacker pushes the ball too far. Too late is a foul.",
  "qte.save": "Read the flight, aim with the arrows or the mouse and dive with Space (or a click). On a penalty you must guess before the kick.",
  "qte.sequence": "Reproduce the sequence with the arrow keys.",

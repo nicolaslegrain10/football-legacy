@@ -18,9 +18,9 @@
 |---|---|---|---|
 | **Tacle** | ↑ ou ↓ : tacler de ce côté ; Espace : tacler droit | clic au-dessus, au-dessous ou au niveau du ballon | croix haut/bas, A |
 | **Interception** | maintenir ↑ ou ↓ pour couper la ligne (résolu quand le ballon passe) | maintenir le clic : le défenseur va vers le pointeur | croix haut/bas |
-| **Duel aérien** | ← / → pour se placer, Espace pour sauter | le défenseur suit le pointeur, clic pour sauter | croix, A |
+| **Duel aérien** | ← / → pour se placer, Espace pour sauter | souris : le défenseur suit le pointeur, clic pour sauter ; tactile : poser le doigt pour se placer, relâcher pour sauter | croix, A |
 | **Arrêt** | flèches pour viser, Espace pour plonger | viser et cliquer à l'endroit du plongeon | croix, A |
-| **Sortie** | ↑ / ↓ pour fermer l'angle, Espace pour sortir | le gardien suit le pointeur, clic pour sortir | croix haut/bas, A |
+| **Sortie** | ↑ / ↓ pour fermer l'angle, Espace pour sortir | souris : le gardien suit le pointeur, clic pour sortir ; tactile : poser le doigt pour se placer, relâcher pour sortir | croix haut/bas, A |
 | **Relance** | ← / → pour choisir, maintenir puis relâcher Espace pour doser | cliquer sur un partenaire, maintenir puis relâcher | croix, A (maintenir) |
 
 Tacler trop tôt, sauter dans le dos de l'attaquant ou sortir trop tard est une faute ; partir avant la passe ou avant la frappe (hors penalty) se paie aussi.

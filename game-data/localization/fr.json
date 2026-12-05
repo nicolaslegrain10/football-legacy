@@ -977,6 +977,7 @@
  "qte.distribution": "Choisis un partenaire libre (←/→ ou un clic), maintiens Espace pour doser puis relâche quand le ballon atteint sa cible. Un partenaire marqué se fait intercepter.",
  "qte.intercept": "Attends la passe, puis coupe sa trajectoire avec ↑/↓ (ou en maintenant le clic). Partir avant la passe trahit ton intention.",
  "qte.power": "Maintiens Espace (ou le clic) et relâche dans la zone verte.",
+ "qte.stage": "Fin de l'action, telle que le moteur l'a résolue : {outcome}",
  "qte.rush_out": "Ferme l'angle avec ↑/↓ (ou la souris), puis sors avec Espace (ou un clic) quand l'attaquant pousse son ballon trop loin. Trop tard, c'est la faute.",
  "qte.save": "Lis la trajectoire, vise avec les flèches ou la souris et plonge avec Espace (ou un clic). Sur un penalty, il faut deviner avant la frappe.",
  "qte.sequence": "Reproduis l'enchaînement avec les flèches.",

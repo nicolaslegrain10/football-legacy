@@ -91,16 +91,60 @@ function Feed({ view, m }: { view: GameView; m: MatchView }) {
   );
 }
 
+/** Stages the end of a defensive or goalkeeper gesture, as the engine resolved it. */
+function OutcomeStage({
+  r,
+  accent,
+  reducedMotion,
+}: {
+  r: InterventionResult;
+  accent: string;
+  reducedMotion: boolean;
+}) {
+  const { t } = useI18n();
+  const host = useRef<HTMLDivElement>(null);
+  const finish = r.finish;
+  useEffect(() => {
+    if (!host.current || !finish) return;
+    let dispose: (() => void) | null = null;
+    let cancelled = false;
+    const el = host.current;
+    void import('@fl/qte/scene').then(({ mountOutcome }) => {
+      if (cancelled) return;
+      dispose = mountOutcome(el, { finish, outcome: r.outcome, accent, reducedMotion });
+    });
+    return () => {
+      cancelled = true;
+      dispose?.();
+    };
+  }, [finish, r.outcome, accent, reducedMotion]);
+  if (!finish) return null;
+  return (
+    <div
+      className="qte-host"
+      ref={host}
+      role="img"
+      aria-label={t('qte.stage', { outcome: t(`outcome.${r.outcome}`) })}
+      data-testid="outcome-stage"
+      data-outcome={r.outcome}
+      data-verdict={finish.verdict}
+      style={{ marginBottom: 14 }}
+    />
+  );
+}
+
 function ResultBanner({
   r,
   view,
   onContinue,
   label,
+  reducedMotion,
 }: {
   r: InterventionResult;
   view: GameView;
   onContinue: () => void;
   label: string;
+  reducedMotion: boolean;
 }) {
   const { t, pct } = useI18n();
   const ref = useRef<HTMLButtonElement>(null);
@@ -109,7 +153,8 @@ function ResultBanner({
   const scene = sceneForOutcome(r.assisted != null ? 'goal' : r.outcome);
   return (
     <div className={`result-banner ${r.outcome === 'goal' ? 'goal' : ''}`} data-testid="intervention-result">
-      {scene && (
+      <OutcomeStage r={r} accent={view.club.primary_color} reducedMotion={reducedMotion} />
+      {scene && !r.finish && (
         <div style={{ marginBottom: 14 }}>
           <Illustration
             scene={scene}
@@ -322,6 +367,7 @@ export function Match({
         view={view}
         onContinue={() => (m.finished && !inter ? (ack(), onReport()) : ack())}
         label={m.finished && !inter ? t('match.see_report') : t('common.continue')}
+        reducedMotion={reducedMotion}
       />
     );
   } else if (inter && inter.qte && inter.chosen) {

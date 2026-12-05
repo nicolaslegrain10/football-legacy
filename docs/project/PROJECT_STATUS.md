@@ -7,7 +7,7 @@ Les évolutions postérieures à la V0.1 sont suivies dans [EVOLUTION_PLAN.md](E
 - Semaine : plan d'entraînement (thème, intensité, temps libre), rapport chiffré, états, objectifs du coach.
 - 17 événements narratifs (dont 2 chaînes) avec des conséquences immédiates et différées.
 - Composition décidée par le coach (titulaire, banc ou hors groupe, avec la raison).
-- Matchs simulés, interventions contextuelles et 4 QTE jouables (clavier, souris, manette), modes d'accessibilité.
+- Matchs simulés, interventions contextuelles et 10 types de QTE jouables (4 génériques et 6 gestes défensifs et de gardien : clavier, souris, tactile, manette), modes d'accessibilité.
 - Résumé du match, classement, calendrier, journal de carrière, bilan de saison et passage à la saison suivante (vieillissement).
 - Sauvegardes manuelles et automatiques, copies de secours, contrôle d'intégrité, chargement depuis l'écran titre.
 - Français et anglais. Fonctionne entièrement hors ligne.

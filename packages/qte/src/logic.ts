@@ -99,9 +99,12 @@ export function powerTolerance(spec: QteSpec): number {
   return spec.window_ms / 1000;
 }
 
+/** Untimed (accessibility) mode stages every QTE this many times slower. */
+export const UNTIMED_FACTOR = 2.5;
+
 /** Speed multiplier for untimed (accessibility) mode. */
 export function effectivePeriod(spec: QteSpec): number {
-  return spec.untimed ? spec.duration_ms * 2.5 : spec.duration_ms;
+  return spec.untimed ? spec.duration_ms * UNTIMED_FACTOR : spec.duration_ms;
 }
 
 export function clamp01(v: number): number {
