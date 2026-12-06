@@ -20,7 +20,7 @@ pnpm -r typecheck && pnpm -r lint && pnpm -r test
 pnpm e2e
 cargo audit || true   # si installé
 ```
-Lire aussi : docs/project/BACKLOG.md (anomalies ouvertes), docs/quality/*.md (dernières mesures), `event frequency` du balance-report (répétitivité).
+Lire aussi : les tickets Linear de l'équipe `FOO`, tous statuts confondus (`mcp__linear__list_issues`, en paginant), docs/project/BACKLOG.md (historique V0.x), docs/quality/*.md (dernières mesures), `event frequency` du balance-report (répétitivité).
 
 ## 2. Pour chaque problème réel
 | Champ | Contenu |
@@ -30,10 +30,13 @@ Lire aussi : docs/project/BACKLOG.md (anomalies ouvertes), docs/quality/*.md (de
 | Cause | analyse |
 | Correction | proposition minimale |
 
-Créer ou mettre à jour la User Story correspondante dans docs/project/BACKLOG.md (pas de doublon).
+Le backlog vit dans Linear (voir docs/project/LINEAR_WORKFLOW.md) :
+- un ticket ouvert couvre déjà le problème → commentaire signé avec la nouvelle preuve, pas de nouveau ticket ;
+- sinon → ticket `Todo` au format de `/audit` (user story, critères Gherkin, preuves, priorité P0→Urgent, P1→High, P2→Medium, P3/P4→Low). Ne pas poser le label `auto-code` : le mainteneur délègue lui-même.
 
 ## 3. Corriger (selon priorité et autorisations de CLAUDE.md)
-Workflow : critères d'acceptation → test qui échoue → correction → tests → revue indépendante (agent `code-reviewer`) → correction → re-tests → documentation → commit conventionnel. Trois boucles de correction au maximum, ensuite documenter le blocage et demander un arbitrage.
+Seulement pour un ticket confié (label `auto-code` ou demande explicite), et en suivant docs/project/LINEAR_WORKFLOW.md : ticket `In Progress`, une branche par ticket (`gitBranchName` Linear), PR `Fixes FOO-n`, ticket `In Review`, jamais de merge ni de `Done` manuel.
+Workflow : critères d'acceptation → test qui échoue → correction → tests → revue indépendante (agent `code-reviewer`) → correction → re-tests → documentation → commit conventionnel citant le ticket. Trois boucles de correction au maximum, ensuite label `auto-code:blocked` + commentaire signé avec l'erreur exacte, et demander un arbitrage.
 
 ## 4. Rapport
 Mettre à jour docs/quality/QUALITY_REPORT.md : ce qui a été trouvé, corrigé, reporté, et les mesures avant/après.

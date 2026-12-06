@@ -3,14 +3,20 @@
   "events": [
     {
       "id": "first_day",
-      "version": 1,
+      "version": 2,
       "category": "formation",
       "priority": 10,
       "weight": 1.0,
       "cooldown_weeks": 6,
       "max_occurrences": 1,
       "follow_up_only": true,
-      "conditions": [],
+      "conditions": [
+        {
+          "type": "age_between",
+          "min": 13,
+          "max": 14
+        }
+      ],
       "characters": {
         "captain": "best_teammate"
       },
@@ -76,7 +82,8 @@
         }
       ],
       "tags": [
-        "intro"
+        "intro",
+        "youth_only"
       ]
     },
     {
@@ -169,7 +176,7 @@
     },
     {
       "id": "coach_extra_drills",
-      "version": 1,
+      "version": 2,
       "category": "staff",
       "priority": 10,
       "weight": 1.0,
@@ -251,11 +258,13 @@
           ]
         }
       ],
-      "tags": []
+      "tags": [
+        "any_age"
+      ]
     },
     {
       "id": "bench_frustration",
-      "version": 1,
+      "version": 2,
       "category": "staff",
       "priority": 30,
       "weight": 1.0,
@@ -336,11 +345,13 @@
           ]
         }
       ],
-      "tags": []
+      "tags": [
+        "any_age"
+      ]
     },
     {
       "id": "local_newspaper",
-      "version": 1,
+      "version": 2,
       "category": "media",
       "priority": 25,
       "weight": 1.0,
@@ -427,7 +438,9 @@
           ]
         }
       ],
-      "tags": []
+      "tags": [
+        "any_age"
+      ]
     },
     {
       "id": "friend_birthday",
@@ -599,7 +612,7 @@
     },
     {
       "id": "fatigue_warning",
-      "version": 2,
+      "version": 3,
       "category": "recovery",
       "priority": 40,
       "weight": 1.0,
@@ -667,11 +680,13 @@
           ]
         }
       ],
-      "tags": []
+      "tags": [
+        "any_age"
+      ]
     },
     {
       "id": "tactical_suggestion",
-      "version": 1,
+      "version": 2,
       "category": "staff",
       "priority": 10,
       "weight": 1.0,
@@ -728,7 +743,9 @@
           ]
         }
       ],
-      "tags": []
+      "tags": [
+        "any_age"
+      ]
     },
     {
       "id": "scout_in_stands",
@@ -826,7 +843,7 @@
     },
     {
       "id": "captain_for_a_day",
-      "version": 1,
+      "version": 2,
       "category": "dressing_room",
       "priority": 20,
       "weight": 1.0,
@@ -879,7 +896,9 @@
           ]
         }
       ],
-      "tags": []
+      "tags": [
+        "any_age"
+      ]
     },
     {
       "id": "academy_trial_invite",

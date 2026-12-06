@@ -14,9 +14,10 @@
 //! - Only choices that lead to a QTE count. After a choice without QTE the
 //!   opportunity is rescheduled a few possessions later; in automatic mode
 //!   the character then goes for an action with a QTE.
-//! - Chains (a beaten defender opening the box, a penalty won) may use the
-//!   next window in advance, never more than the target. Without credit, a
-//!   penalty is taken by a teammate, never by the character without a QTE.
+//! - A chain or a genuine shot for the character may use the next window in
+//!   advance, never more than the target. Without credit, a teammate takes the
+//!   shot, including on penalties. A planned situation can also be weighted
+//!   by the score late in the match without creating another window.
 
 use crate::rng::Rng;
 use serde::{Deserialize, Serialize};

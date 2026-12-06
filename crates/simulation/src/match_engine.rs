@@ -16,10 +16,11 @@ use fl_domain::player::{Player, Position};
 use fl_domain::world::{Club, Fixture, Formation, Philosophy};
 use fl_domain::{Attr, ClubId, PlayerId};
 
-/// Choices without QTE are bounded by `max_per_match` times this factor.
-const REFUSAL_GUARD_FACTOR: u16 = 3;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+
+/// Choices without QTE are bounded by `max_per_match` times this factor.
+const REFUSAL_GUARD_FACTOR: u16 = 3;
 
 pub type Players = BTreeMap<PlayerId, Player>;
 
@@ -921,18 +922,25 @@ impl MatchSession {
         } else {
             w_shooter
         };
-        let Some(shooter) = self.pick_player(att, weights, None) else {
+        let Some(mut shooter) = self.pick_player(att, weights, None) else {
             return;
         };
-        // The character's shots are only played through interventions.
-        if Some(shooter) == self.protagonist && self.can_intervene() {
-            let situation = if origin == ShotOrigin::Header {
-                SituationKind::CrossIncoming
-            } else {
-                SituationKind::EdgeOfBox
+        if Some(shooter) == self.protagonist {
+            // A real shot may advance the next window, like a penalty won.
+            // If all credit is used, a teammate takes the same opportunity.
+            if self.can_chain_intervention() {
+                let situation = if origin == ShotOrigin::Header {
+                    SituationKind::CrossIncoming
+                } else {
+                    SituationKind::EdgeOfBox
+                };
+                self.open_intervention(situation, att, players, passer, bal);
+                return;
+            }
+            let Some(teammate) = self.pick_player(att, weights, self.protagonist) else {
+                return;
             };
-            self.open_intervention(situation, att, players, passer, bal);
-            return;
+            shooter = teammate;
         }
         self.npc_shot_from(att, players, bal, shooter, passer, origin);
     }
@@ -1123,7 +1131,8 @@ impl MatchSession {
         // wider guard, so that refusals cannot use up the QTE quota.
         self.protagonist_on_pitch()
             && self.qte_played < max
-            && u16::from(self.interventions_count) < u16::from(max) * REFUSAL_GUARD_FACTOR
+            && u16::from(self.interventions_count)
+                < (u16::from(max) * REFUSAL_GUARD_FACTOR).min(u16::from(u8::MAX))
             && self.pending.is_none()
     }
 
@@ -1226,7 +1235,13 @@ impl MatchSession {
         } else {
             planned_defending_situations(slot)
         };
-        let ws: Vec<f32> = table.iter().map(|s| s.1).collect();
+        let goal_diff =
+            i16::from(self.goals[my_side.idx()]) - i16::from(self.goals[my_side.other().idx()]);
+        let late = self.total_phases.saturating_sub(self.phase) <= self.total_phases / 4;
+        let ws: Vec<f32> = table
+            .iter()
+            .map(|&(kind, w)| w * planned_context_weight(kind, att == my_side, late, goal_diff))
+            .collect();
         let i = self.rng.weighted_index(&ws).unwrap_or(0);
         self.open_intervention(table[i].0, my_side, players, None, bal);
         true
@@ -1331,7 +1346,7 @@ impl MatchSession {
     ) {
         let id = self.next_intervention_id;
         self.next_intervention_id += 1;
-        self.interventions_count += 1;
+        self.interventions_count = self.interventions_count.saturating_add(1);
         let pending = intervention::build(self, id, situation, my_side, players, passer, bal);
         if self.settings.auto_qte {
             // Accessibility: fully automatic — the character decides and executes.
@@ -1456,6 +1471,33 @@ fn defending_situations(slot: Position) -> &'static [(SituationKind, f32)] {
             (AttackerDribbling, 0.35),
             (ThroughBallDefence, 0.3),
         ],
+    }
+}
+
+/// Tilt eligible situations in the last quarter of a one-goal match;
+/// the schedule and the set of situations for the position stay unchanged.
+fn planned_context_weight(kind: SituationKind, has_ball: bool, late: bool, goal_diff: i16) -> f32 {
+    use SituationKind::*;
+    match (late, goal_diff, has_ball, kind) {
+        (true, -1, true, InBoxChance | CrossIncoming)
+        | (true, 1, false, AerialDuel | ShotToBlock | KeeperCross) => 1.5,
+        _ => 1.0,
+    }
+}
+
+#[cfg(test)]
+mod planned_context_tests {
+    use super::{planned_context_weight as weight, SituationKind::*};
+
+    #[test]
+    fn late_tight_scores_change_the_kind_not_the_number_of_moments() {
+        assert!(weight(InBoxChance, true, true, -1) > weight(EdgeOfBox, true, true, -1));
+        assert_eq!(weight(InBoxChance, true, true, 1), 1.0);
+        assert!(weight(ShotToBlock, false, true, 1) > weight(ThroughBallDefence, false, true, 1));
+        assert_eq!(weight(ShotToBlock, false, true, -1), 1.0);
+        assert_eq!(weight(InBoxChance, true, false, -1), 1.0);
+        assert_eq!(weight(KeeperCross, false, true, 2), 1.0);
+        assert_eq!(weight(KeeperCross, false, true, 0), 1.0);
     }
 }
 

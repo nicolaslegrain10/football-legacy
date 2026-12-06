@@ -71,7 +71,7 @@ test('high contrast and large text stay accessible', async ({ page }) => {
   await expect(page.locator('html')).toHaveClass(/high-contrast/);
   expect(await page.evaluate(() => document.documentElement.style.fontSize)).toBe('21px');
   const problems = await audit(page, 'settings (high contrast)');
-  await page.getByRole('button', { name: '←' }).click();
+  await page.getByRole('button', { name: 'Retour' }).click();
   await page.getByTestId('new-career').click();
   problems.push(...(await audit(page, 'create (high contrast)')));
   expect(problems, problems.join('\n')).toEqual([]);

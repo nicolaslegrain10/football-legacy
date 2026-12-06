@@ -11,6 +11,7 @@ use std::collections::BTreeMap;
 use std::time::Instant;
 
 mod bridge;
+mod soak;
 
 fn arg<T: std::str::FromStr>(args: &[String], name: &str, default: T) -> T {
     args.windows(2)
@@ -30,6 +31,8 @@ fn usage() {
          validate-data                         validate embedded game data\n  \
          balance-report --matches N --careers K  statistical report vs. targets\n  \
          replay-check   --seed N               verify determinism (replay == original)\n  \
+         soak           --careers N --seed S --threads T  whole careers, all positions (acceptance)\n  \
+         demo-saves     --db FILE --seed S     demo saves at 13, 18, 26 and 34 (acceptance)\n  \
          serve          --port P --db FILE     local HTTP bridge for the web UI (dev/E2E)"
     );
 }
@@ -53,6 +56,19 @@ fn main() {
             seed,
         ),
         "replay-check" => cmd_replay(seed),
+        "soak" => soak::cmd_soak(
+            arg(&args, "--careers", 2000),
+            seed,
+            arg(
+                &args,
+                "--threads",
+                std::thread::available_parallelism().map_or(1, |n| n.get()),
+            ),
+        ),
+        "demo-saves" => soak::cmd_demo_saves(
+            &arg(&args, "--db", "target/demo-saves.sqlite".to_string()),
+            seed,
+        ),
         "serve" => bridge::serve(
             arg(&args, "--port", 7878),
             &arg(&args, "--db", "football-legacy-dev.sqlite".to_string()),
@@ -928,12 +944,39 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
         let mut goals_per_app = Acc::default();
         let mut legacy = Acc::default();
         let mut seasons_played = Acc::default();
+        // FOO-33: narrative events per season by age bracket (age during the season).
+        let brackets: [(&str, u8, u8); 5] = [
+            ("13-15", 13, 15),
+            ("16-18", 16, 18),
+            ("19-24", 19, 24),
+            ("25-29", 25, 29),
+            ("30+", 30, u8::MAX),
+        ];
+        let mut by_bracket = [(0u32, 0u32); 5];
         for i in 0..n {
             let mut e = new_engine(seed.wrapping_mul(43).wrapping_add(i), Position::St);
             let mut best = (0.0f32, 0u8);
             let mut by_age: Vec<(u8, f32)> = Vec::new();
             for season in 0..30u64 {
+                let before = e.state.as_ref().expect("state").narrative.counts.clone();
                 play_season(&mut e, i as u64 * 10 + season, 5000);
+                {
+                    let s = e.state.as_ref().expect("state");
+                    let fired: u16 = s
+                        .narrative
+                        .counts
+                        .iter()
+                        .map(|(k, v)| v - before.get(k).copied().unwrap_or(0))
+                        .sum();
+                    let age = s.protagonist().age;
+                    if let Some(b) = brackets
+                        .iter()
+                        .position(|(_, lo, hi)| (*lo..=*hi).contains(&age))
+                    {
+                        by_bracket[b].0 += fired as u32;
+                        by_bracket[b].1 += 1;
+                    }
+                }
                 let v = e.view().expect("view");
                 by_age.push((v.protagonist.age, v.protagonist.overall));
                 if v.protagonist.overall > best.0 {
@@ -1000,6 +1043,61 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
             0.2,
             0.9,
         );
+        println!("  narrative events per season by age (informative; adult target 6 to 7):");
+        for ((label, ..), (events, seasons)) in brackets.iter().zip(by_bracket) {
+            println!(
+                "    {label:<6} {:>5.2} ({events} events, {seasons} seasons)",
+                events as f64 / seasons.max(1) as f64
+            );
+        }
+    }
+
+    println!("\n## Youth events at 30 (striker forced to 30, 200 seasons, autopilot)");
+    {
+        // FOO-33: events written for teenagers never reach a 30-year-old.
+        let youth: Vec<&str> = GameData::embedded()
+            .events
+            .iter()
+            .filter(|e| {
+                e.tags.iter().any(|t| t == "youth_only")
+                    || e.conditions.iter().any(|c| {
+                        matches!(c, fl_simulation::narrative::Condition::AgeBetween { max, .. } if *max <= 18)
+                    })
+            })
+            .map(|e| e.id.as_str())
+            .collect();
+        let (mut seasons, mut fired, mut events) = (0u32, 0u32, 0u32);
+        for i in 0..50u32 {
+            let mut e = new_engine(seed.wrapping_mul(59).wrapping_add(i), Position::St);
+            {
+                let s = e.state.as_mut().expect("state");
+                s.protagonist_mut().age = 30;
+                s.narrative.active = None;
+            }
+            for season in 0..4u64 {
+                let before = e.state.as_ref().expect("state").narrative.counts.clone();
+                play_season(&mut e, i as u64 * 10 + season, 5000);
+                let s = e.state.as_ref().expect("state");
+                seasons += 1;
+                for (k, v) in &s.narrative.counts {
+                    let d = (v - before.get(k).copied().unwrap_or(0)) as u32;
+                    events += d;
+                    if youth.contains(&k.as_str()) {
+                        fired += d;
+                    }
+                }
+                e.state.as_mut().expect("state").offers.clear();
+                if e.apply(&Command::StartNextSeason).is_err() {
+                    break;
+                }
+            }
+        }
+        println!(
+            "  {seasons} seasons, {events} events, {} youth events watched (incl. older_player_advice, scout_in_stands)",
+            youth.len()
+        );
+        ok &= check("youth events fired at 30+", fired as f64, 0.0, 0.0);
+        ok &= check("seasons simulated at 30+", seasons as f64, 200.0, 200.0);
     }
 
     println!("\n## Senior narrative (striker, 18 to 27, autopilot)");

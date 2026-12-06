@@ -226,7 +226,7 @@ fn ten_qtes_in_a_full_standard_match_for_every_position() {
             let me = s.career.player;
             let mut full = 0;
             let mut first_half = 0usize;
-            for seed in 0..24u64 {
+            for seed in 0..48u64 {
                 let mut m = new_match(&s, seed, 45, driver == Driver::Auto);
                 play(&mut m, &s.players, driver, seed);
                 assert_stats_coherent(&m);
@@ -556,4 +556,39 @@ fn the_displayed_target_follows_the_character_off_the_pitch() {
         }
     }
     assert!(exits > 0, "no early exit sampled");
+}
+
+#[test]
+fn the_character_does_not_take_simulated_open_play_shots_outside_qte_windows() {
+    let (mut teammates_shots, mut character_shots) = (0, 0);
+    for driver in [Driver::Auto, Driver::QteFirst] {
+        for pos in [Position::St, Position::W] {
+            let s = state_at(71, pos, true);
+            let me = s.career.player;
+            for seed in 0..60 {
+                let mut m = new_match(&s, seed, 45, driver == Driver::Auto);
+                play(&mut m, &s.players, driver, seed);
+                for e in m.events.iter().filter(|e| {
+                    matches!(
+                        e.kind,
+                        MatchEventKind::Goal
+                            | MatchEventKind::ShotSaved
+                            | MatchEventKind::ShotWide
+                            | MatchEventKind::ShotBlocked
+                    )
+                }) {
+                    if e.player == Some(me) {
+                        character_shots += 1;
+                        assert!(e.by_protagonist, "{driver:?} {pos:?} seed {seed}: {e:?}");
+                    } else {
+                        teammates_shots += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(
+        teammates_shots > 0 && character_shots > 0,
+        "test must sample both paths"
+    );
 }

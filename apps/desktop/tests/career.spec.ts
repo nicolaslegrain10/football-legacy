@@ -53,8 +53,9 @@ test('create a career, train, play a match with a QTE, save and reload', async (
   // Play interventions with real QTEs until full time (FOO-5: about one key
   // moment every 9 minutes on the pitch, shown as played/target).
   let qtePlayed = 0;
+  let timingChecked = 0;
   let qteCount = '';
-  const counter = page.getByTestId('key-moments');
+  const counter = page.getByTestId('qtes-played');
   for (let i = 0; i < 200; i++) {
     if (await counter.isVisible()) qteCount = await counter.innerText();
     if (await page.getByTestId('see-report').isVisible()) break;
@@ -74,6 +75,16 @@ test('create a career, train, play a match with a QTE, save and reload', async (
       const qte = page.locator('[data-testid^="qte-"]');
       if (await qte.isVisible({ timeout: 2000 }).catch(() => false)) {
         await page.waitForTimeout(400);
+        const kind = await qte.getAttribute('data-testid');
+        if (kind === 'qte-timing' && timingChecked === 0) {
+          // FOO-30: reference capture of the timing QTE, then textual feedback at the press.
+          await qte.locator('canvas').screenshot({ path: test.info().outputPath('qte-timing.png') });
+          await page.keyboard.press('Space');
+          await expect(page.getByTestId('timing-feedback')).toHaveText(/^(Tôt|Tard|Parfait)$/, {
+            timeout: 1000,
+          });
+          timingChecked++;
+        }
         await page.keyboard.press('ArrowUp');
         await page.keyboard.press('Space');
         await page.keyboard.press('ArrowLeft');
@@ -90,6 +101,7 @@ test('create a career, train, play a match with a QTE, save and reload', async (
   }
   if (await page.getByTestId('see-report').isVisible()) await page.getByTestId('see-report').click();
   await expect(page.getByRole('heading', { name: /Résumé du match/ })).toBeVisible();
+  test.info().annotations.push({ type: 'qte-timing-feedback', description: String(timingChecked) });
   test.info().annotations.push({ type: 'qte', description: `${qtePlayed} (${qteCount})` });
   // Every planned QTE was offered and played, none outside the time on the pitch.
   const [played, target] = (qteCount.match(/(\d+)\/(\d+)/) ?? []).slice(1).map(Number);

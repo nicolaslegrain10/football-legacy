@@ -98,7 +98,7 @@ Le déclin reste modeste pour un attaquant, dont le niveau dépend surtout de qu
 - Héritage par poste (carrières complètes) : milieu 0,98, défenseur central 0,96, gardien 0,83 fois celui d'un attaquant (cible 0,6 à 1,5), après rééquilibrage des arrêts et des clean sheets.
 
 ## Cadence des QTE (FOO-5)
-Le personnage vit environ 10 QTE par 90 minutes jouées (voir [QTE_DESIGN.md](QTE_DESIGN.md)). Nouvel indicateur `QTE per 90 min (last match, >=30 min)`, cible 9 à 11 ; « interventions in last match » passe d'une cible 1–6 à 1–14 (les choix sans QTE s'ajoutent aux QTE). Mesures `balance-report`, graine 42, avant → après :
+Le personnage vit environ 10 QTE par 90 minutes jouées (voir [QTE_DESIGN.md](QTE_DESIGN.md)). Nouvel indicateur `QTE per 90 min (last match, >=30 min)`, cible 9 à 11 ; « interventions in last match » passe d'une cible 1–6 à 1–14 (les choix sans QTE s'ajoutent aux QTE). Mesures de la PR #14 avant l’essai suivant, graine 42, avant → après (voir les [résultats séparés de l’essai](../quality/CADENCE_EXPERIMENT_2026-12-06.md)) :
 
 | Indicateur | Cible | Avant (`main` 249e89b) | Après (tête) |
 |---|---|---|---|
@@ -121,7 +121,7 @@ Analyse d'impact :
 - Les matchs sans personnage ne changent pas (flux RNG dédié, empreinte figée par un test) : section Matchs identique.
 - Un personnage plus présent (10 QTE au lieu de 4 à 8) gagne en note (+0,08 pour l'attaquant, +0,1 à +0,46 pour les autres postes) et marque un peu plus (1,220 → 1,250 buts par saison). Les temps forts planifiés offensifs partent plus loin du but que les déclencheurs naturels, pour ne pas transformer 10 QTE en 10 tirs.
 - Effet principal : l'héritage des milieux et des défenseurs centraux monte par rapport à celui de l'attaquant (Cm/St 0,859 → 1,122 ; Cb/St 1,060 → 1,092), car ces postes gagnaient le plus en présence ; Cm/St reste sous la borne de 1,5 mais est à surveiller. Le gardien baisse légèrement (0,717 → 0,687), proche de la borne basse de 0,6.
-- Le taux d'admission en centre monte (0,543 → 0,646) et les sponsors avant 20 ans aussi (0,540 → 0,720, borne haute 0,8) : réglage seuil d'admission en centre 54 → 55 ; l'attention médiatique minimale du premier sponsor reste celle de `main` (35, lot 16), le réglage 33 prévu avant la fusion est abandonné. Graines 42 / 7 / 99 : ALL WITHIN TARGETS (sponsor 0,72 / 0,66 / 0,72).
+- Le taux d'admission en centre monte (0,543 → 0,646) et les sponsors avant 20 ans aussi (0,540 → 0,720, borne haute 0,8) : réglage seuil d'admission en centre 54 → 55 ; l'attention médiatique minimale du premier sponsor reste celle de `main` (35, lot 16), le réglage 33 prévu avant la fusion est abandonné. Graines 42 / 7 / 99 : ALL WITHIN TARGETS (sponsor 0,72 / 0,72 / 0,66).
 - Correction de revue : le personnage ne tire plus de penalty sans QTE (un coéquipier le tire quand il n'a plus de crédit) et les choix sans QTE n'usent plus le garde-fou `max_per_match` ; le rapport a été régénéré après ces deux corrections.
 
 ## Narration senior et sauvegarde (lot 16)
@@ -131,3 +131,16 @@ Analyse d'impact :
 | Part de l'événement le plus fréquent en seniors | 0 à 25 % | 17 % (32 % avant) |
 | Taille de sauvegarde à 26 ans | ≤ 2 500 ko | 1 560 ko |
 | Carrières avec un sponsor avant 20 ans | 10 à 80 % | 54 % (68 % graine 7, 56 % graine 99) |
+
+## Âge des événements (FOO-33)
+Tout événement déclare `age_between` ou `any_age` (vérifié par `validate-data`). Mesure graine 42, carrières complètes :
+
+| Tranche d'âge | Événements par saison |
+|---|---|
+| 13-15 | 5,7 |
+| 16-18 | 5,2 |
+| 19-24 | 4,7 |
+| 25-29 | 3,8 |
+| 30+ | 3,3 |
+
+La cible indicative de 6 à 7 événements par saison chez les adultes n'est pas atteinte : écart documenté, à combler par le ticket « Écrire la narration de la carrière senior ». Contrôle bloquant : 0 événement de jeunesse sur 200 saisons jouées à partir de 30 ans.
