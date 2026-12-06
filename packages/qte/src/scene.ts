@@ -193,7 +193,7 @@ class QteScene extends Phaser.Scene {
         if (c === 'action' && down && this.powerStart === null) {
           this.powerStart = this.elapsed;
           // Hesitation is what the goalkeeper reads: stop counting when the charge starts.
-          this.stillness.freeze(this.elapsed);
+          this.stillness.freeze(this.elapsed, this.aim);
         }
         if (c === 'action' && !down && this.powerStart !== null) this.strike();
         break;

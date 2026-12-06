@@ -85,13 +85,20 @@ describe('strike & penalty measurements', () => {
   it('stops counting when the charge starts (a long press is not hesitation)', () => {
     const t = new StillnessTracker(0.02);
     t.update(0, { x: 0.5, y: 0.5 });
-    t.freeze(400); // the player presses after 400 ms of stillness
+    t.freeze(400, { x: 0.5, y: 0.5 }); // the player presses after 400 ms of stillness
     // Holding for 1170 ms on a touch screen would exceed a 1150 ms reading threshold.
     expect(t.stillMs(1570)).toBe(400);
     t.update(1000, { x: 0.9, y: 0.1 }); // moving during the charge changes nothing
     expect(t.stillMs(1600)).toBe(400);
-    t.freeze(1700); // idempotent: the first press wins
+    t.freeze(1700, { x: 0.9, y: 0.1 }); // idempotent: the first press wins
     expect(t.stillMs(2000)).toBe(400);
+  });
+  it('counts a new aim on pointer-down even if no frame has rendered it yet', () => {
+    const t = new StillnessTracker();
+    t.update(16, { x: 0.5, y: 0.5 });
+    t.update(1280, { x: 0.5, y: 0.5 });
+    t.freeze(1300, { x: 0.9, y: 0.1 });
+    expect(t.stillMs(1700)).toBe(0);
   });
 });
 
@@ -100,7 +107,11 @@ describe('contact measurements', () => {
     expect(contactError(1200, 1200)).toBe(0);
     expect(contactError(1150, 1200)).toBe(-50);
     expect(contactError(1260.4, 1200)).toBe(60);
-    expect(contactInput(-40.6, 1.3)).toEqual({ kind: 'contact', error_ms: -41, aim_x: 1 });
+    expect(contactInput(-40.6, 1.3)).toEqual({
+      kind: 'contact',
+      error_ms: -41,
+      aim_x: 1,
+    });
   });
   it('the ball comes back in untimed mode instead of imposing a deadline', () => {
     expect(contactClock(2500, 1000, false)).toBe(2500);

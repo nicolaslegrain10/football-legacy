@@ -204,8 +204,10 @@ export class StillnessTracker {
    * does while charging is not hesitation, so it must not feed the goalkeeper's
    * reading. Idempotent: the first call wins.
    */
-  freeze(tMs: number): void {
-    if (this.frozen === null) this.frozen = this.stillMs(tMs);
+  freeze(tMs: number, aim: Aim): void {
+    if (this.frozen !== null) return;
+    this.update(tMs, aim);
+    this.frozen = this.stillMs(tMs);
   }
   stillMs(tMs: number): number {
     if (this.frozen !== null) return this.frozen;

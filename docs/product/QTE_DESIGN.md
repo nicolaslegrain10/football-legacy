@@ -59,7 +59,7 @@ Les **tags** (défenseur qui arrive, coéquipier qui appelle, gardien avancé, a
 - **Penalty** : visée libre (nervosité légère), dosage, et duel psychologique : une visée figée trop longtemps est lue par le gardien.
 - Le moteur décide tout (cadrage, zone, lecture du gardien, résultat). Le frontend n'envoie que les mesures brutes.
 - La simulation automatique et l'exécution automatique gardent la résolution précédente (équilibrage inchangé).
-- Limite connue (E2E) : `apps/desktop/tests/gesture-qte.spec.ts` joue la frappe (souris, clavier), le contact (souris, clavier) et vérifie le `kind` envoyé ; le penalty n'y est pas joué car il n'arrive que si le personnage est tireur désigné, ce qu'on ne peut pas provoquer de façon fiable depuis l'UI (couvert par les tests Rust et `gesture.test.ts`). Manette et tactile : non testés sur appareil réel.
+- Les E2E jouent la frappe, le contact et le penalty à la souris et au clavier, et vérifient les mesures envoyées. Le penalty est préparé sur un match déterministe avec le vrai moteur. Manette et tactile : non testés sur appareil réel.
 - Limite connue : la trajectoire et la réaction du gardien après la résolution ne sont pas encore animées (seul le départ du ballon vers le point visé l'est).
 
 ## Résolution
@@ -70,6 +70,6 @@ Pour un tir : `P(but) = xG × (0,35 + 1,25·q) × (0,6 + 0,8·compétence) × ga
 - Des enchaînements naturels : dribble réussi → occasion dans la surface ; pressing réussi → contre-attaque ; dribble fauté dans la surface → penalty.
 
 ## Accessibilité
-Clavier (Espace/Entrée, flèches, ZQSD, WASD), souris et tactile (le pointeur vise, l'appui maintenu dose, le relâchement frappe), manette (A + croix), assistance (fenêtres ×1,4), mode sans contrainte de temps, « laisser mon joueur exécuter », résolution automatique de tous les QTE (paramètre), réduction des animations. Les délais dépassés résolvent l'action (`deadlineMs` est l'unique source des échéances et des barres de temps) : aucun blocage possible, même une charge maintenue. Un relâchement hors du canvas termine la charge. La réduction des animations ne modifie pas la mesure : la dérive du viseur vient du seul moteur.
+Clavier (Espace/Entrée, flèches, ZQSD, WASD), souris et tactile (le pointeur vise, l'appui maintenu dose, le relâchement frappe), manette (A + croix), assistance (fenêtres ×1,4), mode sans contrainte de temps, « laisser mon joueur exécuter », résolution automatique de tous les QTE (paramètre), réduction des animations. Les délais dépassés résolvent l'action (`deadlineMs` est l'unique source des échéances et des barres de temps) : aucun blocage possible, même une charge maintenue. Un relâchement hors du canvas termine la charge. Pour la frappe et le penalty, la réduction des animations ne modifie pas la mesure. Pour le QTE directionnel, elle réduit la dérive du viseur.
 
 Le remappage des touches existe dans le code (`KeyMap`) ; l'écran de remappage est au backlog (US-015).
