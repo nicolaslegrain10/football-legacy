@@ -929,12 +929,16 @@ impl MatchSession {
             // A real shot may advance the next window, like a penalty won.
             // If all credit is used, a teammate takes the same opportunity.
             if self.can_chain_intervention() {
-                let situation = if origin == ShotOrigin::Header {
-                    SituationKind::CrossIncoming
-                } else {
-                    SituationKind::EdgeOfBox
+                // Keep the chance that the possession actually produced.
+                // A close-range opportunity should not become a generic
+                // long shot just because the character takes the QTE.
+                let xg = self.sample_shot_xg(origin, bal);
+                let situation = match origin {
+                    ShotOrigin::Header => SituationKind::CrossIncoming,
+                    ShotOrigin::OpenPlay if xg >= 0.32 => SituationKind::InBoxChance,
+                    _ => SituationKind::EdgeOfBox,
                 };
-                self.open_intervention(situation, att, players, passer, bal);
+                self.open_intervention_with_shot(situation, att, players, passer, bal, Some(xg));
                 return;
             }
             let Some(teammate) = self.pick_player(att, weights, self.protagonist) else {
@@ -945,18 +949,9 @@ impl MatchSession {
         self.npc_shot_from(att, players, bal, shooter, passer, origin);
     }
 
-    pub fn npc_shot_from(
-        &mut self,
-        att: Side,
-        players: &Players,
-        bal: &Balancing,
-        shooter: PlayerId,
-        passer: Option<PlayerId>,
-        origin: ShotOrigin,
-    ) -> bool {
+    fn sample_shot_xg(&mut self, origin: ShotOrigin, bal: &Balancing) -> f32 {
         let mb = &bal.match_;
-        let def = att.other();
-        let xg = match origin {
+        match origin {
             ShotOrigin::Penalty => 0.76,
             ShotOrigin::FreeKick => self.rng.range_f32(0.04, 0.09),
             ShotOrigin::Header => self.rng.range_f32(0.05, 0.16),
@@ -970,7 +965,21 @@ impl MatchSession {
                     self.rng.range_f32(0.02, 0.08)
                 }
             }
-        };
+        }
+    }
+
+    pub fn npc_shot_from(
+        &mut self,
+        att: Side,
+        players: &Players,
+        bal: &Balancing,
+        shooter: PlayerId,
+        passer: Option<PlayerId>,
+        origin: ShotOrigin,
+    ) -> bool {
+        let mb = &bal.match_;
+        let def = att.other();
+        let xg = self.sample_shot_xg(origin, bal);
         let sp = &players[&shooter];
         let finishing = match origin {
             ShotOrigin::Header => sp
@@ -1344,10 +1353,23 @@ impl MatchSession {
         passer: Option<PlayerId>,
         bal: &Balancing,
     ) {
+        self.open_intervention_with_shot(situation, my_side, players, passer, bal, None);
+    }
+
+    fn open_intervention_with_shot(
+        &mut self,
+        situation: SituationKind,
+        my_side: Side,
+        players: &Players,
+        passer: Option<PlayerId>,
+        bal: &Balancing,
+        natural_shot_xg: Option<f32>,
+    ) {
         let id = self.next_intervention_id;
         self.next_intervention_id += 1;
         self.interventions_count = self.interventions_count.saturating_add(1);
-        let pending = intervention::build(self, id, situation, my_side, players, passer, bal);
+        let mut pending = intervention::build(self, id, situation, my_side, players, passer, bal);
+        pending.natural_shot_xg = natural_shot_xg;
         if self.settings.auto_qte {
             // Accessibility: fully automatic — the character decides and executes.
             self.pending = Some(pending);
@@ -1487,7 +1509,12 @@ fn planned_context_weight(kind: SituationKind, has_ball: bool, late: bool, goal_
 
 #[cfg(test)]
 mod planned_context_tests {
+    use super::{intervention, GameData, MatchSession};
     use super::{planned_context_weight as weight, SituationKind::*};
+    use crate::{autoplay::default_input, Engine};
+    use fl_domain::contracts::Command;
+    use fl_domain::matchday::{ActionKind, QteInput, Side};
+    use fl_domain::player::Position;
 
     #[test]
     fn late_tight_scores_change_the_kind_not_the_number_of_moments() {
@@ -1498,6 +1525,60 @@ mod planned_context_tests {
         assert_eq!(weight(InBoxChance, true, false, -1), 1.0);
         assert_eq!(weight(KeeperCross, false, true, 2), 1.0);
         assert_eq!(weight(KeeperCross, false, true, 0), 1.0);
+    }
+
+    #[test]
+    fn a_natural_chance_keeps_its_xg_when_played_and_older_pending_data_still_loads() {
+        let mut e = Engine::new();
+        e.apply(&Command::NewCareer {
+            input: default_input(17, Position::St),
+        })
+        .unwrap();
+        let state = e.state.unwrap();
+        let me = state.career.player;
+        let fixture = state
+            .competition
+            .fixtures
+            .iter()
+            .find(|f| f.home == state.club || f.away == state.club)
+            .unwrap();
+        let home = state.club_by_id(fixture.home);
+        let away = state.club_by_id(fixture.away);
+        let side = if fixture.home == state.club {
+            Side::Home
+        } else {
+            Side::Away
+        };
+        let mut settings = state.career.settings.clone();
+        settings.auto_qte = false;
+        let mut m = MatchSession::new(
+            1,
+            fixture,
+            home,
+            away,
+            &state.players,
+            Some(me),
+            &settings,
+            45,
+        );
+        m.open_intervention_with_shot(
+            InBoxChance,
+            side,
+            &state.players,
+            None,
+            &GameData::embedded().balancing,
+            Some(0.37),
+        );
+        let mut old = serde_json::to_value(m.pending.as_ref().unwrap()).unwrap();
+        old.as_object_mut().unwrap().remove("natural_shot_xg");
+        let restored: intervention::PendingIntervention = serde_json::from_value(old).unwrap();
+        assert_eq!(restored.natural_shot_xg, None);
+        assert!(intervention::choose(&mut m, ActionKind::FirstTimeShot, &state.players).unwrap());
+        intervention::submit(&mut m, &QteInput::Timing { error_ms: 0 }, &state.players).unwrap();
+        assert!(m
+            .events
+            .iter()
+            .any(|e| e.player == Some(me) && e.by_protagonist && e.xg == Some(0.37)));
     }
 }
 

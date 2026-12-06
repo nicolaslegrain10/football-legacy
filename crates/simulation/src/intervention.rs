@@ -22,6 +22,9 @@ pub struct PendingIntervention {
     pub def_strength: f32,
     pub keeper_strength: f32,
     pub fitness: Vec<(ActionKind, f32)>,
+    /// Chance quality already drawn for a natural shot before it opened a QTE.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub natural_shot_xg: Option<f32>,
 }
 
 pub fn qte_for(action: ActionKind) -> Option<QteKind> {
@@ -586,6 +589,7 @@ pub fn build(
         def_strength,
         keeper_strength,
         fitness: fit,
+        natural_shot_xg: None,
     }
 }
 
@@ -901,11 +905,13 @@ fn resolve(s: &mut MatchSession, action: ActionKind, q: f32, zone: Option<u8>, p
                 (SituationKind::CrossIncoming, _) => 0.09,
                 _ => 0.065,
             };
-            let base = if p.view.tags.contains(&ContextTag::KeeperOffLine) {
-                base * 1.5
-            } else {
-                base
-            };
+            let base = p.natural_shot_xg.unwrap_or_else(|| {
+                if p.view.tags.contains(&ContextTag::KeeperOffLine) {
+                    base * 1.5
+                } else {
+                    base
+                }
+            });
             let zone_mult = match zone {
                 Some(0) | Some(2) | Some(3) | Some(5) => 1.15,
                 Some(_) => 0.8,
@@ -916,7 +922,12 @@ fn resolve(s: &mut MatchSession, action: ActionKind, q: f32, zone: Option<u8>, p
             xg_rec = x;
         }
         Header => {
-            let (o, x) = shot(s, 0.13, ShotOrigin::Header, 1.0);
+            let (o, x) = shot(
+                s,
+                p.natural_shot_xg.unwrap_or(0.13),
+                ShotOrigin::Header,
+                1.0,
+            );
             outcome = o;
             xg_rec = x;
         }

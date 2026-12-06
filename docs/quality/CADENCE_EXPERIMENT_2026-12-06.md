@@ -1,6 +1,6 @@
 # FOO-5 : essai de cadence du 6 décembre 2026
 
-**Branche d’essai, ne pas fusionner.** La PR #14 et `main` sont inchangés. Le candidat combine `main` à `526666728c1794d9d6f22fae3be0979f9589c6e5`, la tête de la PR #14 à `19f93a9609e623b98794222009f255b7888cb093`, et cet essai.
+**Branche d’essai, ne pas fusionner directement.** La PR #14 et `main` sont inchangés. Le premier essai, décrit ci-dessous, combine `main` à `526666728c1794d9d6f22fae3be0979f9589c6e5`, la tête de la PR #14 à `19f93a9609e623b98794222009f255b7888cb093`, et cet essai.
 
 ## Hypothèse testée
 
@@ -23,3 +23,25 @@ Les rapports de `main` et de la #14 avant correction sont dans les cibles sur ce
 - Chromium : 11 sur 12. Le parcours de carrière avec QTE, sauvegarde et reprise passe. Le test du premier contrat échoue sur `advance_until only from the weekly hub` ; il passe sur la #14 intégrée avant la correction. Ne pas traiter cet échec comme une simple instabilité de CI.
 - GitHub Actions n’a pas été relancé sur cet essai. Le scénario précisément à 4–2 n’est pas validé.
 - Suite recommandée : préserver la qualité et la fréquence des occasions naturelles dans le quota avant de retoucher les seuils de progression. Rejouer ensuite le comparatif sur plusieurs graines, le scénario du premier contrat, puis la recette intégrée.
+
+
+## Suite : priorité aux occasions naturelles
+
+Le test intermédiaire retarde seulement les QTE planifiés dans les fenêtres ordinaires, en gardant une marge dans la dernière. Graine 42 : **1,130 but/saison et 29 % de repérage** ; les buts repassent la cible mais pas le repérage. Les cibles restent inchangées.
+
+La variante suivante garde ce délai et conserve en plus la qualité de l’occasion déjà générée par le moteur quand elle devient un QTE. Le résultat dépend toujours du choix, de l’exécution et de l’opposition. Les tirs du personnage sans QTE restent exclus. Une sauvegarde ancienne qui ne contient pas la qualité de l’occasion pendante reste lisible.
+
+Même commande par graine : `football-legacy-sim balance-report --seed N --matches 2000 --careers 100`.
+
+| Graine | Buts du personnage/saison | Repérage à 3 saisons | Rapport complet |
+|---|---:|---:|---|
+| 42 | 1,290 | 48 % | Dans les cibles |
+| 7 | 1,360 | 48 % | Dans les cibles |
+| 99 | 1,340 | 42 % | Dans les cibles |
+
+Vérifications locales sur cette variante :
+
+- 127 tests Rust réussis, y compris les 11 tests d’intégration de cadence, le maintien de la qualité d’un tir naturel et la lecture d’un état ancien ; données valides et rejeu déterministe sur la graine 7.
+- 48 tests unitaires desktop et 13 parcours Chromium, dont le premier contrat et un **4–2 réel en mode automatique** (graine 291, match de 70 minutes, **8 QTE sur 8**). Les 10 QTE sur 90 minutes restent vérifiés dans les tests Rust multi-graines.
+- Le pilote du premier contrat reprend avec les bonnes commandes lorsque l’avance rapide s’arrête au pré-match, sans changer l’assertion sur l’offre et la signature.
+- La CI GitHub reste à rejouer. Cet essai ne valide ni le lot combiné des gestes #15 à #17 ni Android. Ne pas clôturer FOO-5 ou assimiler ce contrôle à une recette de livraison.

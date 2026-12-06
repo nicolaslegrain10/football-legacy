@@ -51,7 +51,8 @@ Module `crates/simulation/src/cadence.rs`, paramètre `intervention.qte_per_90` 
 - **Choix sans QTE** (conserver, temporiser, garder sa position…) : ils ne comptent pas. L'opportunité est replanifiée 3 possessions plus tard (1 en fin de match). En mode automatique, après un refus, le personnage choisit une action avec QTE.
 - **Enchaînements** (dribble réussi → occasion, penalty obtenu, relance après un arrêt) : ils peuvent utiliser la fenêtre suivante par avance, pas au-delà. Sans crédit, le penalty est tiré par le meilleur tireur parmi les coéquipiers : le personnage ne tire jamais un penalty sans QTE.
 - **Présence** : aucune intervention hors du temps de jeu (banc, sortie, carton rouge). `max_per_match` (24) est un garde-fou sur les seuls QTE ; les choix sans QTE ont un garde-fou distinct, plus large (3 × `max_per_match`). Après une sortie ou un carton rouge, la cible affichée est ramenée au nombre de QTE joués.
-- Un vrai tir peut utiliser au plus la fenêtre suivante. Sans crédit, un coéquipier prend le tir ; le joueur ne reçoit pas de tir simulé en son nom.
+- Un vrai tir peut utiliser au plus la fenêtre suivante. Sans crédit, un coéquipier prend le tir ; le joueur ne reçoit pas de tir simulé en son nom. La qualité de l’occasion, déjà tirée par le moteur, sert de base si le joueur tente le tir ; son geste reste déterminant.
+- Le QTE planifié attend la deuxième moitié de sa fenêtre pour laisser la priorité aux occasions naturelles. Dans la dernière fenêtre, le QTE planifié peut être proposé plus tôt pour garder le temps d’une nouvelle occasion après un refus.
 - Dans le dernier quart d’un match à un but d’écart, le score change la pondération des situations planifiées, pas leur nombre : plus d’occasions directes quand on est mené, et plus de situations pour protéger la surface quand on mène.
 - L'écran de match affiche « QTE joués : joués/cible ».
 

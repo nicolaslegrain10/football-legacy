@@ -22,9 +22,11 @@
 use crate::rng::Rng;
 use serde::{Deserialize, Serialize};
 
-/// Earliest and latest point of a window where its deadline may fall, as a
-/// share of the window length. The upper bound leaves room for retries.
-const DEADLINE_SPAN: (f32, f32) = (0.15, 0.5);
+/// The first half of a window is reserved for an organic opportunity.
+const DEADLINE_SPAN: (f32, f32) = (0.5, 0.75);
+/// The final window starts prompting earlier so refusals still leave time
+/// for another chance before the whistle.
+const FINAL_DEADLINE_SPAN: (f32, f32) = (0.15, 0.5);
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct QtePlan {
@@ -59,7 +61,12 @@ impl QtePlan {
         let window = Self::window_len(remaining, target);
         let deadlines = (0..target)
             .map(|k| {
-                let at = window * (k as f32 + rng.range_f32(DEADLINE_SPAN.0, DEADLINE_SPAN.1));
+                let (early, late) = if k + 1 == target {
+                    FINAL_DEADLINE_SPAN
+                } else {
+                    DEADLINE_SPAN
+                };
+                let at = window * (k as f32 + rng.range_f32(early, late));
                 (start_phase + at.floor() as u32).min(end_phase.saturating_sub(1))
             })
             .collect();
@@ -140,6 +147,9 @@ mod tests {
             for (k, d) in p.deadlines.iter().enumerate() {
                 let lo = 18 * k as u32;
                 assert!(*d >= lo && *d < lo + 18, "deadline {d} outside window {k}");
+                if k < 9 {
+                    assert!(*d >= lo + 9, "organic opportunities need half a window");
+                }
             }
             assert!(*p.deadlines.last().unwrap() <= 171);
         }
