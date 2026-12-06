@@ -176,6 +176,9 @@ select:focus-visible {
 }
 .choice {
   display: block;
+  /* Contains the visually hidden radio: without it, the input is placed against
+     the document and makes the whole window scroll (FOO-28). */
+  position: relative;
   border: 1px solid var(--line);
   border-radius: var(--r-s);
   padding: 10px 12px;
@@ -215,6 +218,8 @@ select:focus-visible {
   display: flex;
   flex-direction: column;
   min-height: 0;
+  /* Large text (130 %) at 1280×720: the rail scrolls rather than clip the shirt. */
+  overflow-y: auto;
 }
 .shirt {
   position: relative;
@@ -222,6 +227,7 @@ select:focus-visible {
   background: var(--club);
   color: var(--club-ink, var(--club-2));
   overflow: hidden;
+  flex-shrink: 0;
 }
 .shirt .name {
   font: 700 var(--fs-xl) / 1 var(--font-display);
@@ -277,6 +283,21 @@ main.content {
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 24px;
+}
+/* Page head carrying the page's main action (week page, FOO-28). */
+.page-head-action {
+  align-items: center;
+  flex-wrap: wrap;
+}
+.page-head-action h1 {
+  margin-right: 16px;
+  display: inline;
+}
+.head-action {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-left: auto;
 }
 
 /* ---------- Panels ---------- */
@@ -617,7 +638,7 @@ body[data-busy='true'] {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 14px 0 20px;
+  margin: 6px 0 0;
   padding: 0;
 }
 .tags li {
@@ -644,6 +665,19 @@ body[data-busy='true'] {
   font-size: var(--fs-xs);
   color: var(--chalk-dim);
   font-weight: 400;
+}
+/* Pictures of the intervention, below the choices (FOO-28). */
+.situation-visual {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-start;
+}
+@media (max-height: 800px) {
+  .situation-visual .ill {
+    /* Overrides the inline max-width set by <Illustration>. */
+    max-width: 300px !important;
+  }
 }
 .qte-host {
   width: 100%;
@@ -1216,6 +1250,12 @@ main.content:focus-visible,
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+/* Keep the live region in the viewport without extending the document. */
+.app-announcer {
+  position: fixed;
+  inset: 0 auto auto 0;
 }
 .zone-mark {
   font-size: var(--fs-xs);

@@ -24,6 +24,8 @@ Chaque saison est une année de ta vie. Les championnats jeunes comptent 6 match
 ## Contrat et agent (onglet Contrat)
 Vers 16-17 ans, des agents te proposent leurs services. Dès 17 ans, des clubs font des offres au bilan de saison : tu peux accepter, refuser ou négocier le rôle, la durée, le salaire et une clause de prolongation (2 ou 3 tours). Plus tard viennent les prêts (si tu joues peu) et les transferts (si tu domines).
 
+Au bilan de saison, les offres de contrat et de sponsor restées sans réponse expirent quand tu passes à la saison suivante. S'il en reste, « Voir les offres » devient l'action principale et « Passer à la saison suivante » demande une confirmation : la fenêtre indique combien d'offres expireront, propose « Voir les offres » (choix par défaut) ou « Continuer quand même ».
+
 ## Football senior et monde
 À 18 ans, tu passes en seniors : Ligue Pro 1, Ligue Pro 2 ou National amateur, avec une montée et une descente par saison. Des championnats étrangers existent ; seuls les agents bien connectés t'y emmènent.
 

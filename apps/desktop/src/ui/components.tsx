@@ -1,7 +1,8 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { ClubView, GameView, MatchEvent } from '@fl/game-contracts';
 import { useI18n } from '../i18n';
 import { useGame } from '../engine/store';
+import { focusables, focusElement, trapTab } from './focus';
 
 export function Meter({ label, value, invert = false }: { label: string; value: number; invert?: boolean }) {
   const v = Math.max(0, Math.min(100, value));
@@ -84,14 +85,81 @@ export function ChoiceGroup<T extends string>({
 export function Modal({ children, labelledBy }: { children: ReactNode; labelledBy: string }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const first = ref.current?.querySelector<HTMLElement>('button:not(:disabled), input, select');
-    first?.focus();
+    // FOO-29: the element that opened the dialog gets the focus back when it
+    // closes, if it can still take it; otherwise the screen decides.
+    const opener = document.activeElement as HTMLElement | null;
+    const box = ref.current;
+    if (box) focusElement(focusables(box)[0] ?? box);
+    return () => {
+      if (opener && opener !== document.body && opener.isConnected && !opener.matches(':disabled'))
+        focusElement(opener, true);
+    };
   }, []);
   return (
     <div className="overlay">
-      <div className="dialog" role="dialog" aria-modal="true" aria-labelledby={labelledBy} ref={ref}>
+      <div
+        className="dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={labelledBy}
+        ref={ref}
+        tabIndex={-1}
+        // The choice is mandatory: Escape does nothing, Tab stays inside.
+        onKeyDown={(e) => {
+          if (ref.current) trapTab(ref.current, e);
+        }}
+      >
         {children}
       </div>
+    </div>
+  );
+}
+
+/**
+ * Global polite status region (FOO-29, WCAG 4.1.3). It is mounted once, before
+ * any result appears, and announces what the engine produced on its own: the
+ * week's training report and the outcome of an event.
+ */
+export function Announcer() {
+  const { view } = useGame();
+  const { t, lang } = useI18n();
+  const [message, setMessage] = useState('');
+  const seen = useRef<{ week?: string; outcome?: string } | null>(null);
+  const tr = view?.last_training ?? null;
+  const outcome = view?.last_event_outcome ?? null;
+  const weekKey = tr ? `${tr.season}-${tr.week}` : undefined;
+  const outcomeKey = outcome ? `${outcome.event_id}:${outcome.choice_id}` : undefined;
+  useEffect(() => {
+    const before = seen.current;
+    seen.current = { week: weekKey, outcome: outcomeKey };
+    // Nothing is announced for what was already there when the app started.
+    if (!before || !view || view.phase === 'title') return;
+    const parts: string[] = [];
+    if (outcome && outcomeKey !== before.outcome) parts.push(t(outcome.outcome_key, outcome.params));
+    if (tr && weekKey !== before.week) {
+      const gains = tr.deltas.map((d) => `${t(`attr.${d.attr}`)} ${signed(d.delta, 2, lang)}`).join(', ');
+      parts.push(
+        t('a11y.week_summary', {
+          week: tr.week,
+          gains: gains || t('common.none'),
+          fatigue: signed(tr.fatigue_delta, 0, lang),
+          school: signed(tr.school_delta, 1, lang),
+          coach: signed(tr.coach_confidence_delta, 1, lang),
+        }),
+      );
+    }
+    // A trailing no-break space toggles so that an identical text is re-read.
+    if (parts.length) setMessage((m) => parts.join(' ') + (m.endsWith('\u00a0') ? '' : '\u00a0'));
+  }, [weekKey, outcomeKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <div
+      className="sr-only app-announcer"
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+      data-testid="status-region"
+    >
+      {message}
     </div>
   );
 }
