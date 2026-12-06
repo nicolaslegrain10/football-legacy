@@ -29,16 +29,29 @@ if [ "$offline" = 1 ]; then note "OK: device is offline"; else note "FAIL: devic
 adb logcat -c
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 
-# Wait (up to 120 s) for the process AND a displayed window instead of a fixed sleep.
+# Require the running app to actually be foregrounded. Android versions
+# expose the current focus in different dumpsys sections, and the scoped
+# "window windows" output alone may omit it.
 pid=""
 shown=0
 for _ in $(seq 1 60); do
   pid=$(adb shell pidof "$PKG" | tr -d '\r')
-  if [ -n "$pid" ] && adb shell dumpsys window windows | grep -q "mCurrentFocus=.*$PKG"; then shown=1; break; fi
+  if [ -n "$pid" ]; then
+    adb shell dumpsys window > "$OUT/window.txt"
+    adb shell dumpsys activity activities > "$OUT/activities.txt"
+    if awk -v component="$PKG/" '
+      /mCurrentFocus=|topResumedActivity=|mResumedActivity[ =:]/ &&
+        index($0, " " component) { found=1 }
+      END { exit !found }
+    ' "$OUT/window.txt" "$OUT/activities.txt"; then
+      shown=1
+      break
+    fi
+  fi
   sleep 2
 done
 if [ -n "$pid" ]; then note "OK: process alive (pid $pid), offline"; else note "FAIL: process not running"; fail=1; fi
-if [ "$shown" = 1 ]; then note "OK: app window is focused"; else note "FAIL: app window never focused within 120 s"; fail=1; fi
+if [ "$shown" = 1 ]; then note "OK: app is in the foreground"; else note "FAIL: app never confirmed in the foreground within the launch polling window"; fail=1; fi
 
 # Let the webview paint, then check that the UI is rendered: the screenshot must
 # not be a single flat colour (blank page).
