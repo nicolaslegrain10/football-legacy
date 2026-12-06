@@ -223,33 +223,10 @@ function Situation({ inter, view }: { inter: Intervention; view: GameView }) {
         {t('match.minute', { minute: inter.minute })}
       </span>
       <p className="situation">{t(`situation.${inter.situation}`)}</p>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-start' }}>
-        <Illustration
-          scene={sceneForSituation(inter.situation)}
-          shirt={view.club.primary_color}
-          rival={opponentColor}
-          label={t(`ill.${sceneForSituation(inter.situation)}`)}
-          maxWidth={460}
-        />
-        <div className="pitch" aria-hidden style={{ width: 260, flex: '0 0 260px' }}>
-          <span className={`box ${x < 50 ? 'left' : ''}`} />
-          <span
-            style={{
-              position: 'absolute',
-              left: `${x}%`,
-              top: `${y}%`,
-              width: 16,
-              height: 16,
-              borderRadius: '50%',
-              background: 'var(--club)',
-              border: '2px solid var(--chalk)',
-              transform: 'translate(-50%,-50%)',
-            }}
-          />
-        </div>
-      </div>
+      {/* FOO-28: the analysis and the choices come right after the situation,
+          so they stay above the fold from 1280×720; the pictures follow. */}
       <div>
-        <div className="dim" style={{ fontSize: 'var(--fs-s)', marginTop: 8 }}>
+        <div className="dim" style={{ fontSize: 'var(--fs-s)' }}>
           {t('match.analysis')}
         </div>
         <ul className="tags">
@@ -280,6 +257,31 @@ function Situation({ inter, view }: { inter: Intervention; view: GameView }) {
             )}
           </button>
         ))}
+      </div>
+      <div className="situation-visual">
+        <Illustration
+          scene={sceneForSituation(inter.situation)}
+          shirt={view.club.primary_color}
+          rival={opponentColor}
+          label={t(`ill.${sceneForSituation(inter.situation)}`)}
+          maxWidth={460}
+        />
+        <div className="pitch" aria-hidden style={{ width: 260, flex: '0 0 260px' }}>
+          <span className={`box ${x < 50 ? 'left' : ''}`} />
+          <span
+            style={{
+              position: 'absolute',
+              left: `${x}%`,
+              top: `${y}%`,
+              width: 16,
+              height: 16,
+              borderRadius: '50%',
+              background: 'var(--club)',
+              border: '2px solid var(--chalk)',
+              transform: 'translate(-50%,-50%)',
+            }}
+          />
+        </div>
       </div>
     </div>
   );
