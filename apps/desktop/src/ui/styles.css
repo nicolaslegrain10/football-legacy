@@ -176,6 +176,9 @@ select:focus-visible {
 }
 .choice {
   display: block;
+  /* Contains the visually hidden radio: without it, the input is placed against
+     the document and makes the whole window scroll (FOO-28). */
+  position: relative;
   border: 1px solid var(--line);
   border-radius: var(--r-s);
   padding: 10px 12px;
@@ -215,6 +218,8 @@ select:focus-visible {
   display: flex;
   flex-direction: column;
   min-height: 0;
+  /* Large text (130 %) at 1280×720: the rail scrolls rather than clip the shirt. */
+  overflow-y: auto;
 }
 .shirt {
   position: relative;
@@ -222,6 +227,7 @@ select:focus-visible {
   background: var(--club);
   color: var(--club-ink, var(--club-2));
   overflow: hidden;
+  flex-shrink: 0;
 }
 .shirt .name {
   font: 700 var(--fs-xl) / 1 var(--font-display);
@@ -277,6 +283,21 @@ main.content {
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 24px;
+}
+/* Page head carrying the page's main action (week page, FOO-28). */
+.page-head-action {
+  align-items: center;
+  flex-wrap: wrap;
+}
+.page-head-action h1 {
+  margin-right: 16px;
+  display: inline;
+}
+.head-action {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-left: auto;
 }
 
 /* ---------- Panels ---------- */
@@ -454,6 +475,98 @@ table.data tr.mine td {
 .toast.error {
   border-left-color: var(--loss);
 }
+.toasts .toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.toast-text {
+  flex: 1;
+}
+.toast-close {
+  flex: none;
+  min-width: 32px;
+  min-height: 32px;
+  margin: -6px -8px -6px 0;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--r-s);
+  color: var(--chalk);
+  font-size: var(--fs-l);
+  line-height: 1;
+  cursor: pointer;
+}
+.toast-close:hover {
+  border-color: var(--line-strong);
+}
+.toast-close:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+/* ---------- Engine lost banner and waiting indicator (FOO-32) ---------- */
+.engine-banner {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 45;
+  width: min(720px, calc(100% - 32px));
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  padding: 14px 18px;
+  background: var(--turf-2);
+  border: 1px solid var(--loss);
+  border-left: 6px solid var(--loss);
+  border-radius: var(--r-s);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.engine-banner p {
+  flex: 1 1 260px;
+  margin: 0;
+}
+.engine-banner-actions {
+  display: flex;
+  gap: 8px;
+}
+.busy-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 50;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--line);
+}
+.busy-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 35%;
+  background: var(--flood);
+  animation: busy-slide 1.1s ease-in-out infinite;
+}
+.reduced-motion .busy-bar::after {
+  animation: none;
+  width: 100%;
+  opacity: 0.7;
+}
+@keyframes busy-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+body[data-busy='true'] {
+  cursor: progress;
+}
 
 /* ---------- Match ---------- */
 .match {
@@ -525,7 +638,7 @@ table.data tr.mine td {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 14px 0 20px;
+  margin: 6px 0 0;
   padding: 0;
 }
 .tags li {
@@ -552,6 +665,19 @@ table.data tr.mine td {
   font-size: var(--fs-xs);
   color: var(--chalk-dim);
   font-weight: 400;
+}
+/* Pictures of the intervention, below the choices (FOO-28). */
+.situation-visual {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-start;
+}
+@media (max-height: 800px) {
+  .situation-visual .ill {
+    /* Overrides the inline max-width set by <Illustration>. */
+    max-width: 300px !important;
+  }
 }
 .qte-host {
   width: 100%;
@@ -1124,6 +1250,12 @@ main.content:focus-visible,
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+/* Keep the live region in the viewport without extending the document. */
+.app-announcer {
+  position: fixed;
+  inset: 0 auto auto 0;
 }
 .zone-mark {
   font-size: var(--fs-xs);

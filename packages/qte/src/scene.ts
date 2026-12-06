@@ -16,6 +16,8 @@ import {
   SequenceTracker,
   timingError,
 } from './logic';
+import { qtePalette, toPhaser, type QtePalette } from './palette';
+import { type Shape, TIMING_BAR, timingFeedback, type TimingFeedback, timingLayout } from './timing-view';
 
 export interface QteMountOptions {
   spec: QteSpec;
@@ -24,6 +26,12 @@ export interface QteMountOptions {
   reducedMotion?: boolean;
   /** Club colour used for the player's marks. */
   accent?: string;
+  /** High-contrast display preference: thicker zone borders and notches. */
+  highContrast?: boolean;
+  /** Localised feedback labels shown at the press position (timing QTE). */
+  feedbackLabels?: Partial<Record<TimingFeedback, string>>;
+  /** Called with the feedback shown, e.g. to announce it to screen readers. */
+  onFeedback?: (feedback: TimingFeedback) => void;
 }
 
 const W = 640;
@@ -50,6 +58,9 @@ class QteScene extends Phaser.Scene {
   private tracker: SequenceTracker;
   private flashes: { idx: number; ok: boolean }[] = [];
   private accent: number;
+  private palette: QtePalette;
+  /** Timing QTE: elapsed time at the press, freezes the cursor and its marker. */
+  private pressedAt: number | null = null;
   private keymap: KeyMap;
   private onKeyDown = (e: KeyboardEvent) => this.handleKey(e, true);
   private onKeyUp = (e: KeyboardEvent) => this.handleKey(e, false);
@@ -58,6 +69,7 @@ class QteScene extends Phaser.Scene {
     super('qte');
     this.tracker = new SequenceTracker(opts.spec.sequence);
     this.accent = hex(opts.accent, 0xffd27a);
+    this.palette = qtePalette(opts.accent, { highContrast: opts.highContrast });
     this.keymap = opts.keymap ?? DEFAULT_KEYMAP;
   }
 
@@ -119,7 +131,9 @@ class QteScene extends Phaser.Scene {
     switch (spec.kind) {
       case 'timing':
         if (c === 'action' && down) {
-          this.done({ kind: 'timing', error_ms: timingError(this.elapsed, effectivePeriod(spec)) });
+          const error_ms = timingError(this.elapsed, effectivePeriod(spec));
+          this.showTimingFeedback(error_ms);
+          this.done({ kind: 'timing', error_ms });
         }
         break;
       case 'direction':
@@ -204,19 +218,56 @@ class QteScene extends Phaser.Scene {
     }
   }
 
+  /** Timing QTE (FOO-30): shared palette, framed zone, chalk cursor. */
   private drawTiming(): void {
+    this.drawShapes(timingLayout(this.opts.spec, this.elapsed, this.palette, this.pressedAt));
+  }
+
+  /** Freezes the cursor and writes "Early" / "Late" / "Perfect" above it. Display only. */
+  private showTimingFeedback(errorMs: number): void {
+    if (this.pressedAt !== null) return;
+    this.pressedAt = this.elapsed;
+    const fb = timingFeedback(errorMs, this.opts.spec);
+    this.opts.onFeedback?.(fb);
+    const label = this.opts.feedbackLabels?.[fb];
+    if (!label) return;
+    const x =
+      TIMING_BAR.x0 +
+      pingPong(this.pressedAt, effectivePeriod(this.opts.spec)) * (TIMING_BAR.x1 - TIMING_BAR.x0);
+    this.add
+      .text(x, TIMING_BAR.y - TIMING_BAR.half - 22, label, {
+        fontFamily: '"Barlow Condensed", "Arial Narrow", sans-serif',
+        fontSize: '24px',
+        fontStyle: 'bold',
+        color: this.palette.feedback,
+        stroke: this.palette.feedbackOutline,
+        strokeThickness: 4,
+      })
+      .setOrigin(0.5, 1)
+      .setDepth(1);
+  }
+
+  private drawShapes(shapes: Shape[]): void {
     const g = this.g;
-    const spec = this.opts.spec;
-    const period = effectivePeriod(spec);
-    const x0 = 80;
-    const x1 = 560;
-    const y = 150;
-    const halfWin = Math.min(0.45, spec.window_ms / (period / 2));
-    g.lineStyle(3, CHALK, 0.9).strokeRect(x0, y - 14, x1 - x0, 28);
-    g.fillStyle(GOOD, 0.35).fillRect(x0 + (0.5 - halfWin) * (x1 - x0), y - 14, halfWin * 2 * (x1 - x0), 28);
-    g.lineStyle(2, GOOD, 1).lineBetween(320, y - 22, 320, y + 22);
-    const m = pingPong(this.elapsed, period);
-    g.fillStyle(this.accent, 1).fillCircle(x0 + m * (x1 - x0), y, 11);
+    for (const s of shapes) {
+      switch (s.kind) {
+        case 'rect':
+          g.fillStyle(toPhaser(s.fill), 1).fillRect(s.x, s.y, s.w, s.h);
+          break;
+        case 'frame':
+          g.lineStyle(s.width, toPhaser(s.stroke), 1).strokeRect(s.x, s.y, s.w, s.h);
+          break;
+        case 'line':
+          g.lineStyle(s.width, toPhaser(s.stroke), 1).lineBetween(s.x1, s.y1, s.x2, s.y2);
+          break;
+        case 'circle':
+          g.fillStyle(toPhaser(s.fill), 1).fillCircle(s.x, s.y, s.r);
+          break;
+        case 'ring':
+          g.lineStyle(s.width, toPhaser(s.stroke), 1).strokeCircle(s.x, s.y, s.r);
+          break;
+      }
+    }
   }
 
   private drawDirection(): void {

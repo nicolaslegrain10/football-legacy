@@ -2,7 +2,7 @@
 
 use fl_domain::contracts::{Command, Phase};
 use fl_domain::player::Position;
-use fl_simulation::autoplay::{default_input, play_season, play_whole_career};
+use fl_simulation::autoplay::{default_input, play_season};
 use fl_simulation::data::GameData;
 use fl_simulation::match_engine::MatchSession;
 use fl_simulation::Engine;
@@ -905,24 +905,68 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
         let mut goals_per_app = Acc::default();
         let mut legacy = Acc::default();
         let mut seasons_played = Acc::default();
+        // FOO-33: narrative events per season by age bracket (age during the season).
+        let brackets: [(&str, u8, u8); 5] = [
+            ("13-15", 13, 15),
+            ("16-18", 16, 18),
+            ("19-24", 19, 24),
+            ("25-29", 25, 29),
+            ("30+", 30, u8::MAX),
+        ];
+        let mut by_bracket = [(0u32, 0u32); 5];
         for i in 0..n {
             let mut e = new_engine(seed.wrapping_mul(43).wrapping_add(i), Position::St);
             let mut best = (0.0f32, 0u8);
             let mut by_age: Vec<(u8, f32)> = Vec::new();
-            play_whole_career(
-                &mut e,
-                |n| i as u64 * 10 + n,
-                30,
-                None,
-                |e| {
-                    let v = e.view().expect("view");
-                    by_age.push((v.protagonist.age, v.protagonist.overall));
-                    if v.protagonist.overall > best.0 {
-                        best = (v.protagonist.overall, v.protagonist.age);
+            for season in 0..30u64 {
+                let before = e.state.as_ref().expect("state").narrative.counts.clone();
+                play_season(&mut e, i as u64 * 10 + season, 5000);
+                {
+                    let s = e.state.as_ref().expect("state");
+                    let fired: u16 = s
+                        .narrative
+                        .counts
+                        .iter()
+                        .map(|(k, v)| v - before.get(k).copied().unwrap_or(0))
+                        .sum();
+                    let age = s.protagonist().age;
+                    if let Some(b) = brackets
+                        .iter()
+                        .position(|(_, lo, hi)| (*lo..=*hi).contains(&age))
+                    {
+                        by_bracket[b].0 += fired as u32;
+                        by_bracket[b].1 += 1;
                     }
-                },
-            )
-            .expect("whole career");
+                }
+                let v = e.view().expect("view");
+                by_age.push((v.protagonist.age, v.protagonist.overall));
+                if v.protagonist.overall > best.0 {
+                    best = (v.protagonist.overall, v.protagonist.age);
+                }
+                if let Some(o) = v
+                    .contract
+                    .offers
+                    .iter()
+                    .find(|o| o.status == fl_domain::employment::OfferStatus::Open)
+                {
+                    let _ = e.apply(&Command::AnswerOffer {
+                        offer: o.id,
+                        accept: true,
+                    });
+                }
+                let v = e.view().expect("view");
+                let age = v.protagonist.age;
+                // Autopilot: retires at 35, or from 33 without a contract.
+                if v.retirement.can_retire
+                    && (age >= 35
+                        || v.retirement.forced
+                        || (age >= 33 && v.contract.current.is_none()))
+                {
+                    let _ = e.apply(&Command::Retire);
+                    break;
+                }
+                let _ = e.apply(&Command::StartNextSeason);
+            }
             let s = e.state.as_ref().expect("state");
             if s.career.retired_season.is_some() {
                 retire_age.add(s.protagonist().age as f64);
@@ -960,6 +1004,61 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
             0.2,
             0.9,
         );
+        println!("  narrative events per season by age (informative; adult target 6 to 7):");
+        for ((label, ..), (events, seasons)) in brackets.iter().zip(by_bracket) {
+            println!(
+                "    {label:<6} {:>5.2} ({events} events, {seasons} seasons)",
+                events as f64 / seasons.max(1) as f64
+            );
+        }
+    }
+
+    println!("\n## Youth events at 30 (striker forced to 30, 200 seasons, autopilot)");
+    {
+        // FOO-33: events written for teenagers never reach a 30-year-old.
+        let youth: Vec<&str> = GameData::embedded()
+            .events
+            .iter()
+            .filter(|e| {
+                e.tags.iter().any(|t| t == "youth_only")
+                    || e.conditions.iter().any(|c| {
+                        matches!(c, fl_simulation::narrative::Condition::AgeBetween { max, .. } if *max <= 18)
+                    })
+            })
+            .map(|e| e.id.as_str())
+            .collect();
+        let (mut seasons, mut fired, mut events) = (0u32, 0u32, 0u32);
+        for i in 0..50u32 {
+            let mut e = new_engine(seed.wrapping_mul(59).wrapping_add(i), Position::St);
+            {
+                let s = e.state.as_mut().expect("state");
+                s.protagonist_mut().age = 30;
+                s.narrative.active = None;
+            }
+            for season in 0..4u64 {
+                let before = e.state.as_ref().expect("state").narrative.counts.clone();
+                play_season(&mut e, i as u64 * 10 + season, 5000);
+                let s = e.state.as_ref().expect("state");
+                seasons += 1;
+                for (k, v) in &s.narrative.counts {
+                    let d = (v - before.get(k).copied().unwrap_or(0)) as u32;
+                    events += d;
+                    if youth.contains(&k.as_str()) {
+                        fired += d;
+                    }
+                }
+                e.state.as_mut().expect("state").offers.clear();
+                if e.apply(&Command::StartNextSeason).is_err() {
+                    break;
+                }
+            }
+        }
+        println!(
+            "  {seasons} seasons, {events} events, {} youth events watched (incl. older_player_advice, scout_in_stands)",
+            youth.len()
+        );
+        ok &= check("youth events fired at 30+", fired as f64, 0.0, 0.0);
+        ok &= check("seasons simulated at 30+", seasons as f64, 200.0, 200.0);
     }
 
     println!("\n## Senior narrative (striker, 18 to 27, autopilot)");
@@ -1031,8 +1130,32 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
             let mut legacy = Acc::default();
             for i in 0..n {
                 let mut e = new_engine(seed.wrapping_mul(47).wrapping_add(i), pos);
-                play_whole_career(&mut e, |n| i as u64 * 10 + n, 30, None, |_| {})
-                    .expect("whole career");
+                for season in 0..30u64 {
+                    play_season(&mut e, i as u64 * 10 + season, 5000);
+                    let v = e.view().expect("view");
+                    if let Some(o) = v
+                        .contract
+                        .offers
+                        .iter()
+                        .find(|o| o.status == fl_domain::employment::OfferStatus::Open)
+                    {
+                        let _ = e.apply(&Command::AnswerOffer {
+                            offer: o.id,
+                            accept: true,
+                        });
+                    }
+                    let v = e.view().expect("view");
+                    let age = v.protagonist.age;
+                    if v.retirement.can_retire
+                        && (age >= 35
+                            || v.retirement.forced
+                            || (age >= 33 && v.contract.current.is_none()))
+                    {
+                        let _ = e.apply(&Command::Retire);
+                        break;
+                    }
+                    let _ = e.apply(&Command::StartNextSeason);
+                }
                 legacy.add(
                     fl_simulation::legacy::legacy_score(e.state.as_ref().expect("state")) as f64,
                 );

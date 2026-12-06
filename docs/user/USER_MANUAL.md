@@ -24,6 +24,8 @@ Chaque saison est une année de ta vie. Les championnats jeunes comptent 6 match
 ## Contrat et agent (onglet Contrat)
 Vers 16-17 ans, des agents te proposent leurs services. Dès 17 ans, des clubs font des offres au bilan de saison : tu peux accepter, refuser ou négocier le rôle, la durée, le salaire et une clause de prolongation (2 ou 3 tours). Plus tard viennent les prêts (si tu joues peu) et les transferts (si tu domines).
 
+Au bilan de saison, les offres de contrat et de sponsor restées sans réponse expirent quand tu passes à la saison suivante. S'il en reste, « Voir les offres » devient l'action principale et « Passer à la saison suivante » demande une confirmation : la fenêtre indique combien d'offres expireront, propose « Voir les offres » (choix par défaut) ou « Continuer quand même ».
+
 ## Football senior et monde
 À 18 ans, tu passes en seniors : Ligue Pro 1, Ligue Pro 2 ou National amateur, avec une montée et une descente par saison. Des championnats étrangers existent ; seuls les agents bien connectés t'y emmènent.
 
@@ -38,6 +40,9 @@ Dès 30 ans, ton corps décline ; un changement de poste (page Joueur) peut prol
 
 ## Sauvegardes
 Une sauvegarde automatique est faite chaque semaine. Tu peux créer autant de sauvegardes manuelles que tu veux (sauf pendant un match). Écraser ou supprimer une sauvegarde en conserve une copie de secours.
+
+## En cas de problème
+Si le moteur du jeu ne répond plus, une alerte reste affichée en haut de l'écran : ta dernière sauvegarde automatique est intacte. « Réessayer » reprend la partie dès que le moteur répond de nouveau ; « Écran titre » te ramène au menu, d'où tu peux recharger la sauvegarde. Les messages d'erreur restent affichés jusqu'à ce que tu les fermes avec le bouton « Fermer » (souris ou clavier). Quand une action prend du temps, une fine barre apparaît en haut de l'écran.
 
 ## Paramètres
 Langue (français / anglais), difficulté, implication en match, assistance aux QTE, QTE sans contrainte de temps, résolution automatique des QTE, réduction des animations, taille du texte, contraste élevé, volume et coupure du son. Un lien « Aller au contenu » apparaît au premier appui sur Tab.

@@ -1,10 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { DEFAULT_KEYMAP } from '@fl/qte';
 import type { GameView } from '@fl/game-contracts';
 import { GameProvider, useGame } from './engine/store';
 import { I18nProvider, useI18n, type Lang } from './i18n';
-import { Toasts } from './ui/components';
+import { Announcer, Toasts } from './ui/components';
+import { EngineBanner } from './ui/EngineBanner';
+import { BusyIndicator } from './ui/BusyIndicator';
 import { readableInk } from './ui/color';
+import { useFocusOnMount } from './ui/focus';
 import { sound } from './audio/sound';
 import { Title } from './screens/Title';
 import { CreateCareer } from './screens/CreateCareer';
@@ -93,6 +96,7 @@ function Shell({
         view={view}
         onReport={() => setReportOpen(true)}
         reducedMotion={prefs.reducedMotion}
+        highContrast={prefs.highContrast}
         keymap={prefs.keymap}
       />
     );
@@ -147,7 +151,7 @@ function Shell({
             {view.club.name}, {t('common.age', { age: me.age })}
           </div>
         </div>
-        <nav aria-label="Navigation">
+        <nav aria-label={t('a11y.main_nav')}>
           {TABS.map((x) => (
             <button
               key={x}
@@ -173,6 +177,28 @@ function Shell({
   );
 }
 
+/** Page opened from the title screen; "Back" takes the focus on arrival. */
+function SubPage({ onBack, children }: { onBack: () => void; children: ReactNode }) {
+  const { t } = useI18n();
+  const back = useRef<HTMLButtonElement>(null);
+  useFocusOnMount(back, { onlyIfLost: true });
+  return (
+    <main className="content" style={{ maxWidth: 1100, margin: '0 auto' }}>
+      <button
+        ref={back}
+        className="btn btn-quiet"
+        onClick={onBack}
+        style={{ marginBottom: 16 }}
+        aria-label={t('common.back')}
+        data-testid="back"
+      >
+        ←
+      </button>
+      {children}
+    </main>
+  );
+}
+
 function Root({ prefs, setPrefs }: { prefs: UiPrefs; setPrefs: (p: UiPrefs) => void }) {
   const { view } = useGame();
   const [screen, setScreen] = useState<'title' | 'create' | 'load' | 'settings' | 'hof'>('title');
@@ -180,25 +206,22 @@ function Root({ prefs, setPrefs }: { prefs: UiPrefs; setPrefs: (p: UiPrefs) => v
   // screen is still shown first and offers to continue it.
   const [entered, setEntered] = useState(false);
   const enter = () => setEntered(true);
-  if (entered && view && view.phase !== 'title')
+  if (entered && view && view.phase !== 'title') {
+    const exit = () => {
+      setEntered(false);
+      setScreen('title');
+    };
     return (
-      <Shell
-        view={view}
-        prefs={prefs}
-        setPrefs={setPrefs}
-        onExit={() => {
-          setEntered(false);
-          setScreen('title');
-        }}
-      />
+      <>
+        <EngineBanner onTitle={exit} />
+        <Shell view={view} prefs={prefs} setPrefs={setPrefs} onExit={exit} />
+      </>
     );
+  }
   if (screen === 'create') return <CreateCareer onCancel={() => setScreen('title')} onCreated={enter} />;
   if (screen === 'load' || screen === 'settings' || screen === 'hof') {
     return (
-      <main className="content" style={{ maxWidth: 1100, margin: '0 auto' }}>
-        <button className="btn btn-quiet" onClick={() => setScreen('title')} style={{ marginBottom: 16 }}>
-          ←
-        </button>
+      <SubPage onBack={() => setScreen('title')}>
         {screen === 'load' ? (
           <SavesPage view={null} onLoaded={enter} />
         ) : screen === 'hof' ? (
@@ -206,7 +229,7 @@ function Root({ prefs, setPrefs }: { prefs: UiPrefs; setPrefs: (p: UiPrefs) => v
         ) : (
           <SettingsPage view={null} prefs={prefs} setPrefs={setPrefs} />
         )}
-      </main>
+      </SubPage>
     );
   }
   return (
@@ -243,6 +266,8 @@ export function App() {
       <GameProvider>
         <Root prefs={prefs} setPrefs={setPrefs} />
         <Toasts />
+        <Announcer />
+        <BusyIndicator />
       </GameProvider>
     </I18nProvider>
   );
