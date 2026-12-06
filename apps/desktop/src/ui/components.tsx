@@ -174,9 +174,20 @@ export function Toasts() {
           key={x.id}
           className={`toast ${x.kind}`}
           role={x.kind === 'error' ? 'alert' : 'status'}
-          onClick={() => dismiss(x.id)}
+          data-testid={`toast-${x.kind}`}
         >
-          {t(x.key, x.params)}
+          <span className="toast-text">{t(x.key, x.params)}</span>
+          {/* FOO-32: a real button, reachable and operable with the keyboard. */}
+          <button
+            type="button"
+            className="toast-close"
+            onClick={() => dismiss(x.id)}
+            aria-label={t('common.close')}
+            title={t('common.close')}
+            data-testid="toast-close"
+          >
+            <span aria-hidden>×</span>
+          </button>
         </div>
       ))}
     </div>
