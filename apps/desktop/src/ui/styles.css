@@ -1159,6 +1159,12 @@ main.content:focus-visible,
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* Keep the live region in the viewport without extending the document. */
+.app-announcer {
+  position: fixed;
+  inset: 0 auto auto 0;
+}
 .zone-mark {
   font-size: var(--fs-xs);
 }
