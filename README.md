@@ -4,7 +4,7 @@ Jeu de simulation de carrière de football : un RPG où tu incarnes ton propre j
 
 > Chaque joueur commence avec un rêve. Chaque décision façonne sa carrière. Chaque carrière écrit une histoire différente.
 
-**État : V0.1, vertical slice.** Une carrière U14 jouable sur plusieurs saisons dans une ligue régionale fictive de 4 clubs, avec entraînement hebdomadaire, événements narratifs à conséquences, matchs simulés et interventions en QTE, puis sauvegarde et chargement. Détail dans [docs/project/PROJECT_STATUS.md](docs/project/PROJECT_STATUS.md).
+**État : carrière complète, de 13 ans à la retraite** (lots 1 à 16 du [plan d'évolution](docs/project/EVOLUTION_PLAN.md)) : centres de formation, contrats et agent, divisions seniors, monde multi-pays, sélections, rival, médias et sponsors, vieillissement, retraite et Hall of Fame, sur les 8 postes. État vérifié et écarts connus : [docs/quality/RECETTE.md](docs/quality/RECETTE.md).
 
 ## Démarrer
 
@@ -30,6 +30,8 @@ cargo run --release -p fl-simulation-cli -- balance-report --matches 3000 --care
 cargo run --release -p fl-simulation-cli -- benchmark --careers 200
 cargo run --release -p fl-simulation-cli -- replay-check --seed 7
 cargo run --release -p fl-simulation-cli -- validate-data
+cargo run --release -p fl-simulation-cli -- soak --careers 2000            # carrières complètes, 8 postes
+cargo run --release -p fl-simulation-cli -- demo-saves --db demo.sqlite    # sauvegardes à 13, 18, 26 et 34 ans
 ```
 
 ## Tests
@@ -38,6 +40,7 @@ cargo run --release -p fl-simulation-cli -- validate-data
 cargo test                       # unitaires, intégration, property-based (proptest)
 pnpm -r typecheck && pnpm -r lint && pnpm -r test
 pnpm e2e                         # Playwright contre le vrai moteur
+tools/recette.sh                 # recette complète, preuves datées dans target/recette/<date>-<sha>/
 ```
 
 ## Organisation
