@@ -16,10 +16,16 @@ Agents : réseau, négociation, réputation, commission, stratégie (`prestige`,
 ## Événements (`events/*.json`)
 Voir le schéma dans [NARRATIVE_DESIGN.md](../product/NARRATIVE_DESIGN.md). Toute clé de texte doit exister dans `localization/fr.json` **et** `en.json`, avec les mêmes `{placeholders}`.
 
+**Âge obligatoire** : chaque événement déclare les âges pour lesquels il est écrit, sinon `validate-data` échoue en citant le fichier et l'identifiant (`youth_life.json: event 'x' needs an age_between condition or the any_age tag`).
+- `{"type": "age_between", "min": 13, "max": 17}` dans `conditions` pour un événement lié à un âge ;
+- ou le tag `any_age` pour un événement valable à tout âge (vestiaire, coach, presse, blessure…).
+- Les événements de formation (centre, U17, recruteurs de centre) s'arrêtent à 18 ans au plus et portent le tag `youth_only` (borne ≤ 21 exigée).
+- Les suites (`follow_up_only`) voient leurs conditions réévaluées : donner au moins la borne du parent + 1 an.
+
 ## Équilibrage (`balancing/default.json`)
 Paramètres du match, des interventions, de l'entraînement et de la narration. Après modification : `balance-report`.
 
 ## Règles
 - Contenus fictifs uniquement : pas de vrais clubs, joueurs ou logos.
-- Événements adaptés à l'âge du personnage.
+- Événements adaptés à l'âge du personnage (`age_between` ou `any_age`, voir plus haut).
 - Une modification change la `data_version` : les replays et le déterminisme ne valent que pour une même version de données.

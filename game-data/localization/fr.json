@@ -1,6 +1,8 @@
 {
+ "a11y.main_nav": "Navigation principale",
  "a11y.match_feed": "Fil du match",
  "a11y.skip_to_content": "Aller au contenu",
+ "a11y.week_summary": "Semaine {week} terminée. Progrès : {gains}. Fatigue {fatigue}, scolarité {school}, confiance du coach {coach}.",
  "action.block_shot": "Contrer la frappe",
  "action.box_out": "Bloquer l'attaquant au marquage",
  "action.claim": "Capter le ballon",

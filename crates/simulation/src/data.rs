@@ -259,6 +259,8 @@ pub struct RawFiles<'a> {
     pub names: &'a [&'a str],
     pub balancing: &'a str,
     pub events: &'a [&'a str],
+    /// File name of each entry of `events` (same order), quoted by validation.
+    pub event_files: &'a [&'a str],
     pub agents: &'a [&'a str],
     pub international: &'a str,
     pub sponsors: &'a str,
@@ -271,6 +273,14 @@ const EMBEDDED_EVENTS: &[&str] = &[
     include_str!("../../../game-data/events/youth_contracts.json"),
     include_str!("../../../game-data/events/youth_personal.json"),
     include_str!("../../../game-data/events/senior_life.json"),
+];
+const EMBEDDED_EVENT_FILES: &[&str] = &[
+    "youth_core.json",
+    "youth_chains.json",
+    "youth_life.json",
+    "youth_contracts.json",
+    "youth_personal.json",
+    "senior_life.json",
 ];
 const EMBEDDED_AGENTS: &[&str] = &[include_str!("../../../game-data/agents/agents.json")];
 const EMBEDDED_NAMES: &[&str] = &[
@@ -303,6 +313,7 @@ impl GameData {
                 names: EMBEDDED_NAMES,
                 balancing: include_str!("../../../game-data/balancing/default.json"),
                 events: EMBEDDED_EVENTS,
+                event_files: EMBEDDED_EVENT_FILES,
                 agents: EMBEDDED_AGENTS,
                 international: include_str!("../../../game-data/international/nations.json"),
                 sponsors: include_str!("../../../game-data/sponsors/sponsors.json"),
@@ -338,9 +349,16 @@ impl GameData {
             serde_json::from_str(raw.balancing).map_err(|e| format!("balancing: {e}"))?;
         let mut events = Vec::new();
         for (i, e) in raw.events.iter().enumerate() {
-            let f: EventsFile =
-                serde_json::from_str(e).map_err(|err| format!("events[{i}]: {err}"))?;
-            events.extend(f.events);
+            let file = raw
+                .event_files
+                .get(i)
+                .map(|f| f.to_string())
+                .unwrap_or_else(|| format!("events[{i}]"));
+            let f: EventsFile = serde_json::from_str(e).map_err(|err| format!("{file}: {err}"))?;
+            events.extend(f.events.into_iter().map(|mut ev| {
+                ev.source = file.clone();
+                ev
+            }));
         }
         let mut agents = Vec::new();
         for (i, a) in raw.agents.iter().enumerate() {
