@@ -86,13 +86,27 @@ export function Hub({ view }: { view: GameView }) {
 
   return (
     <>
-      <div className="page-head">
-        <h1 ref={titleRef} tabIndex={-1}>
-          {t('hub.this_week')}
-        </h1>
-        <span className="dim">
-          {t('common.season_week', { season: view.date.season, week: view.date.week })}
-        </span>
+      {/* FOO-28: the week's main action sits in the page head, visible from 1280×720. */}
+      <div className="page-head page-head-action">
+        <div>
+          <h1 ref={titleRef} tabIndex={-1}>
+            {t('hub.this_week')}
+          </h1>
+          <span className="dim">
+            {t('common.season_week', { season: view.date.season, week: view.date.week })}
+          </span>
+        </div>
+        <div className="head-action">
+          {view.pending_event && <span className="dim">{t('hub.event_pending')}</span>}
+          <button
+            className="btn btn-primary"
+            disabled={busy || !!view.pending_event}
+            onClick={() => void send({ type: 'advance_week' })}
+            data-testid="advance-week"
+          >
+            {thisWeek ? t('hub.advance_match') : t('hub.advance')}
+          </button>
+        </div>
       </div>
       {outcome && (
         <div
@@ -152,17 +166,6 @@ export function Hub({ view }: { view: GameView }) {
               onChange={(v) => setPlan({ extra: v })}
               options={EXTRA.map((f) => ({ value: f, label: t(`extra.${f}`), help: t(`extra_help.${f}`) }))}
             />
-            <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-              <button
-                className="btn btn-primary"
-                disabled={busy || !!view.pending_event}
-                onClick={() => void send({ type: 'advance_week' })}
-                data-testid="advance-week"
-              >
-                {thisWeek ? t('hub.advance_match') : t('hub.advance')}
-              </button>
-              {view.pending_event && <span className="dim">{t('hub.event_pending')}</span>}
-            </div>
             <div className="panel-flat">
               <div className="dim" style={{ fontSize: 'var(--fs-s)', marginBottom: 8 }}>
                 {t('hub.fast_forward')}

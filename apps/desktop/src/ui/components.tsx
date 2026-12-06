@@ -152,7 +152,13 @@ export function Announcer() {
     if (parts.length) setMessage((m) => parts.join(' ') + (m.endsWith('\u00a0') ? '' : '\u00a0'));
   }, [weekKey, outcomeKey]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className="sr-only" role="status" aria-live="polite" aria-atomic="true" data-testid="status-region">
+    <div
+      className="sr-only app-announcer"
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+      data-testid="status-region"
+    >
       {message}
     </div>
   );
