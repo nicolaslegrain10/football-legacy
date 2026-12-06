@@ -96,6 +96,7 @@ function Shell({
         view={view}
         onReport={() => setReportOpen(true)}
         reducedMotion={prefs.reducedMotion}
+        highContrast={prefs.highContrast}
         keymap={prefs.keymap}
       />
     );
