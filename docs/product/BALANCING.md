@@ -104,3 +104,16 @@ Le déclin reste modeste pour un attaquant, dont le niveau dépend surtout de qu
 | Part de l'événement le plus fréquent en seniors | 0 à 25 % | 17 % (32 % avant) |
 | Taille de sauvegarde à 26 ans | ≤ 2 500 ko | 1 560 ko |
 | Carrières avec un sponsor avant 20 ans | 10 à 80 % | 54 % (68 % graine 7, 56 % graine 99) |
+
+## Âge des événements (FOO-33)
+Tout événement déclare `age_between` ou `any_age` (vérifié par `validate-data`). Mesure graine 42, carrières complètes :
+
+| Tranche d'âge | Événements par saison |
+|---|---|
+| 13-15 | 5,7 |
+| 16-18 | 5,2 |
+| 19-24 | 4,7 |
+| 25-29 | 3,8 |
+| 30+ | 3,3 |
+
+La cible indicative de 6 à 7 événements par saison chez les adultes n'est pas atteinte : écart documenté, à combler par le ticket « Écrire la narration de la carrière senior ». Contrôle bloquant : 0 événement de jeunesse sur 200 saisons jouées à partir de 30 ans.

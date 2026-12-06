@@ -88,7 +88,7 @@
     },
     {
       "id": "rival_after_meeting",
-      "version": 1,
+      "version": 2,
       "category": "rivalry",
       "priority": 30,
       "weight": 1,
@@ -169,7 +169,8 @@
         }
       ],
       "tags": [
-        "rivalry"
+        "rivalry",
+        "any_age"
       ]
     },
     {
@@ -245,7 +246,7 @@
     },
     {
       "id": "press_conference",
-      "version": 1,
+      "version": 2,
       "category": "media",
       "priority": 15,
       "weight": 1,
@@ -314,7 +315,8 @@
         }
       ],
       "tags": [
-        "media"
+        "media",
+        "any_age"
       ]
     },
     {
