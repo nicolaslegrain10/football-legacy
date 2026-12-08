@@ -44,16 +44,8 @@ pub(crate) fn advance_step(step: usize) -> Result<(), String> {
 
 pub(crate) fn before_commit(cmd: &Command) {
     if let Some(Fault::PanicOn(tag)) = armed() {
-        if command_tag(cmd) == tag {
+        if crate::game::command_tag(cmd) == tag {
             panic!("injected panic on command {tag}");
         }
     }
-}
-
-/// The serde tag of a command (`{"type": …}`).
-pub fn command_tag(cmd: &Command) -> String {
-    serde_json::to_value(cmd)
-        .ok()
-        .and_then(|v| v.get("type").and_then(|t| t.as_str()).map(String::from))
-        .unwrap_or_default()
 }

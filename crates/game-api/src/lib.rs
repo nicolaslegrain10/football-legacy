@@ -4,6 +4,7 @@
 
 use fl_domain::contracts::{ApiError, Command, Phase, Response, CONTRACT_VERSION};
 use fl_persistence::{SaveError, SaveStore, AUTOSAVE_SLOT};
+use fl_simulation::game::command_tag;
 use fl_simulation::Engine;
 
 pub struct GameApi {
@@ -13,14 +14,6 @@ pub struct GameApi {
 
 fn save_err(e: SaveError) -> ApiError {
     ApiError::new(e.code(), e.to_string())
-}
-
-/// The serde tag of a command (`{"type": …}`), for logs.
-fn command_tag(cmd: &Command) -> String {
-    serde_json::to_value(cmd)
-        .ok()
-        .and_then(|v| v.get("type").and_then(|t| t.as_str()).map(String::from))
-        .unwrap_or_else(|| "unknown".to_string())
 }
 
 impl GameApi {
@@ -33,6 +26,10 @@ impl GameApi {
 
     pub fn engine(&self) -> &Engine {
         &self.engine
+    }
+
+    pub fn store(&self) -> &SaveStore {
+        &self.store
     }
 
     /// Handle one command. A panic inside the engine or the save store never
