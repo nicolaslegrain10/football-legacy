@@ -244,6 +244,9 @@ pub struct EventDef {
     pub choices: Vec<ChoiceDef>,
     #[serde(default)]
     pub tags: Vec<String>,
+    /// Data file the event comes from (filled by the loader, not stored).
+    #[serde(skip)]
+    pub source: String,
 }
 
 pub fn validate_events(events: &[EventDef]) -> Vec<String> {
@@ -272,18 +275,24 @@ pub fn validate_events(events: &[EventDef]) -> Vec<String> {
                 }
             }
         }
+        // Every event declares the ages it was written for (FOO-33).
+        let max_age = e.conditions.iter().find_map(|c| match c {
+            Condition::AgeBetween { max, .. } => Some(*max),
+            _ => None,
+        });
+        let has_tag = |t: &str| e.tags.iter().any(|x| x == t);
+        if max_age.is_none() && !has_tag("any_age") {
+            p.push(format!(
+                "{}: event '{}' needs an age_between condition or the any_age tag",
+                e.source, e.id
+            ));
+        }
         // Events written for teenagers must not reach adult careers.
-        if e.tags.iter().any(|t| t == "youth_only") {
-            let max = e.conditions.iter().find_map(|c| match c {
-                Condition::AgeBetween { max, .. } => Some(*max),
-                _ => None,
-            });
-            if max.map(|m| m > 21).unwrap_or(true) {
-                p.push(format!(
-                    "event '{}': youth_only needs an age limit of 21 or less",
-                    e.id
-                ));
-            }
+        if has_tag("youth_only") && max_age.map(|m| m > 21).unwrap_or(true) {
+            p.push(format!(
+                "{}: event '{}': youth_only needs an age limit of 21 or less",
+                e.source, e.id
+            ));
         }
         if e.weight <= 0.0 && !e.follow_up_only {
             p.push(format!("event '{}': weight must be > 0", e.id));
@@ -561,6 +570,20 @@ fn event_eligible(s: &GameState, def: &EventDef, now: u32) -> bool {
         }
     }
     true
+}
+
+/// Whether event `id` could be drawn this week: not a follow-up, out of its
+/// cooldown and occurrence cap, and every trigger condition holds.
+pub fn can_fire(s: &GameState, id: &str) -> bool {
+    let data = crate::data::GameData::embedded();
+    let Some(def) = data.events.iter().find(|e| e.id == id) else {
+        return false;
+    };
+    event_eligible(s, def, abs_week(s.date))
+        && def
+            .conditions
+            .iter()
+            .all(|c| condition_holds(s, c, &BTreeMap::new()))
 }
 
 /// Called at the start of each week. Picks at most one event (due follow-ups first).

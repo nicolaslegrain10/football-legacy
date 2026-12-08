@@ -78,3 +78,20 @@ Pour un tir : `P(but) = xG × (0,35 + 1,25·q) × (0,6 + 0,8·compétence) × ga
 Clavier (Espace/Entrée, flèches, ZQSD, WASD), souris, manette (A + croix), assistance (fenêtres ×1,4), mode sans contrainte de temps, « laisser mon joueur exécuter », résolution automatique de tous les QTE (paramètre), réduction des animations. Les délais dépassés résolvent l'action : aucun blocage possible.
 
 Le remappage des touches existe dans le code (`KeyMap`) ; l'écran de remappage est au backlog (US-015).
+
+## Lisibilité (FOO-30)
+Les QTE se lisent sans dépendre de la couleur du club ni de la perception des couleurs (WCAG 1.4.1 et 1.4.11, contraste non textuel ≥ 3:1).
+
+- **Palette partagée** : `packages/qte/src/palette.ts` (`qtePalette(accent, { highContrast })`). Elle est purement visuelle et ne touche à aucune mesure.
+- **Curseur** : craie (`#f1efe6`) avec un contour sombre de 2 px. La couleur du club n'apparaît qu'en liseré autour du curseur.
+- **Zone cible** : opaque (`#4f8f6a`), encadrée de craie (2 px, 3 px en contraste élevé), avec un cran au début et à la fin et deux repères hors de la barre pour l'instant idéal. La zone se reconnaît à sa forme.
+- **Retour à l'appui** : le curseur se fige, un trait marque sa position et un libellé « Tôt », « Tard » ou « Parfait » s'affiche (`qte.feedback.*`). Il est aussi annoncé aux lecteurs d'écran. « Parfait » signifie « dans la zone dessinée ». La mesure brute envoyée au moteur (`error_ms`) est inchangée.
+- **Marques du joueur** : `palette.mark` vaut la couleur du club si elle atteint 3:1 sur les deux bandes de pelouse, la craie sinon.
+- **Garantie testée** : `palette.test.ts` vérifie les ratios ≥ 3:1 (curseur/zone, curseur/pelouse, zone/pelouse, bordure, marques) pour toutes les couleurs de `game-data` (clubs et sélections), en mode normal et en contraste élevé. `timing-view.test.ts` contient la capture de référence (formes dessinées) du QTE timing.
+
+### Adopter la palette dans une scène QTE
+1. Construire la palette une fois : `this.palette = qtePalette(opts.accent, { highContrast: opts.highContrast })`.
+2. Remplacer `this.accent` par `palette.mark` pour les marques du joueur (viseur, jauge, joueur contrôlé), et par `cursorShapes(x, y, palette)` pour tout curseur qui traverse une zone.
+3. Remplacer les zones `fillStyle(GOOD, 0.35)` par une zone opaque `palette.zoneFill`, encadrée par `palette.zoneBorder` et crantée (`palette.notch`, `palette.notchLength`), comme dans `timingLayout`.
+4. Ne jamais porter une information par la seule couleur (`GOOD`/`BAD`) : ajouter une forme, un trait ou un libellé localisé.
+5. Ajouter la scène à `palette.test.ts` si elle introduit une nouvelle couleur de fond ou de zone.

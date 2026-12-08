@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import type {
   AdvanceTarget,
   ExtraActivity,
@@ -12,6 +12,7 @@ import { sound } from '../audio/sound';
 import { useI18n } from '../i18n';
 import { ChoiceGroup, clubById, Crest, Meter, Modal, signed } from '../ui/components';
 import { Illustration } from '../ui/Illustration';
+import { focusElement, useFocusOnMount } from '../ui/focus';
 
 const FOCUS: TrainingFocus[] = ['finishing', 'technique', 'playmaking', 'physical', 'mental', 'recovery'];
 const INTENSITY: Intensity[] = ['light', 'normal', 'intense'];
@@ -60,19 +61,60 @@ export function Hub({ view }: { view: GameView }) {
   const outcome = view.last_event_outcome;
   const tr = view.last_training;
 
+  // FOO-29 focus: the page title on arrival (if the focus was lost on the way),
+  // the training report after a week is played, the outcome after an event.
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const reportRef = useRef<HTMLHeadingElement>(null);
+  const outcomeRef = useRef<HTMLDivElement>(null);
+  useFocusOnMount(titleRef, { onlyIfLost: true });
+  const weekKey = tr ? `${tr.season}-${tr.week}` : '';
+  const outcomeKey = outcome ? `${outcome.event_id}:${outcome.choice_id}` : '';
+  const seen = useRef({ weekKey, outcomeKey });
+  const pending = !!view.pending_event;
+  useEffect(() => {
+    const before = seen.current;
+    seen.current = { weekKey, outcomeKey };
+    // An event dialog opened by the same step keeps the focus.
+    if (pending) return;
+    if (outcomeKey && outcomeKey !== before.outcomeKey) focusElement(outcomeRef.current);
+    else if (weekKey && weekKey !== before.weekKey) focusElement(reportRef.current);
+  }, [weekKey, outcomeKey, pending]);
+  // Fallback: a button disabled while the engine works drops the focus.
+  useEffect(() => {
+    if (!busy && !pending) focusElement(titleRef.current, true);
+  }, [busy, pending]);
+
   return (
     <>
-      <div className="page-head">
-        <h1>{t('hub.this_week')}</h1>
-        <span className="dim">
-          {t('common.season_week', { season: view.date.season, week: view.date.week })}
-        </span>
+      {/* FOO-28: the week's main action sits in the page head, visible from 1280×720. */}
+      <div className="page-head page-head-action">
+        <div>
+          <h1 ref={titleRef} tabIndex={-1}>
+            {t('hub.this_week')}
+          </h1>
+          <span className="dim">
+            {t('common.season_week', { season: view.date.season, week: view.date.week })}
+          </span>
+        </div>
+        <div className="head-action">
+          {view.pending_event && <span className="dim">{t('hub.event_pending')}</span>}
+          <button
+            className="btn btn-primary"
+            disabled={busy || !!view.pending_event}
+            onClick={() => void send({ type: 'advance_week' })}
+            data-testid="advance-week"
+          >
+            {thisWeek ? t('hub.advance_match') : t('hub.advance')}
+          </button>
+        </div>
       </div>
       {outcome && (
         <div
           className="panel"
           style={{ marginBottom: 24, borderColor: 'var(--line-strong)' }}
           data-testid="event-outcome"
+          ref={outcomeRef}
+          tabIndex={-1}
         >
           <p>{t(outcome.outcome_key, outcome.params)}</p>
         </div>
@@ -124,17 +166,6 @@ export function Hub({ view }: { view: GameView }) {
               onChange={(v) => setPlan({ extra: v })}
               options={EXTRA.map((f) => ({ value: f, label: t(`extra.${f}`), help: t(`extra_help.${f}`) }))}
             />
-            <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-              <button
-                className="btn btn-primary"
-                disabled={busy || !!view.pending_event}
-                onClick={() => void send({ type: 'advance_week' })}
-                data-testid="advance-week"
-              >
-                {thisWeek ? t('hub.advance_match') : t('hub.advance')}
-              </button>
-              {view.pending_event && <span className="dim">{t('hub.event_pending')}</span>}
-            </div>
             <div className="panel-flat">
               <div className="dim" style={{ fontSize: 'var(--fs-s)', marginBottom: 8 }}>
                 {t('hub.fast_forward')}
@@ -197,7 +228,9 @@ export function Hub({ view }: { view: GameView }) {
             </p>
           </section>
           <section className="panel" aria-labelledby="training">
-            <h3 id="training">{t('hub.last_training')}</h3>
+            <h3 id="training" ref={reportRef} tabIndex={-1} data-testid="training-title">
+              {t('hub.last_training')}
+            </h3>
             {!tr ? (
               <p className="dim">{t('hub.no_training_yet')}</p>
             ) : (

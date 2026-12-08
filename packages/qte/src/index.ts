@@ -2,3 +2,5 @@
 // on demand so that Phaser stays out of the initial bundle.
 export * from './logic';
 export type { QteMountOptions } from './scene';
+export * from './palette';
+export * from './timing-view';
