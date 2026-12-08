@@ -51,6 +51,7 @@ test('create a career, train, play a match with a QTE, save and reload', async (
 
   // Play interventions with real QTEs until full time.
   let qtePlayed = 0;
+  let timingChecked = 0;
   for (let i = 0; i < 40; i++) {
     if (await page.getByTestId('see-report').isVisible()) break;
     const cont = page.getByTestId('result-continue');
@@ -69,6 +70,16 @@ test('create a career, train, play a match with a QTE, save and reload', async (
       const qte = page.locator('[data-testid^="qte-"]');
       if (await qte.isVisible({ timeout: 2000 }).catch(() => false)) {
         await page.waitForTimeout(400);
+        const kind = await qte.getAttribute('data-testid');
+        if (kind === 'qte-timing' && timingChecked === 0) {
+          // FOO-30: reference capture of the timing QTE, then textual feedback at the press.
+          await qte.locator('canvas').screenshot({ path: test.info().outputPath('qte-timing.png') });
+          await page.keyboard.press('Space');
+          await expect(page.getByTestId('timing-feedback')).toHaveText(/^(Tôt|Tard|Parfait)$/, {
+            timeout: 1000,
+          });
+          timingChecked++;
+        }
         await page.keyboard.press('ArrowUp');
         await page.keyboard.press('Space');
         await page.keyboard.press('ArrowLeft');
@@ -86,6 +97,7 @@ test('create a career, train, play a match with a QTE, save and reload', async (
   if (await page.getByTestId('see-report').isVisible()) await page.getByTestId('see-report').click();
   await expect(page.getByRole('heading', { name: /Résumé du match/ })).toBeVisible();
   test.info().annotations.push({ type: 'qte', description: String(qtePlayed) });
+  test.info().annotations.push({ type: 'qte-timing-feedback', description: String(timingChecked) });
   await page.getByTestId('finish-match').click();
 
   // Save, play on, reload: state restored.

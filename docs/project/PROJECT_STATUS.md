@@ -1,4 +1,6 @@
-# État du projet — V0.1 + lots 1 à 8 (2026-12-04)
+# État du projet — V0.1, puis lots 1 à 16 de `main` (2026-12-04)
+
+> **Mise à jour du 2026-12-04 (FOO-14).** `main` contient les lots 1 à 16 (voir [EVOLUTION_PLAN.md](EVOLUTION_PLAN.md)). L'état vérifié — tests, 2 000 carrières complètes sur les 8 postes, performances, écarts — est dans [docs/quality/RECETTE.md](../quality/RECETTE.md). Le test `a11y.spec.ts` (contraste 4,08 sur `.min`) échoue de façon **intermittente** : rouge sur `main` (run 47367378312), vert sur la PR #20, dont l'UI est identique, après relance (run 47427532098) ; il n'est pas corrigé ici. Les PR #14 à #19 (cadence et QTE contextualisés, Android) ne sont pas encore sur `main`. Le reste de ce document décrit la V0.1.
 
 Les évolutions postérieures à la V0.1 sont suivies dans [EVOLUTION_PLAN.md](EVOLUTION_PLAN.md). Ce document décrit la V0.1 ; plusieurs limitations ci-dessous ont été levées depuis (concurrence, avance rapide, tous les postes, centres de formation).
 

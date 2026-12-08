@@ -1,11 +1,13 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import type { GameView, MatchReport, TeamStats } from '@fl/game-contracts';
 import { useGame } from '../engine/store';
 import { useI18n } from '../i18n';
 import { clubById, Crest, useEventText } from '../ui/components';
 import { Illustration } from '../ui/Illustration';
 import { RetirePanel } from './Legacy';
+import { useNextSeason } from './ExpireConfirm';
 import { sound } from '../audio/sound';
+import { useFocusOnMount } from '../ui/focus';
 
 export function PreMatch({ view }: { view: GameView }) {
   const { t } = useI18n();
@@ -259,9 +261,12 @@ export function SeasonEnd({
   onSponsors?: () => void;
 }) {
   const { t, num } = useI18n();
-  const { send, busy } = useGame();
+  const { busy } = useGame();
+  const next = useNextSeason(view, { onOffers, onSponsors });
   const s = view.season_summary;
   const won = s?.champion === view.club.id;
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  useFocusOnMount(titleRef, { onlyIfLost: true });
   useEffect(() => {
     if (won) sound.play('fanfare');
   }, [won]);
@@ -272,16 +277,19 @@ export function SeasonEnd({
   return (
     <>
       <div className="page-head">
-        <h1>{t('season.title', { season: s.season })}</h1>
+        <h1 ref={titleRef} tabIndex={-1}>
+          {t('season.title', { season: s.season })}
+        </h1>
         <button
-          className="btn btn-primary"
+          className={next.expiring > 0 ? 'btn' : 'btn btn-primary'}
           disabled={busy || view.retirement.forced}
-          onClick={() => void send({ type: 'start_next_season' })}
+          onClick={next.request}
           data-testid="next-season"
         >
           {t('season.next')}
         </button>
       </div>
+      {next.dialog}
       {openOffers > 0 && (
         <section className="panel offers-callout" data-testid="offers-callout">
           <p style={{ fontSize: 'var(--fs-l)' }}>{t('season_end.offers', { count: openOffers })}</p>

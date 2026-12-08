@@ -22,6 +22,13 @@ RPG de carrière de footballeur (13 ans → retraite). Moteur Rust = source de v
 - Bug corrigé ⇒ test de non-régression. Règle de simulation modifiée ⇒ nouveau `balance-report` + analyse d'impact dans la PR.
 - Conventional Commits, branches par fonctionnalité, pas de push forcé, pas de release publique sans validation.
 
+## Backlog Linear
+- Backlog vivant : Linear, équipe `FOO`. Workflow complet (skills `/audit`, `/auto-code`, `/cycle`, labels, statuts, preuves, reprise) : `docs/project/LINEAR_WORKFLOW.md`.
+- Un ticket = une branche (`gitBranchName` Linear) = une PR vers `main` contenant `Fixes FOO-n`, le plan et le CR réel des tests.
+- Statuts : Todo → In Progress → In Review. Jamais `Done` à la main : c'est le merge, validé par le mainteneur, qui clôture. Jamais de merge par Claude.
+- Ne pas démarrer un ticket bloqué par un autre ticket non terminé. Question ou blocage : commentaire signé `🤖 **auto-code**` + label `auto-code:question` / `auto-code:blocked`.
+- Pas de ticket sans preuve ni de besoin inventé ; vérifier les tickets existants avant d'en créer.
+
 ## Où regarder
 - Cahier des charges initial : `docs/product/INITIAL_BRIEF.md` (long : ne le lire que si nécessaire)
 - Vision/design : `docs/product/` · architecture/ADR : `docs/architecture/` · backlog/état : `docs/project/`

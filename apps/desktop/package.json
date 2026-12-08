@@ -9,9 +9,10 @@
     "build": "tsc --noEmit -p . && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p .",
-    "lint": "eslint src tests",
+    "lint": "eslint src tests recette",
     "test": "vitest run",
     "e2e": "playwright test",
+    "recette:captures": "playwright test -c playwright.recette.config.ts",
     "tauri": "tauri"
   },
   "dependencies": {
