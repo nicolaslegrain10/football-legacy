@@ -441,6 +441,7 @@ impl GameData {
         let international = read(&manifest.international)?;
         let sponsors = read(&manifest.sponsors)?;
         let countries = read(&manifest.countries)?;
+        let event_files_r: Vec<&str> = manifest.events.iter().map(String::as_str).collect();
         fn refs(v: &[String]) -> Vec<&str> {
             v.iter().map(String::as_str).collect()
         }
@@ -457,6 +458,7 @@ impl GameData {
             names: &names_r,
             balancing: &balancing,
             events: &events_r,
+            event_files: &event_files_r,
             agents: &agents_r,
             international: &international,
             sponsors: &sponsors,
