@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type {
   Ambition,
   Catalog,
@@ -11,6 +11,7 @@ import type {
 import { useGame } from '../engine/store';
 import { useI18n } from '../i18n';
 import { ChoiceGroup } from '../ui/components';
+import { useFocusOnMount } from '../ui/focus';
 
 const FAMILIES: FamilyBackground[] = ['supportive', 'football_family', 'academic', 'independent'];
 const AMBITIONS: Ambition[] = ['become_legend', 'play_for_boyhood_club', 'play_abroad', 'enjoy_the_game'];
@@ -24,6 +25,8 @@ function randomSeed(): number {
 
 export function CreateCareer({ onCancel, onCreated }: { onCancel: () => void; onCreated: () => void }) {
   const { t, lang } = useI18n();
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  useFocusOnMount(titleRef, { onlyIfLost: true });
   const { send, busy } = useGame();
   const [f, setF] = useState<NewCareerInput>(() => ({
     first_name: '',
@@ -77,7 +80,9 @@ export function CreateCareer({ onCancel, onCreated }: { onCancel: () => void; on
     <main className="content" style={{ maxWidth: 1280, margin: '0 auto' }}>
       <form onSubmit={submit}>
         <div className="page-head">
-          <h1>{t('create.title')}</h1>
+          <h1 ref={titleRef} tabIndex={-1}>
+            {t('create.title')}
+          </h1>
           <button type="button" className="btn btn-quiet" onClick={onCancel}>
             {t('common.back')}
           </button>
