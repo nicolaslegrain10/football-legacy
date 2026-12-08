@@ -430,3 +430,97 @@ fn every_collection_bound_is_enforced() {
     bad.competition.fixtures = vec![fx; limits::FIXTURES + 1];
     assert!(bad.validate().unwrap_err().contains("competition"));
 }
+
+#[test]
+fn remaining_bounds_and_match_rules_are_enforced() {
+    use fl_simulation::state::limits;
+    let s = state();
+
+    let mut bad = s.clone();
+    let p = bad.players.values().next().cloned().expect("a player");
+    bad.players = (0..=limits::PLAYERS as u32)
+        .map(|i| {
+            let mut q = p.clone();
+            q.id = i;
+            (i, q)
+        })
+        .collect();
+    assert!(bad.validate().unwrap_err().contains("players"), "players");
+
+    let mut bad = s.clone();
+    let rel = bad
+        .career
+        .relationships
+        .values()
+        .next()
+        .cloned()
+        .expect("a real career has relationships");
+    bad.career.relationships = (0..=limits::RELATIONSHIPS as u32)
+        .map(|i| (i, rel.clone()))
+        .collect();
+    assert!(
+        bad.validate().unwrap_err().contains("relationships"),
+        "relationships"
+    );
+
+    let mut bad = s.clone();
+    let club = bad.competition.clubs[0];
+    bad.competition.clubs = vec![club; limits::CLUBS + 1];
+    let err = bad.validate().unwrap_err();
+    assert!(
+        err.contains("competition") && err.contains("entries"),
+        "comp.clubs: {err}"
+    );
+}
+
+#[test]
+fn match_away_club_lines_bound_and_pending_are_enforced() {
+    use fl_simulation::state::limits;
+    let s = play_until(7, Position::St, |s| s.session.is_some());
+
+    let mut bad = s.clone();
+    bad.session.as_mut().unwrap().fixture.away = 65000;
+    assert!(bad.validate().unwrap_err().contains("65000"), "away");
+
+    let mut bad = s.clone();
+    let m = bad.session.as_mut().unwrap();
+    let line = m.lines.values().next().cloned().expect("lines");
+    m.lines = (0..=limits::MATCH_PLAYERS as u32)
+        .map(|i| (i, line.clone()))
+        .collect();
+    assert!(
+        bad.validate().unwrap_err().contains("match lines"),
+        "match lines"
+    );
+
+    // A real state awaiting a QTE intervention (needs auto_qte off).
+    let mut e = Engine::new();
+    let mut input = default_input(7, Position::St);
+    input.settings.auto_qte = false;
+    e.apply(&Command::NewCareer { input }).unwrap();
+    let mut s = None;
+    for _ in 0..2_000 {
+        let st = e.state.as_ref().unwrap();
+        if st.session.as_ref().is_some_and(|m| m.pending.is_some()) {
+            s = Some(st.clone());
+            break;
+        }
+        let cmd = match e.view().expect("view").phase {
+            Phase::Match => Command::MatchContinue,
+            _ => step_with(&mut e, false).expect("career ended"),
+        };
+        if e.apply(&cmd).is_err() {
+            e.apply(&Command::AdvanceWeek).expect("stuck");
+        }
+    }
+    let s = s.expect("an intervention was reached");
+    assert!(s.validate().is_ok());
+    let mut bad = s.clone();
+    let m = bad.session.as_mut().unwrap();
+    m.protagonist = None;
+    m.protagonist_side = None;
+    assert!(
+        bad.validate().unwrap_err().contains("intervention"),
+        "pending without protagonist"
+    );
+}
