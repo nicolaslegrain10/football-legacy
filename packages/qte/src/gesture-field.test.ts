@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { QteSpec } from '@fl/game-contracts';
+import kinematics from './fixtures/engine-kinematics.json';
 import {
   ballArc,
   ballProgress,
@@ -21,6 +22,16 @@ import {
   sideFromKeys,
   timeScale,
 } from './logic';
+
+interface EngineKinematics {
+  mate_from: number;
+  mate_speed: number;
+  flight_fast_ms: number;
+  flight_slow_ms: number;
+  mate: { t_ms: number; at: number }[];
+  flights: { power: number; flight_ms: number }[];
+}
+const engineKinematics = kinematics as EngineKinematics[];
 
 const base: QteSpec = {
   kind: 'dribble',
@@ -75,9 +86,19 @@ describe('pass', () => {
     expect(passFlightMs(cue, 1)).toBeLessThan(passFlightMs(cue, 0.3));
     expect(passFlightMs({ flight_fast_ms: 800, flight_slow_ms: 2000 }, 1)).toBe(800);
   });
-  it('mirrors the engine run: same fixture as field_qte.rs (mate_from 0.1, speed 0.2)', () => {
-    // engine: arrival = (release + travel(0.65)) / 1000 = (1200 + 645) / 1000
-    expect(matePosition(0.1, 0.2, 1200 + 645)).toBeCloseTo(0.1 + 0.2 * 1.845, 6);
+  it('draws the teammate and the flight with the engine laws (fixture produced by the Rust engine)', () => {
+    // `engine-kinematics.json` is written and checked by `ui_kinematics_fixture_matches_the_engine`
+    // (crates/simulation/tests/field_qte.rs) from the real engine functions on real cues.
+    expect(engineKinematics.length).toBeGreaterThan(3);
+    for (const c of engineKinematics) {
+      for (const m of c.mate) {
+        expect(matePosition(c.mate_from, c.mate_speed, m.t_ms), `t=${m.t_ms}`).toBeCloseTo(m.at, 2);
+      }
+      expect(c.mate.at(-1)!.at).toBe(1); // he stops at the end of his run
+      for (const f of c.flights) {
+        expect(passFlightMs(c, f.power), `power=${f.power}`).toBeCloseTo(f.flight_ms, 3);
+      }
+    }
   });
   it('the pace gauge is paced by the cue, not by a constant', () => {
     expect(passPower(0, 1400)).toBe(0);

@@ -215,8 +215,7 @@ export class QteScene extends Phaser.Scene {
     const cue = cueOf(this.opts.spec, 'control');
     if (!cue || this.touchAt === null) return;
     const cushion = cushionAt(engineMs(this.elapsed - this.touchAt, this.opts.spec), cue.cushion_full_ms);
-    const keys = sideFromKeys(this.held.up, this.held.down);
-    const turn = keys !== 0 ? keys : this.pointerSide(RECEIVER.y);
+    const turn = this.turnChoice();
     const touch = engineMs(this.touchAt, this.opts.spec);
     this.done(controlInput(touch, cue.arrival_ms, cushion, turn), 480);
   }
@@ -429,9 +428,14 @@ export class QteScene extends Phaser.Scene {
       .lineBetween(x - r, y + r, x + r, y - r);
   }
 
-  /** Filled triangle: the weaker foot marker (outlined triangles are the strong side). */
+  /** Filled triangle: the weaker foot's side at the dribble (it points to that side). */
   private weakMarker(x: number, y: number): void {
     this.g.fillStyle(CHALK, 1).fillTriangle(x, y - 9, x - 9, y + 7, x + 9, y + 7);
+  }
+
+  /** Filled square: the weaker foot at the pass and the control. Not a direction. */
+  private weakFootMark(x: number, y: number): void {
+    this.g.fillStyle(CHALK, 1).fillRect(x - 7, y - 7, 14, 14);
   }
 
   private drawDribble(): void {
@@ -498,7 +502,7 @@ export class QteScene extends Phaser.Scene {
     // Teammate on the run.
     this.player(lx(matePosition(cue.mate_from, cue.mate_speed, dt)), RUN.y, MATE);
     this.player(PASSER.x, PASSER.y, this.accent);
-    if (cue.weak_foot) this.weakMarker(PASSER.x - 28, PASSER.y + 4);
+    if (cue.weak_foot) this.weakFootMark(PASSER.x - 28, PASSER.y + 4);
     const aim = this.passRelease?.aim ?? this.passAim;
     g.lineStyle(7, CHALK, 0.85).strokeCircle(lx(aim), RUN.y, 13);
     g.lineStyle(3, this.accent, 1).strokeCircle(lx(aim), RUN.y, 13);
@@ -556,7 +560,7 @@ export class QteScene extends Phaser.Scene {
     const by = RECEIVER.y + 10 - ballArc(k, cue.ball_height) * 120;
     for (let i = 0; i <= 20; i++) {
       const q = i / 20;
-      g.fillStyle(CHALK, 0.25).fillCircle(
+      g.fillStyle(CHALK, 0.4).fillCircle(
         x0 + (RECEIVER.x - 20 - x0) * q,
         RECEIVER.y + 10 - ballArc(q, cue.ball_height) * 120,
         1.5,
@@ -565,7 +569,7 @@ export class QteScene extends Phaser.Scene {
     // Speed streaks: the harder the ball, the longer.
     g.lineStyle(2, CHALK, 0.5).lineBetween(bx - 10 - cue.ball_pace * 40, by, bx - 10, by);
     this.player(RECEIVER.x, RECEIVER.y, this.accent);
-    if (cue.weak_foot) this.weakMarker(RECEIVER.x - 28, RECEIVER.y + 4);
+    if (cue.weak_foot) this.weakFootMark(RECEIVER.x - 28, RECEIVER.y + 4);
     this.ball(bx, by, RECEIVER.y + 18);
     // Cushion gauge while the touch is held.
     const held =

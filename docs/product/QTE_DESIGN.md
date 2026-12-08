@@ -65,7 +65,7 @@ Variantes : **zone** (dans la surface, le défenseur attend 250 ms de plus ; l'i
 
 Les indices sont tirés du flux aléatoire du match : même graine et mêmes commandes, même QTE.
 
-La simulation automatique et « laisser mon joueur exécuter » ne passent pas par ces mesures : leur résolution est inchangée.
+La simulation automatique et « laisser mon joueur exécuter » ne passent pas par ces mesures : leur résolution est inchangée, et ils n'émettent pas l'événement `Interception` de la passe interceptée (réservé au geste joué), si bien que les sauvegardes et le rapport d'équilibrage ne bougent pas. Les mesures de dribble et de contrôle au-delà de ±600 000 ms (mode sans contrainte de temps) sont ramenées à la borne, jamais refusées.
 
 ## Résolution
 `indice = 0,45·compétence + 0,33·exécution + 0,22·pertinence − défense adverse − fatigue − pression`.

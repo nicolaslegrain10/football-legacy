@@ -334,6 +334,91 @@ describe('pointer (review #7)', () => {
   });
 });
 
+describe('mouse and keyboard (FOO-7 review 2, #6)', () => {
+  const pointer = (name: string, y: number) => fake.state.handlers[name]!({ x: 300, y });
+  const controlTurn = (play: (scene: QteScene) => void) => {
+    const { scene, sent } = mount(controlSpec);
+    frames(scene, 70);
+    play(scene);
+    flush();
+    return sent[0];
+  };
+
+  it('a hover while the touch is held does not orient it', () => {
+    const sentInput = controlTurn((scene) => {
+      key('keydown', 'Space');
+      frames(scene, 5);
+      pointer('pointermove', 5); // far above the receiver, no click
+      frames(scene, 5);
+      key('keyup', 'Space');
+    });
+    expect(sentInput).toMatchObject({ kind: 'control', turn: 0 });
+  });
+
+  it('after a click, a key press hands the orientation back to the keyboard', () => {
+    const sentInput = controlTurn((scene) => {
+      pointer('pointerdown', 20); // click above: would orient to -1
+      frames(scene, 5);
+      key('keydown', 'ArrowLeft'); // any control key: the keyboard takes over
+      frames(scene, 5);
+      fake.state.handlers['pointerup']!({ x: 300, y: 20 });
+    });
+    expect(sentInput).toMatchObject({ kind: 'control', turn: 0 });
+  });
+
+  it('without a key press, the same click does orient the touch', () => {
+    const sentInput = controlTurn((scene) => {
+      pointer('pointerdown', 20);
+      frames(scene, 10);
+      fake.state.handlers['pointerup']!({ x: 300, y: 20 });
+    });
+    expect(sentInput).toMatchObject({ kind: 'control', turn: -1 });
+  });
+});
+
+describe('the cue parameters are wired, whatever their value (FOO-7 review 2, #8)', () => {
+  it('draws the through-pace line where the cue puts it', () => {
+    const dashesAt = (y: number) => {
+      const { scene } = mount({ ...passSpec, cue: { ...passCue, through_power: 0.45 } });
+      frames(scene, 2);
+      return opsAt(fake.state.frame, 'lineBetween').filter((o) => o.args[1] === y && o.args[3] === y).length;
+    };
+    expect(dashesAt(270 - 0.45 * 120)).toBeGreaterThanOrEqual(3);
+    expect(dashesAt(270 - 0.7 * 120)).toBe(0);
+  });
+
+  it('the pace sent follows the cue charge time', () => {
+    const power = (charge_ms: number) => {
+      fake.state.ops.length = 0;
+      const { scene, sent } = mount({ ...passSpec, cue: { ...passCue, charge_ms } });
+      frames(scene, 5);
+      key('keydown', 'Space');
+      frames(scene, 25); // about 400 ms held
+      key('keyup', 'Space');
+      flush();
+      return (sent[0] as { power: number }).power;
+    };
+    expect(power(800)).toBeCloseTo(0.5, 1); // half-way up a 800 ms charge
+    expect(power(1600)).toBeCloseTo(0.25, 1);
+    expect(power(800)).toBeGreaterThan(power(1400) + 0.1);
+  });
+
+  it('the cushion sent follows the cue full-cushion time', () => {
+    const cushion = (cushion_full_ms: number) => {
+      const { scene, sent } = mount({ ...controlSpec, cue: { ...controlCue, cushion_full_ms } });
+      frames(scene, 70);
+      key('keydown', 'Space');
+      frames(scene, 11); // about 175 ms held
+      key('keyup', 'Space');
+      flush();
+      return (sent[0] as { cushion: number }).cushion;
+    };
+    expect(cushion(350)).toBeCloseTo(0.5, 1);
+    expect(cushion(1400)).toBeCloseTo(0.125, 1);
+    expect(cushion(350)).toBeGreaterThan(cushion(700) + 0.1);
+  });
+});
+
 describe('visibility of the club colour (review #6)', () => {
   const twinOf = (o: Op, ops: Op[]) =>
     ops.some((c) => {
@@ -412,9 +497,23 @@ describe('what the cue says is drawn (reviews #5, #11, #12)', () => {
     expect(dribble(0)).toBe(0);
     expect(dribble(1)).toBe(1);
     expect(dribble(-1)).toBe(1);
-    expect(triangles({ ...passSpec, cue: { ...passCue, weak_foot: true } })).toBe(1);
-    expect(triangles(passSpec)).toBe(0);
-    expect(triangles({ ...controlSpec, cue: { ...controlCue, weak_foot: true } })).toBeGreaterThan(0);
+    // Pass and control: a filled square, not a triangle that could read as "up".
+    const squares = (spec: QteSpec) => {
+      fake.state.ops.length = 0;
+      const { scene } = mount(spec);
+      frames(scene, 2);
+      return opsAt(fake.state.frame, 'fillRect').filter(
+        (o) => o.fill === CHALK && o.args[2] === 14 && o.args[3] === 14,
+      ).length;
+    };
+    const weakPass = { ...passSpec, cue: { ...passCue, weak_foot: true } };
+    const weakControl = { ...controlSpec, cue: { ...controlCue, weak_foot: true } };
+    expect(squares(weakPass)).toBe(1);
+    expect(squares(passSpec)).toBe(0);
+    expect(squares(weakControl)).toBe(1);
+    expect(squares(controlSpec)).toBe(0);
+    expect(triangles(weakPass)).toBe(0);
+    expect(triangles(weakControl)).toBe(0);
   });
 
   it('the danger zones carry a pattern, not only a colour', () => {

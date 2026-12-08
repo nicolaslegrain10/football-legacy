@@ -22,7 +22,9 @@ weak_side: number, } | { "kind": "pass",
  */
 mate_from: number, 
 /**
- * Teammate speed, in run fraction per second.
+ * Teammate speed, in run fraction per second. He runs at constant speed
+ * and stops at 1 (`mate_position`); the UI uses the same law, pinned
+ * by the fixture `packages/qte/src/fixtures/engine-kinematics.json`.
  */
 mate_speed: number, 
 /**
@@ -47,7 +49,8 @@ through_power: number,
  */
 charge_ms: number, 
 /**
- * Ball travel time (ms) for a full-pace and a zero-pace pass.
+ * Ball travel time (ms) for a full-pace and a zero-pace pass. The
+ * flight is linear in between (`pass_travel_ms`, same fixture).
  */
 flight_fast_ms: number, flight_slow_ms: number, } | { "kind": "control", 
 /**

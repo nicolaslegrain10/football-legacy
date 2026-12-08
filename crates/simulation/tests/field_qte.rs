@@ -254,8 +254,8 @@ fn pass_leads_a_moving_target_and_avoids_the_interceptor() {
     let power = spec.target_power;
     let release_ms = 1200;
     let arrival = (release_ms as f32 + intervention::pass_travel_ms(power)) / 1000.0;
-    let lead = 0.1 + 0.2 * arrival;
-    let now = 0.1 + 0.2 * release_ms as f32 / 1000.0;
+    let lead = intervention::mate_position(0.1, 0.2, arrival * 1000.0);
+    let now = intervention::mate_position(0.1, 0.2, release_ms as f32);
     let pass = |aim: f32, power: f32| {
         measure(
             &spec,
@@ -422,6 +422,8 @@ fn forced_failures_resolve_as_lost_balls() {
                 panic!("pass cue");
             };
             let opp = m.protagonist_side.unwrap().other();
+            let opponent = m.pending.as_ref().unwrap().view.opponent;
+            assert!(opponent.is_some(), "the view names the opponent");
             let before = m.sides[opp.idx()].stats.interceptions;
             let input = QteInput::Pass {
                 aim: interceptor,
@@ -439,6 +441,7 @@ fn forced_failures_resolve_as_lost_balls() {
                 .find(|e| e.kind == MatchEventKind::Interception)
                 .expect("an Interception event");
             assert_eq!(ev.side, opp);
+            assert_eq!(ev.player, opponent, "seed {i}");
             assert_eq!(ev.secondary, m.protagonist);
             passes += 1;
         }
@@ -694,35 +697,112 @@ fn cue_carries_the_gauge_and_flight_parameters_the_ui_stages() {
 
 /// FOO-7 review: `reaction_ms = i32::MIN` used to overflow on negation
 /// (panic in debug, quality 1.0 in release).
+/// Untimed mode has no deadline: a slow player legitimately measures more
+/// than any bound. The engine brings the value back into range (the quality
+/// is at its floor there anyway) instead of refusing it, otherwise the
+/// intervention would stay stuck.
 #[test]
-fn extreme_timings_are_rejected_not_overflowed() {
+fn extreme_timings_are_clamped_not_overflowed() {
     let d = dribble_spec(0);
-    for reaction_ms in [i32::MIN, i32::MAX, -700_000, 700_000] {
-        let input = QteInput::Dribble {
-            side: -1,
-            reaction_ms,
-        };
-        assert!(quality(&d, &input).is_err(), "reaction {reaction_ms}");
+    let dribble = |reaction_ms| {
+        quality(
+            &d,
+            &QteInput::Dribble {
+                side: -1,
+                reaction_ms,
+            },
+        )
+    };
+    let at_max = dribble(intervention::MAX_GESTURE_MS as i32).unwrap();
+    let at_min = dribble(-(intervention::MAX_GESTURE_MS as i32)).unwrap();
+    for reaction_ms in [i32::MIN, i32::MAX, -700_000, 700_000, 600_001, -600_001] {
+        let q = dribble(reaction_ms).unwrap_or_else(|e| panic!("reaction {reaction_ms}: {e}"));
+        let bound = if reaction_ms < 0 { at_min } else { at_max };
+        assert!((q - bound).abs() < 1e-6, "reaction {reaction_ms}: {q}");
     }
+    // The floor of a very late reading is 0.1 (0.2 for a very early guess).
+    assert!((at_max - 0.1).abs() < 1e-6, "{at_max}");
+    assert!((at_min - 0.2).abs() < 1e-6, "{at_min}");
     let c = control_spec(0, false);
-    for error_ms in [i32::MIN, i32::MAX] {
-        let input = QteInput::Control {
-            error_ms,
-            cushion: 0.5,
-            turn: 0,
-        };
-        assert!(quality(&c, &input).is_err(), "error {error_ms}");
+    let control = |error_ms| {
+        quality(
+            &c,
+            &QteInput::Control {
+                error_ms,
+                cushion: 0.5,
+                turn: 0,
+            },
+        )
+    };
+    let c_max = control(intervention::MAX_GESTURE_MS as i32).unwrap();
+    for error_ms in [i32::MIN, i32::MAX, 600_001, -600_001] {
+        let q = control(error_ms).unwrap_or_else(|e| panic!("error {error_ms}: {e}"));
+        assert!((q - c_max).abs() < 1e-6, "error {error_ms}: {q}");
     }
-    // A very late guess just inside the bounds still reads as a guess (floor 0.2).
-    let q = quality(
-        &d,
-        &QteInput::Dribble {
-            side: -1,
-            reaction_ms: -599_999,
-        },
-    )
-    .unwrap();
-    assert!((q - 0.2).abs() < 1e-6);
+    // A slow measure is as bad as the bound, never better than a quick one.
+    assert!(c_max < control(100).unwrap());
+}
+
+/// The host marks the QTE as sent before the engine answers: a measure the
+/// engine refused would leave the intervention stuck. Slow ones must resolve.
+#[test]
+fn a_very_slow_measure_still_resolves_the_intervention() {
+    let s = state(5);
+    for (action, input) in [
+        (
+            ActionKind::Dribble,
+            QteInput::Dribble {
+                side: 1,
+                reaction_ms: 600_001,
+            },
+        ),
+        (
+            ActionKind::KeepBall,
+            QteInput::Control {
+                error_ms: 900_000,
+                cushion: 0.5,
+                turn: 0,
+            },
+        ),
+    ] {
+        let mut m = (0..20)
+            .find_map(|i| session_with(&s, i, SituationKind::EdgeOfBox, action))
+            .unwrap();
+        intervention::submit(&mut m, &input, &s.players).expect("slow measure accepted");
+        assert!(m.pending.is_none(), "{action:?} still pending");
+        assert_eq!(m.last_result.as_ref().unwrap().action, action);
+    }
+}
+
+/// Automatic simulation (no gesture) must not emit the new `Interception`
+/// event: it would change saves and the balance report.
+#[test]
+fn automatic_simulation_emits_no_gesture_interception_event() {
+    let s = state(5);
+    let mut lost = 0;
+    for i in 0..120u64 {
+        let Some(mut m) =
+            session_with(&s, i, SituationKind::Counterattack, ActionKind::ThroughBall)
+        else {
+            continue;
+        };
+        let before = m.events.len();
+        let stat = |m: &MatchSession| m.sides.iter().map(|x| x.stats.interceptions).sum::<u32>();
+        let stats_before = stat(&m);
+        intervention::auto_resolve(&mut m, &s.players);
+        if m.last_result.as_ref().unwrap().outcome == OutcomeKind::LostBall {
+            lost += 1;
+            // The statistic still counts, as before.
+            assert_eq!(stat(&m), stats_before + 1);
+            assert!(
+                m.events[before..]
+                    .iter()
+                    .all(|e| e.kind != MatchEventKind::Interception),
+                "seed {i}"
+            );
+        }
+    }
+    assert!(lost > 5, "{lost} lost passes sampled");
 }
 
 #[test]
@@ -739,4 +819,111 @@ fn letting_the_character_execute_still_works() {
         intervention::submit(&mut m, &QteInput::Auto, &s.players).unwrap();
         assert_eq!(m.last_result.unwrap().action, action);
     }
+}
+
+/// One constructor builds the whole spec, and the coherence of kind and cue
+/// is a real predicate (the old `debug_assert` accepted a gesture without cue).
+#[test]
+fn built_specs_are_complete_and_incoherent_ones_are_detected() {
+    let s = state(5);
+    let kinds = [
+        QteKind::Timing,
+        QteKind::Direction,
+        QteKind::Sequence,
+        QteKind::Power,
+        QteKind::Dribble,
+        QteKind::Pass,
+        QteKind::Control,
+    ];
+    for kind in kinds {
+        let mut m = fresh_session(&s, 3);
+        let spec = intervention::build_qte(&mut m, kind, 0.5, 0.5, OPEN, &[], Foot::Right);
+        assert!(intervention::spec_is_complete(&spec), "{kind:?}");
+        assert_eq!(
+            spec.cue.is_some(),
+            matches!(kind, QteKind::Dribble | QteKind::Pass | QteKind::Control),
+            "{kind:?}"
+        );
+    }
+    // Gesture without cue, with the cue of another family, or a plain QTE
+    // that carries one: all incoherent.
+    let d = dribble_spec(0);
+    let p = pass_spec(false);
+    assert!(intervention::spec_is_complete(&d));
+    assert!(!intervention::spec_is_complete(&QteSpec {
+        cue: None,
+        ..d.clone()
+    }));
+    assert!(!intervention::spec_is_complete(&QteSpec {
+        cue: p.cue.clone(),
+        ..d.clone()
+    }));
+    assert!(!intervention::spec_is_complete(&QteSpec {
+        kind: QteKind::Timing,
+        ..d
+    }));
+}
+
+/// The UI draws the teammate and the ball flight with its own copy of two
+/// laws. This fixture, produced by the real engine functions on real cues,
+/// is read by `packages/qte/src/gesture-field.test.ts`: if the engine changes
+/// either law, one of the two sides fails until the fixture is regenerated
+/// with `UPDATE_FIXTURES=1 cargo test -p fl-simulation --test field_qte`.
+#[test]
+fn ui_kinematics_fixture_matches_the_engine() {
+    let s = state(5);
+    let mut cases = Vec::new();
+    for seed in [1u64, 2, 3, 4, 5, 6] {
+        let mut m = fresh_session(&s, seed);
+        let spec = intervention::build_qte(
+            &mut m,
+            QteKind::Pass,
+            0.5,
+            0.5,
+            OPEN,
+            &[ContextTag::TeammateRunning],
+            Foot::Right,
+        );
+        let Some(GestureCue::Pass {
+            mate_from,
+            mate_speed,
+            flight_fast_ms,
+            flight_slow_ms,
+            ..
+        }) = spec.cue
+        else {
+            panic!("pass cue");
+        };
+        let r = |x: f32| (f64::from(x) * 1e4).round() / 1e4;
+        let mate: Vec<_> = [0.0f32, 500.0, 1000.0, 2000.0, 3500.0, 60_000.0]
+            .iter()
+            .map(|t| serde_json::json!({"t_ms": t, "at": r(intervention::mate_position(mate_from, mate_speed, *t))}))
+            .collect();
+        let flights: Vec<_> = (0..=10)
+            .map(|i| {
+                let p = i as f32 / 10.0;
+                serde_json::json!({"power": r(p), "flight_ms": r(intervention::pass_travel_ms(p))})
+            })
+            .collect();
+        cases.push(serde_json::json!({
+            "mate_from": r(mate_from),
+            "mate_speed": r(mate_speed),
+            "flight_fast_ms": flight_fast_ms,
+            "flight_slow_ms": flight_slow_ms,
+            "mate": mate,
+            "flights": flights,
+        }));
+    }
+    let text = serde_json::to_string_pretty(&cases).unwrap() + "\n";
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../packages/qte/src/fixtures/engine-kinematics.json");
+    if std::env::var("UPDATE_FIXTURES").is_ok() {
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, &text).unwrap();
+    }
+    let on_disk = std::fs::read_to_string(&path).expect("fixture missing: UPDATE_FIXTURES=1");
+    assert_eq!(
+        on_disk, text,
+        "engine kinematics changed: regenerate the fixture"
+    );
 }

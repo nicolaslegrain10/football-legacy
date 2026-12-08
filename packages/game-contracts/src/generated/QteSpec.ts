@@ -15,8 +15,11 @@ difficulty: number,
 /**
  * Timing: half-width of the perfect window in ms. Power: tolerance in
  * thousandths of the 0..1 scale. Dribble: reaction window after the
- * defender commits. Control: touch-timing window. Pass: dosage tolerance
- * in thousandths (the effective, foot-adjusted value is in the cue).
+ * defender commits. Control: touch-timing window (the cushion tolerance
+ * derives from it: `window / 1000 * 1.5`, clamped to 0.08..0.3; both are
+ * narrowed by 0.8 on the weaker foot). Pass: dosage tolerance in
+ * thousandths (the effective, foot-adjusted value is in the cue); the aim
+ * tolerance is 0.8 times that effective value.
  */
 window_ms: number, 
 /**

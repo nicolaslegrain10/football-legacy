@@ -276,7 +276,9 @@ pub enum GestureCue {
     Pass {
         /// Teammate position on his run (0..1) when the QTE starts.
         mate_from: f32,
-        /// Teammate speed, in run fraction per second.
+        /// Teammate speed, in run fraction per second. He runs at constant speed
+        /// and stops at 1 (`mate_position`); the UI uses the same law, pinned
+        /// by the fixture `packages/qte/src/fixtures/engine-kinematics.json`.
         mate_speed: f32,
         /// Interceptor position on the run (0..1) and reach (half-width).
         interceptor: f32,
@@ -290,7 +292,8 @@ pub enum GestureCue {
         through_power: f32,
         /// Time (ms) the pace gauge takes to rise from 0 to full.
         charge_ms: u32,
-        /// Ball travel time (ms) for a full-pace and a zero-pace pass.
+        /// Ball travel time (ms) for a full-pace and a zero-pace pass. The
+        /// flight is linear in between (`pass_travel_ms`, same fixture).
         flight_fast_ms: u32,
         flight_slow_ms: u32,
     },
@@ -353,8 +356,11 @@ pub struct QteSpec {
     pub difficulty: f32,
     /// Timing: half-width of the perfect window in ms. Power: tolerance in
     /// thousandths of the 0..1 scale. Dribble: reaction window after the
-    /// defender commits. Control: touch-timing window. Pass: dosage tolerance
-    /// in thousandths (the effective, foot-adjusted value is in the cue).
+    /// defender commits. Control: touch-timing window (the cushion tolerance
+    /// derives from it: `window / 1000 * 1.5`, clamped to 0.08..0.3; both are
+    /// narrowed by 0.8 on the weaker foot). Pass: dosage tolerance in
+    /// thousandths (the effective, foot-adjusted value is in the cue); the aim
+    /// tolerance is 0.8 times that effective value.
     pub window_ms: u32,
     /// Marker period / overall time limit in ms (ignored when untimed).
     pub duration_ms: u32,
