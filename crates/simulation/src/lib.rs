@@ -10,6 +10,8 @@ pub mod career;
 pub mod data;
 pub mod defending;
 pub mod employment;
+#[cfg(any(test, feature = "fault-injection"))]
+pub mod fault;
 pub mod game;
 pub mod international;
 pub mod intervention;
