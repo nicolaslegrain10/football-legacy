@@ -3,7 +3,7 @@
   "events": [
     {
       "id": "struggling_teammate",
-      "version": 1,
+      "version": 2,
       "category": "dressing_room",
       "priority": 10,
       "weight": 1.0,
@@ -93,11 +93,13 @@
           ]
         }
       ],
-      "tags": []
+      "tags": [
+        "any_age"
+      ]
     },
     {
       "id": "struggling_teammate_thanks",
-      "version": 1,
+      "version": 2,
       "category": "dressing_room",
       "priority": 10,
       "weight": 1.0,
@@ -157,11 +159,13 @@
           ]
         }
       ],
-      "tags": []
+      "tags": [
+        "any_age"
+      ]
     },
     {
       "id": "struggling_teammate_later",
-      "version": 1,
+      "version": 2,
       "category": "dressing_room",
       "priority": 10,
       "weight": 1.0,
@@ -211,7 +215,9 @@
           ]
         }
       ],
-      "tags": []
+      "tags": [
+        "any_age"
+      ]
     },
     {
       "id": "rival_banter",
@@ -306,13 +312,19 @@
     },
     {
       "id": "rival_rematch",
-      "version": 1,
+      "version": 2,
       "category": "rivalry",
       "priority": 10,
       "weight": 1.0,
       "cooldown_weeks": 6,
       "follow_up_only": true,
-      "conditions": [],
+      "conditions": [
+        {
+          "type": "age_between",
+          "min": 13,
+          "max": 22
+        }
+      ],
       "characters": {
         "rival": "position_rival"
       },
@@ -365,13 +377,19 @@
     },
     {
       "id": "academy_trial_day",
-      "version": 1,
+      "version": 2,
       "category": "detection",
       "priority": 60,
       "weight": 1,
       "cooldown_weeks": 0,
       "follow_up_only": true,
-      "conditions": [],
+      "conditions": [
+        {
+          "type": "age_between",
+          "min": 13,
+          "max": 17
+        }
+      ],
       "characters": {},
       "title_key": "events.academy_trial_day.title",
       "text_key": "events.academy_trial_day.text",
@@ -455,17 +473,24 @@
           ]
         }
       ],
-      "tags": []
+      "tags": [
+        "youth_only"
+      ]
     },
     {
       "id": "academy_verdict_yes",
-      "version": 1,
+      "version": 2,
       "category": "detection",
       "priority": 60,
       "weight": 1,
       "cooldown_weeks": 0,
       "follow_up_only": true,
       "conditions": [
+        {
+          "type": "age_between",
+          "min": 13,
+          "max": 17
+        },
         {
           "type": "flag",
           "flag": "academy_admitted"
@@ -523,17 +548,24 @@
           ]
         }
       ],
-      "tags": []
+      "tags": [
+        "youth_only"
+      ]
     },
     {
       "id": "academy_verdict_no",
-      "version": 1,
+      "version": 2,
       "category": "detection",
       "priority": 60,
       "weight": 1,
       "cooldown_weeks": 0,
       "follow_up_only": true,
       "conditions": [
+        {
+          "type": "age_between",
+          "min": 13,
+          "max": 17
+        },
         {
           "type": "flag",
           "flag": "academy_rejected"
@@ -578,7 +610,9 @@
           ]
         }
       ],
-      "tags": []
+      "tags": [
+        "youth_only"
+      ]
     }
   ]
 }

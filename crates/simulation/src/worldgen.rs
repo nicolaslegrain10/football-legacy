@@ -23,6 +23,34 @@ pub const SQUAD_TEMPLATE: &[(Position, u8)] = &[
     (Position::St, 2),
 ];
 
+/// Positions offered at career creation, in display order (FOO-20).
+pub const POSITIONS: [Position; 8] = [
+    Position::St,
+    Position::W,
+    Position::Am,
+    Position::Cm,
+    Position::Dm,
+    Position::Fb,
+    Position::Cb,
+    Position::Gk,
+];
+
+/// Archetypes offered for a position at career creation, the default first
+/// (FOO-20: moved from the UI to the engine).
+pub fn archetypes_for(p: Position) -> &'static [Archetype] {
+    use Archetype::*;
+    match p {
+        Position::St => &[InstinctiveScorer, Poacher, TargetMan],
+        Position::W => &[TechnicalWinger, PacyWinger],
+        Position::Am => &[Playmaker],
+        Position::Cm => &[BoxToBox, Playmaker],
+        Position::Dm => &[BallWinner, BoxToBox],
+        Position::Fb => &[AttackingFullback],
+        Position::Cb => &[Stopper, BallPlayingDefender],
+        Position::Gk => &[ShotStopper, SweeperKeeper],
+    }
+}
+
 pub fn archetype_boosts(a: Archetype) -> &'static [(Attr, f32)] {
     use Attr::*;
     match a {
@@ -244,9 +272,9 @@ pub fn validate_input(input: &NewCareerInput) -> Result<(), String> {
     Ok(())
 }
 
-pub fn new_career(input: &NewCareerInput) -> Result<GameState, String> {
+/// Create a career on the given data set (FOO-20: injected, not global).
+pub fn new_career(input: &NewCareerInput, data: &GameData) -> Result<GameState, String> {
     validate_input(input)?;
-    let data = GameData::embedded();
     let seed = input.seed as u64;
     let mut rng = Rng::stream(seed, "worldgen", &[]);
 

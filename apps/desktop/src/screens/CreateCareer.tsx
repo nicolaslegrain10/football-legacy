@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type {
   Ambition,
-  Archetype,
+  Catalog,
   Difficulty,
   FamilyBackground,
   Foot,
@@ -11,19 +11,8 @@ import type {
 import { useGame } from '../engine/store';
 import { useI18n } from '../i18n';
 import { ChoiceGroup } from '../ui/components';
+import { useFocusOnMount } from '../ui/focus';
 
-export const POSITIONS: Position[] = ['st', 'w', 'am', 'cm', 'dm', 'fb', 'cb', 'gk'];
-const ARCHETYPES: Record<Position, Archetype[]> = {
-  st: ['instinctive_scorer', 'poacher', 'target_man'],
-  w: ['technical_winger', 'pacy_winger'],
-  am: ['playmaker'],
-  cm: ['box_to_box', 'playmaker'],
-  dm: ['ball_winner', 'box_to_box'],
-  fb: ['attacking_fullback'],
-  cb: ['stopper', 'ball_playing_defender'],
-  gk: ['shot_stopper', 'sweeper_keeper'],
-};
-const COUNTRIES = ['FRA', 'BEL', 'SUI', 'CAN', 'SEN', 'MAR', 'POR', 'CIV', 'ALG', 'CMR'];
 const FAMILIES: FamilyBackground[] = ['supportive', 'football_family', 'academic', 'independent'];
 const AMBITIONS: Ambition[] = ['become_legend', 'play_for_boyhood_club', 'play_abroad', 'enjoy_the_game'];
 const DIFFICULTIES: Difficulty[] = ['narrative', 'accessible', 'standard', 'simulation', 'expert'];
@@ -36,6 +25,8 @@ function randomSeed(): number {
 
 export function CreateCareer({ onCancel, onCreated }: { onCancel: () => void; onCreated: () => void }) {
   const { t, lang } = useI18n();
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  useFocusOnMount(titleRef, { onlyIfLost: true });
   const { send, busy } = useGame();
   const [f, setF] = useState<NewCareerInput>(() => ({
     first_name: '',
@@ -61,6 +52,19 @@ export function CreateCareer({ onCancel, onCreated }: { onCancel: () => void; on
     },
   }));
   const [error, setError] = useState<string | null>(null);
+  // Nationalities, positions and archetypes come from the engine's game data (FOO-20).
+  const [catalog, setCatalog] = useState<Catalog | null>(null);
+  useEffect(() => {
+    let live = true;
+    void send({ type: 'get_catalog' }).then((r) => {
+      if (live && r?.catalog) setCatalog(r.catalog);
+    });
+    return () => {
+      live = false;
+    };
+  }, [send]);
+  const positions = catalog?.archetypes.map((x) => x.position) ?? [];
+  const archetypesFor = (p: Position) => catalog?.archetypes.find((x) => x.position === p)?.archetypes ?? [];
   const set = <K extends keyof NewCareerInput>(k: K, v: NewCareerInput[K]) => setF((x) => ({ ...x, [k]: v }));
 
   const submit = async (e: React.FormEvent) => {
@@ -76,7 +80,9 @@ export function CreateCareer({ onCancel, onCreated }: { onCancel: () => void; on
     <main className="content" style={{ maxWidth: 1280, margin: '0 auto' }}>
       <form onSubmit={submit}>
         <div className="page-head">
-          <h1>{t('create.title')}</h1>
+          <h1 ref={titleRef} tabIndex={-1}>
+            {t('create.title')}
+          </h1>
           <button type="button" className="btn btn-quiet" onClick={onCancel}>
             {t('common.back')}
           </button>
@@ -105,10 +111,14 @@ export function CreateCareer({ onCancel, onCreated }: { onCancel: () => void; on
             </label>
             <label className="field">
               {t('create.nationality')}
-              <select value={f.nationality} onChange={(e) => set('nationality', e.target.value)}>
-                {COUNTRIES.map((c) => (
-                  <option key={c} value={c}>
-                    {t(`country.${c}`)}
+              <select
+                data-testid="nationality"
+                value={f.nationality}
+                onChange={(e) => set('nationality', e.target.value)}
+              >
+                {(catalog?.countries ?? []).map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {t(c.name_key)}
                   </option>
                 ))}
               </select>
@@ -137,12 +147,12 @@ export function CreateCareer({ onCancel, onCreated }: { onCancel: () => void; on
                   setF((x) => ({
                     ...x,
                     position: p,
-                    archetype: ARCHETYPES[p][0]!,
+                    archetype: archetypesFor(p)[0] ?? x.archetype,
                     secondary_position: x.secondary_position === p ? null : x.secondary_position,
                   }));
                 }}
               >
-                {POSITIONS.map((p) => (
+                {positions.map((p) => (
                   <option key={p} value={p}>
                     {t(`position.${p}`)}
                   </option>
@@ -156,11 +166,13 @@ export function CreateCareer({ onCancel, onCreated }: { onCancel: () => void; on
                 onChange={(e) => set('secondary_position', (e.target.value || null) as Position | null)}
               >
                 <option value="">{t('common.none')}</option>
-                {POSITIONS.filter((p) => p !== f.position).map((p) => (
-                  <option key={p} value={p}>
-                    {t(`position.${p}`)}
-                  </option>
-                ))}
+                {positions
+                  .filter((p) => p !== f.position)
+                  .map((p) => (
+                    <option key={p} value={p}>
+                      {t(`position.${p}`)}
+                    </option>
+                  ))}
               </select>
             </label>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
@@ -192,7 +204,7 @@ export function CreateCareer({ onCancel, onCreated }: { onCancel: () => void; on
               label={t('create.archetype')}
               value={f.archetype}
               onChange={(v) => set('archetype', v)}
-              options={ARCHETYPES[f.position].map((a) => ({ value: a, label: t(`archetype.${a}`) }))}
+              options={archetypesFor(f.position).map((a) => ({ value: a, label: t(`archetype.${a}`) }))}
             />
             <p className="faint" style={{ fontSize: 'var(--fs-xs)' }}>
               {t('create.archetype_help')}

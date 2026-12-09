@@ -28,6 +28,14 @@ Le **dos de maillot** en haut de la navigation : nom de famille floqué et grand
 - Pas de photos, pas de logos réels : écussons générés (deux couleurs), terrain dessiné en CSS ou par Phaser.
 - 1920×1080 en référence, utilisable dès 1280×720.
 
+## Mise en page de l'intervention (FOO-28)
+- Ordre : minute, phrase de situation, analyse (pastilles d'indices), « Ton choix » et les boutons de choix, puis l'illustration et la pastille de position **en dessous**.
+- À 1280×720, les 4 choix sont visibles sans défilement à 100 % de texte ; à 130 %, au moins le premier choix l'est, sans défilement horizontal (WCAG 1.4.4 et 1.4.10).
+- Sous 800 px de hauteur, l'illustration de situation est réduite à 300 px de large.
+- L'action principale d'une page (« Lancer la semaine ») est placée dans l'en-tête de page.
+- Le rail latéral défile plutôt que de rogner le maillot (club et âge toujours lisibles à 130 %).
+- Vérifié par `apps/desktop/tests/layout.spec.ts`, qui joint des captures de référence en 1280×720 et 1920×1080.
+
 ## Illustrations animées (lot 8b)
 Des scènes originales dans l'esprit des mangas de football, dessinées en SVG par du code :
 - lignes de concentration qui scintillent, trame de points, cadre de case encré ;

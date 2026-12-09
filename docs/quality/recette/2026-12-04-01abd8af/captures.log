@@ -1,0 +1,18 @@
+
+> @fl/desktop@0.1.0 recette:captures apps/desktop
+> playwright test -c playwright.recette.config.ts
+
+[WebServer] warning: unused field `rust-version` in `workspace.package`
+[WebServer]   --> Cargo.toml:25:1
+[WebServer]    |
+[WebServer] 25 | rust-version = "1.80"
+[WebServer]    | ^^^^^^^^^^^^
+[WebServer]    |
+[WebServer]    = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+[WebServer] help: consider removing the field `workspace.package.rust-version`
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › recette/captures.spec.ts:17:1 › capture the main screens (4.2s)
+
+  1 passed (5.0s)

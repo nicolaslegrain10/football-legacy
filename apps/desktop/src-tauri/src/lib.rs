@@ -6,10 +6,19 @@ use fl_domain::contracts::{ApiError, Command, Response};
 use fl_game_api::GameApi;
 use fl_persistence::SaveStore;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Mutex, MutexGuard, PoisonError};
 use tauri::Manager;
 
 struct AppState(Mutex<GameApi>);
+
+impl AppState {
+    /// `GameApi::handle` contains engine panics, so the lock should never be
+    /// poisoned. If it ever is (panic elsewhere while holding it), keep serving:
+    /// the engine only ever holds a fully committed state (FOO-17).
+    fn lock(&self) -> MutexGuard<'_, GameApi> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
 
 /// File name of the SQLite save database inside the app data directory.
 /// Desktop: the OS app-data folder. Android: the app's private internal
@@ -24,19 +33,13 @@ fn save_db_path(app_data_dir: &Path) -> PathBuf {
 
 #[tauri::command]
 fn command(state: tauri::State<'_, AppState>, cmd: Command) -> Result<Response, ApiError> {
-    let mut api = state
-        .0
-        .lock()
-        .map_err(|_| ApiError::new("internal", "engine lock poisoned"))?;
-    api.handle(cmd)
+    state.lock().handle(cmd)
 }
 
 fn exported_save(state: &AppState, slot: String) -> Result<String, ApiError> {
-    let mut api = state
-        .0
+    state
         .lock()
-        .map_err(|_| ApiError::new("internal", "engine lock poisoned"))?;
-    api.handle(Command::ExportSave { slot })?
+        .handle(Command::ExportSave { slot })?
         .export
         .ok_or_else(|| ApiError::new("save_not_found", "nothing to export"))
 }

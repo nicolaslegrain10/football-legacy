@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { BioLine, GameView, HallOfFameEntry, Position } from '@fl/game-contracts';
 import { useGame } from '../engine/store';
 import { useI18n } from '../i18n';
 import { Illustration } from '../ui/Illustration';
+import { useFocusOnMount } from '../ui/focus';
 import { sound } from '../audio/sound';
 
 function Line({ line }: { line: BioLine }) {
@@ -151,6 +152,8 @@ export function RetiredScreen({ view, onExit }: { view: GameView; onExit: () => 
   const entries = useHallOfFame();
   const me = view.protagonist;
   useEffect(() => sound.play('fanfare'), []);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  useFocusOnMount(titleRef, { onlyIfLost: true });
   const mine = entries?.find(
     (e) =>
       e.name === `${me.first_name} ${me.last_name}` && e.retired_season === view.biography.retired_season,
@@ -159,7 +162,9 @@ export function RetiredScreen({ view, onExit }: { view: GameView; onExit: () => 
     <main className="content" style={{ maxWidth: 1180, margin: '0 auto' }} data-testid="retired">
       <div className="page-head">
         <div>
-          <h1>{t('retired.title')}</h1>
+          <h1 ref={titleRef} tabIndex={-1}>
+            {t('retired.title')}
+          </h1>
           <p className="dim">
             {t('retired.subtitle', { name: `${me.first_name} ${me.last_name}`, age: me.age })}
           </p>

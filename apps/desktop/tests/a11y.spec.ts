@@ -3,6 +3,16 @@ import { expect, test, type Page } from '@playwright/test';
 
 async function idle(page: Page) {
   await page.waitForFunction(() => document.body.dataset.busy !== 'true');
+  // Let the finite entry animations (e.g. the match feed fade-in, 260 ms) end:
+  // axe would otherwise measure a half-transparent text (FOO-8, CI e2e).
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+        .map((a) => a.finished.catch(() => undefined)),
+    ),
+  );
   await page.waitForTimeout(100);
 }
 
@@ -64,7 +74,7 @@ test('high contrast and large text stay accessible', async ({ page }) => {
   await expect(page.locator('html')).toHaveClass(/high-contrast/);
   expect(await page.evaluate(() => document.documentElement.style.fontSize)).toBe('21px');
   const problems = await audit(page, 'settings (high contrast)');
-  await page.getByRole('button', { name: '←' }).click();
+  await page.getByRole('button', { name: 'Retour' }).click();
   await page.getByTestId('new-career').click();
   problems.push(...(await audit(page, 'create (high contrast)')));
   expect(problems, problems.join('\n')).toEqual([]);

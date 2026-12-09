@@ -16,4 +16,86 @@ zone: number,
 /**
  * Distance of the reticle from the zone centre at release, 0..1.
  */
-offset: number, } | { "kind": "sequence", correct: number, total: number, elapsed_ms: number, } | { "kind": "power", power: number, } | { "kind": "auto" };
+offset: number, } | { "kind": "sequence", correct: number, total: number, elapsed_ms: number, } | { "kind": "power", power: number, } | { "kind": "tackle", 
+/**
+ * Tackle instant minus the moment the ball is exposed (ms); negative = early.
+ */
+error_ms: number, 
+/**
+ * Side the tackle goes to: -1 = up/left, 0 = straight, 1 = down/right.
+ */
+side: number, } | { "kind": "intercept", 
+/**
+ * Defender position on his track when the ball crosses it, 0..1.
+ */
+position: number, 
+/**
+ * When the defender first moved (ms after the start).
+ */
+moved_ms: number, } | { "kind": "aerial", 
+/**
+ * Defender position along the box at the jump, 0..1.
+ */
+position: number, 
+/**
+ * Jump instant minus the ball's peak (ms); negative = early.
+ */
+error_ms: number, } | { "kind": "save", 
+/**
+ * Point the keeper dives to, in goal units.
+ */
+dive_x: number, dive_y: number, 
+/**
+ * Dive start minus the strike (ms); negative = guessed before it.
+ */
+dive_ms: number, } | { "kind": "rush_out", 
+/**
+ * Raw keeper lateral position when he leaves the line, in goal
+ * half-widths (-1 = left post, 1 = right post). The engine computes
+ * the angle and the reachability.
+ */
+keeper_x: number, 
+/**
+ * Rush start minus the heavy touch (ms); negative = early.
+ */
+error_ms: number, } | { "kind": "distribution", 
+/**
+ * Index of the chosen target in the cue.
+ */
+target: number, 
+/**
+ * Power given to the ball, 0..1.
+ */
+power: number, } | { "kind": "dribble", 
+/**
+ * Escape side chosen: -1 = up/left, 1 = down/right, 0 = no move.
+ */
+side: number, 
+/**
+ * Input time minus the defender's commitment (ms); negative = guessed early.
+ */
+reaction_ms: number, } | { "kind": "pass", 
+/**
+ * Point aimed on the teammate's run, 0..1.
+ */
+aim: number, 
+/**
+ * Pace given to the ball, 0..1.
+ */
+power: number, 
+/**
+ * When the ball was released (ms after the start).
+ */
+release_ms: number, } | { "kind": "control", 
+/**
+ * Touch time minus ball arrival (ms); negative = too early.
+ */
+error_ms: number, 
+/**
+ * How much the touch was cushioned, 0 (stiff) .. 1 (fully withdrawn).
+ */
+cushion: number, 
+/**
+ * First-touch orientation: -1 = up/left, 0 = shield, 1 = down/right.
+ */
+turn: number, } | { "kind": "auto" };
