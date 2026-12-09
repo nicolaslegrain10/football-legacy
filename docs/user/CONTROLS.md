@@ -16,4 +16,16 @@
 - **Contrôle** (« Conserver ») : appuie quand le ballon arrive et maintiens pour amortir selon sa vitesse et sa hauteur ; garde ↑/↓ (ou clique au-dessus/en dessous de ton joueur) pour orienter le contrôle loin du presseur. Ne rien orienter, c'est protéger le ballon : plus sûr (×0,85), mais moins efficace. Un simple survol de la souris ne choisit rien. Un carré plein à côté de ton joueur signale ton mauvais pied (ce n'est pas une direction ; au dribble, le triangle plein marque le côté du mauvais pied).
 - **Puissance** : maintiens, puis relâche dans la zone verte.
 
+### Défenseur et gardien
+| Geste | Clavier | Souris / tactile | Manette |
+|---|---|---|---|
+| **Tacle** | ↑ ou ↓ : tacler de ce côté ; Espace : tacler droit | clic au-dessus, au-dessous ou au niveau du ballon | croix haut/bas, A |
+| **Interception** | maintenir ↑ ou ↓ pour couper la ligne (résolu quand le ballon passe) | maintenir le clic : le défenseur va vers le pointeur | croix haut/bas |
+| **Duel aérien** | ← / → pour se placer, Espace pour sauter | souris : le défenseur suit le pointeur, clic pour sauter ; tactile : poser le doigt pour se placer, relâcher pour sauter | croix, A |
+| **Arrêt** | flèches pour viser, Espace pour plonger | viser et cliquer à l'endroit du plongeon | croix, A |
+| **Sortie** | ↑ / ↓ pour fermer l'angle, Espace pour sortir | souris : le gardien suit le pointeur, clic pour sortir ; tactile : poser le doigt pour se placer, relâcher pour sortir | croix haut/bas, A |
+| **Relance** | ← / → pour choisir, maintenir puis relâcher Espace pour doser | cliquer sur un partenaire, maintenir puis relâcher | croix, A (maintenir) |
+
+Tacler trop tôt, sauter dans le dos de l'attaquant ou sortir trop tard est une faute ; partir avant la passe ou avant la frappe (hors penalty) se paie aussi.
+
 Si tu dépasses le temps, l'action est quand même jouée. Dans les paramètres, tu peux élargir les fenêtres, supprimer la contrainte de temps ou laisser ton joueur exécuter seul.

@@ -22,7 +22,6 @@ import {
   sideFromKeys,
   timeScale,
   type Control,
-  controlFor,
   DEFAULT_KEYMAP,
   directionResult,
   drift,
@@ -34,8 +33,25 @@ import {
   SequenceTracker,
   timingError,
 } from './logic';
-import { qtePalette, toPhaser, type QtePalette } from './palette';
+import { DefenceScene } from './defence-scene';
+import {
+  bindKeys,
+  bindPad,
+  BAD,
+  CHALK,
+  GOOD,
+  H,
+  hex,
+  PITCH,
+  PITCH_DARK,
+  qtePalette,
+  toPhaser,
+  type QtePalette,
+  W,
+} from './palette';
 import { type Shape, TIMING_BAR, timingFeedback, type TimingFeedback, timingLayout } from './timing-view';
+
+export { mountOutcome, type OutcomeMountOptions } from './defence-outcome-scene';
 
 export interface QteMountOptions {
   spec: QteSpec;
@@ -57,13 +73,6 @@ export interface QteMountOptions {
   onFeedback?: (feedback: TimingFeedback) => void;
 }
 
-const W = 640;
-const H = 300;
-const CHALK = 0xf1efe6;
-const PITCH = 0x1d3a2f;
-const PITCH_DARK = 0x16302a;
-const GOOD = 0x9fe2a8;
-const BAD = 0xff8c7a;
 const OPPONENT = 0x0d1a16;
 const MATE = 0x7fc8f8;
 /** Dribble animation: the escape lasts this many engine ms. */
@@ -74,12 +83,6 @@ const RECEIVER = { x: 430, y: 170 };
 /** Pass: run line of the teammate, and the passer. */
 const RUN = { x0: 90, x1: 600, y: 80 };
 const PASSER = { x: 120, y: 240 };
-
-function hex(c: string | undefined, fallback: number): number {
-  if (!c) return fallback;
-  const n = Number.parseInt(c.replace('#', ''), 16);
-  return Number.isFinite(n) ? n : fallback;
-}
 
 export class QteScene extends Phaser.Scene {
   private g!: Phaser.GameObjects.Graphics;
@@ -107,8 +110,7 @@ export class QteScene extends Phaser.Scene {
   private passAim = 0.6;
   private passRelease: { aim: number; power: number; at: number } | null = null;
   private touchAt: number | null = null;
-  private onKeyDown = (e: KeyboardEvent) => this.handleKey(e, true);
-  private onKeyUp = (e: KeyboardEvent) => this.handleKey(e, false);
+  private unbindKeys: (() => void) | null = null;
 
   constructor(private readonly opts: QteMountOptions) {
     super('qte');
@@ -120,8 +122,11 @@ export class QteScene extends Phaser.Scene {
 
   create(): void {
     this.g = this.add.graphics();
-    window.addEventListener('keydown', this.onKeyDown);
-    window.addEventListener('keyup', this.onKeyUp);
+    this.unbindKeys = bindKeys(this.keymap, (c, down) => {
+      // The keyboard takes over from a mouse used earlier in this QTE.
+      if (down) this.pointerUsed = false;
+      this.control(c, down);
+    });
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       this.pointerUsed = true;
       this.pointerTo(p);
@@ -129,23 +134,14 @@ export class QteScene extends Phaser.Scene {
     });
     this.input.on('pointerup', () => this.control('action', false));
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.pointerTo(p));
-    const pad = (this.input as unknown as { gamepad?: Phaser.Input.Gamepad.GamepadPlugin }).gamepad;
-    const padMap: Record<number, Control> = { 0: 'action', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
-    pad?.on('down', (_p: unknown, b: { index: number }) => {
-      const c = padMap[b.index];
-      if (c) this.control(c, true);
-    });
-    pad?.on('up', (_p: unknown, b: { index: number }) => {
-      const c = padMap[b.index];
-      if (c) this.control(c, false);
-    });
+    bindPad(this.input, (c, down) => this.control(c, down));
     this.events.once('shutdown', () => this.cleanup());
     this.events.once('destroy', () => this.cleanup());
   }
 
   private cleanup(): void {
-    window.removeEventListener('keydown', this.onKeyDown);
-    window.removeEventListener('keyup', this.onKeyUp);
+    this.unbindKeys?.();
+    this.unbindKeys = null;
   }
 
   private pointerTo(p: Phaser.Input.Pointer): void {
@@ -156,16 +152,6 @@ export class QteScene extends Phaser.Scene {
     if (this.opts.spec.kind !== 'direction') return;
     this.reticle.x = clamp01((p.x - 160) / 320);
     this.reticle.y = clamp01((p.y - 60) / 160);
-  }
-
-  private handleKey(e: KeyboardEvent, down: boolean): void {
-    const c = controlFor(e.code, this.keymap);
-    if (!c) return;
-    e.preventDefault();
-    if (e.repeat) return;
-    // The keyboard takes over from a mouse used earlier in this QTE.
-    if (down) this.pointerUsed = false;
-    this.control(c, down);
   }
 
   private done(input: QteInput, showMs = 380): void {
@@ -744,7 +730,10 @@ export function mountQte(parent: HTMLElement, opts: QteMountOptions): () => void
     input: { gamepad: true },
     audio: { noAudio: true },
     banner: false,
-    scene: new QteScene({ ...opts, stateTarget: opts.stateTarget ?? parent }),
+    // Defensive and goalkeeper gestures have their own staging (FOO-8).
+    scene: opts.spec.defence
+      ? new DefenceScene(opts)
+      : new QteScene({ ...opts, stateTarget: opts.stateTarget ?? parent }),
   });
   return () => game.destroy(true);
 }

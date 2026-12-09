@@ -294,6 +294,7 @@ fn intervention_flow_choose_qte_resolve() {
                 power: spec.target_power,
             },
             QteKind::Dribble | QteKind::Pass | QteKind::Control => field_qte_perfect_input(&spec),
+            _ => fl_simulation::defensive_qte::ideal_input(&spec).expect("gesture cue"),
         };
         e.apply(&Command::MatchSubmitQte { input }).unwrap();
         let m = e.view().unwrap().live_match.unwrap();
@@ -357,6 +358,7 @@ fn qte_quality_is_monotonic_and_bounded() {
         target_power: 0.6,
         drift: 0.2,
         untimed: false,
+        defence: None,
         cue: None,
     };
     let mut last = 2.0;

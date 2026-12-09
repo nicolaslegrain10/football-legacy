@@ -99,9 +99,12 @@ export function powerTolerance(spec: QteSpec): number {
   return spec.window_ms / 1000;
 }
 
+/** Untimed (accessibility) mode stages every QTE this many times slower. */
+export const UNTIMED_FACTOR = 2.5;
+
 /** Staging slow-down: untimed (accessibility) mode plays the scene 2.5x slower. */
 export function timeScale(spec: QteSpec): number {
-  return spec.untimed ? 2.5 : 1;
+  return spec.untimed ? UNTIMED_FACTOR : 1;
 }
 
 /** Marker period of the timed QTEs, slowed down in untimed mode. */

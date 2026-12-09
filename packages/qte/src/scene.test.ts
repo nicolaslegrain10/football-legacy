@@ -111,6 +111,7 @@ const base: QteSpec = {
   drift: 0.2,
   untimed: false,
   cue: { kind: 'dribble', defender_side: 1, commit_ms: 900, weak_side: 0 },
+  defence: null,
 };
 
 const passCue = {

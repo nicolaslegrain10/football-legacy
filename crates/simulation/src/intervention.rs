@@ -22,6 +22,9 @@ pub struct PendingIntervention {
     pub def_strength: f32,
     pub keeper_strength: f32,
     pub fitness: Vec<(ActionKind, f32)>,
+    /// Reading of the defensive gesture once submitted (FOO-8).
+    #[serde(default)]
+    pub defence: Option<crate::defensive_qte::DefenceReading>,
 }
 
 pub fn qte_for(action: ActionKind) -> Option<QteKind> {
@@ -33,12 +36,14 @@ pub fn qte_for(action: ActionKind) -> Option<QteKind> {
         ThroughBall => Some(QteKind::Pass),
         KeepBall => Some(QteKind::Control),
         SquarePass | HoldPosition | HoldShape => None,
-        SlidingTackle | Intercept | ClearHeader | BlockShot | RushOut | Claim | Punch => {
-            Some(QteKind::Timing)
-        }
-        StandingTackle => Some(QteKind::Sequence),
-        Dive => Some(QteKind::Direction),
-        QuickThrow | LongKick => Some(QteKind::Power),
+        BlockShot | Claim | Punch => Some(QteKind::Timing),
+        // Defensive and goalkeeper gestures (see `crate::defensive_qte`).
+        SlidingTackle | StandingTackle => Some(QteKind::Tackle),
+        Intercept => Some(QteKind::Intercept),
+        ClearHeader => Some(QteKind::Aerial),
+        Dive => Some(QteKind::Save),
+        RushOut => Some(QteKind::RushOut),
+        QuickThrow | LongKick => Some(QteKind::Distribution),
         Jockey | TrackRunner | BoxOut | CloseDown | StayCentral | SlowDown => None,
     }
 }
@@ -587,6 +592,7 @@ pub fn build(
         def_strength,
         keeper_strength,
         fitness: fit,
+        defence: None,
     }
 }
 
@@ -630,14 +636,16 @@ fn make_qte(s: &mut MatchSession, kind: QteKind, skill: f32, pressure: f32) -> Q
             }
             QteKind::Direction => (3200.0 * factor.min(1.5)) as u32,
             QteKind::Power => (1600.0 - difficulty * 400.0) as u32,
-            // Gesture QTEs: refined by `gesture_cue` once the cue is known.
+            // Dribble, control and defensive gestures: refined once the cue is known.
             QteKind::Dribble | QteKind::Control => 2500,
             QteKind::Pass => (3600.0 * factor.min(1.5)) as u32,
+            _ => 2500,
         },
         sequence,
         target_power,
         drift: (0.12 + difficulty * 0.35) / factor.sqrt(),
         untimed: s.settings.untimed_qte,
+        defence: None,
         cue: None,
     }
 }
@@ -677,18 +685,24 @@ pub fn build_qte(
     spec
 }
 
-/// A gesture kind carries the cue of its own family, every other kind none.
+/// A field-player gesture kind carries a `GestureCue` of its own family, a
+/// defensive or goalkeeper gesture kind carries a `DefenceCue` (and no
+/// `GestureCue`), every other kind carries neither.
 pub fn spec_is_complete(spec: &QteSpec) -> bool {
-    matches!(
-        (spec.kind, &spec.cue),
-        (QteKind::Dribble, Some(GestureCue::Dribble { .. }))
-            | (QteKind::Pass, Some(GestureCue::Pass { .. }))
-            | (QteKind::Control, Some(GestureCue::Control { .. }))
-            | (
-                QteKind::Timing | QteKind::Sequence | QteKind::Direction | QteKind::Power,
-                None
-            )
-    )
+    (spec.defence.is_none()
+        && matches!(
+            (spec.kind, &spec.cue),
+            (QteKind::Dribble, Some(GestureCue::Dribble { .. }))
+                | (QteKind::Pass, Some(GestureCue::Pass { .. }))
+                | (QteKind::Control, Some(GestureCue::Control { .. }))
+                | (
+                    QteKind::Timing | QteKind::Sequence | QteKind::Direction | QteKind::Power,
+                    None
+                )
+        ))
+        || (crate::defensive_qte::is_defence_kind(spec.kind)
+            && spec.cue.is_none()
+            && spec.defence.is_some())
 }
 
 /// What a dribble, pass or control QTE asks the player to read. Varies with
@@ -994,6 +1008,9 @@ pub fn quality(spec: &QteSpec, input: &QteInput) -> Result<f32, String> {
     if !finite {
         return Err("non-finite QTE measurement".into());
     }
+    if let Some(r) = crate::defensive_qte::reading(spec, input)? {
+        return Ok(r.quality);
+    }
     if matches!(
         spec.kind,
         QteKind::Dribble | QteKind::Pass | QteKind::Control
@@ -1094,7 +1111,8 @@ pub fn choose(s: &mut MatchSession, action: ActionKind, players: &Players) -> Re
     let tags = pending.view.tags.clone();
     match qte_for(action) {
         Some(kind) => {
-            let spec = build_qte(s, kind, skill, pr, situation, &tags, players[&me].foot);
+            let mut spec = build_qte(s, kind, skill, pr, situation, &tags, players[&me].foot);
+            crate::defensive_qte::stage(s, &mut spec, action, situation, &tags);
             if !spec_is_complete(&spec) {
                 return Err("QTE kind and cue disagree".into());
             }
@@ -1116,20 +1134,30 @@ pub fn submit(s: &mut MatchSession, input: &QteInput, players: &Players) -> Resu
     let action = pending.view.chosen.ok_or("choose an action first")?;
     let spec = pending.view.qte.clone().ok_or("no QTE pending")?;
     let me = s.protagonist.expect("pending implies protagonist");
-    let m = match input {
-        QteInput::Auto => {
+    // One reading of the measurement gives both the quality and the verdict.
+    let defence = crate::defensive_qte::reading(&spec, input)?;
+    let m = match (input, defence) {
+        (QteInput::Auto, _) => {
             let skill = action_skill(&players[&me], action, pending.view.situation);
             Measured {
                 quality: auto_quality(s, skill),
                 forced_failure: false,
             }
         }
-        other => measure(&spec, other)?,
+        (_, Some(r)) => Measured {
+            quality: r.quality,
+            forced_failure: false,
+        },
+        (other, None) => measure(&spec, other)?,
     };
     let zone = match input {
         QteInput::Direction { zone, .. } => Some(*zone),
+        // "Let my player execute" a save: he dives like the automatic keeper,
+        // against the shot that was shown (resolved in `defending`).
+        QteInput::Auto if action == ActionKind::Dive => Some(s.rng.range_u32(0, 5) as u8),
         _ => None,
     };
+    s.pending.as_mut().expect("checked").defence = defence;
     resolve(
         s,
         action,
@@ -1559,6 +1587,12 @@ fn finish_resolution(
         outcome,
         xg,
         assisted,
+        finish: p
+            .view
+            .qte
+            .as_ref()
+            .and_then(|spec| spec.defence.as_ref())
+            .map(|cue| crate::defensive_qte::finish(cue, p.defence.as_ref())),
     };
     s.results.push(result.clone());
     s.last_result = Some(result);
