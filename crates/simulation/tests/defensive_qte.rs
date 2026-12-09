@@ -183,6 +183,82 @@ fn each_defensive_action_stages_its_own_gesture() {
     }
 }
 
+/// `spec_is_complete` (the check `choose` applies to every built spec): the
+/// six defensive kinds built by `build_qte` + `stage` are complete, and each
+/// condition of the defensive branch has a refusal test.
+#[test]
+fn defensive_specs_are_complete_and_incoherent_ones_are_refused() {
+    for (pos, situation, action, kind) in CASES {
+        let s = state(5, pos);
+        let mut m = (0..40).find_map(|i| session(&s, i, pos)).expect("on pitch");
+        open(&mut m, &s.players, situation, action);
+        let sp = spec(&m);
+        assert_eq!(sp.kind, kind);
+        assert!(intervention::spec_is_complete(&sp), "{action:?}");
+        assert!(sp.cue.is_none(), "{action:?}: no field-player cue");
+
+        // Defensive kind without its `defence` cue.
+        assert!(
+            !intervention::spec_is_complete(&QteSpec {
+                defence: None,
+                ..sp.clone()
+            }),
+            "{action:?}: no defence cue"
+        );
+        // Defensive kind that also carries a field-player cue.
+        let mate = QteSpec {
+            kind: QteKind::Dribble,
+            cue: Some(GestureCue::Dribble {
+                defender_side: 1,
+                commit_ms: 900,
+                weak_side: 0,
+            }),
+            defence: None,
+            ..sp.clone()
+        };
+        assert!(intervention::spec_is_complete(&mate));
+        assert!(
+            !intervention::spec_is_complete(&QteSpec {
+                cue: mate.cue.clone(),
+                ..sp.clone()
+            }),
+            "{action:?}: defence kind with a GestureCue"
+        );
+        // A generic or field-player kind that carries a `DefenceCue` (the UI
+        // would stage the defensive scene for it).
+        for other in [
+            QteKind::Timing,
+            QteKind::Direction,
+            QteKind::Sequence,
+            QteKind::Power,
+        ] {
+            assert!(
+                !intervention::spec_is_complete(&QteSpec {
+                    kind: other,
+                    ..sp.clone()
+                }),
+                "{other:?} with a DefenceCue"
+            );
+        }
+        assert!(
+            !intervention::spec_is_complete(&QteSpec {
+                defence: sp.defence.clone(),
+                ..mate.clone()
+            }),
+            "dribble with a DefenceCue"
+        );
+        assert!(
+            !intervention::spec_is_complete(&QteSpec {
+                kind: QteKind::Timing,
+                defence: sp.defence.clone(),
+                cue: mate.cue.clone(),
+                ..sp.clone()
+            }),
+            "generic kind with both cues"
+        );
+    }
+}
+
 #[test]
 fn cues_are_deterministic_for_a_seed() {
     let s = state(9, Position::Gk);

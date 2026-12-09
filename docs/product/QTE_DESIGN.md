@@ -42,8 +42,8 @@ Les **tags** (défenseur qui arrive, coéquipier qui appelle, gardien avancé, a
 | Penalty contre | Plonger (arrêt, deviner) |
 | Relance | Rapide (relance à la main), Longue (relance au pied), Calmer le jeu |
 
-## Les 7 QTE
-Timing, direction, séquence et puissance sont décrits ci-dessous ; dribble, passe et contrôle le sont dans la section suivante.
+## Les 13 QTE
+Timing, direction, séquence et puissance sont décrits ci-dessous. Les 3 gestes du joueur de champ (dribble, passe, contrôle) le sont dans la section « Gestes du joueur de champ (FOO-7) », et les 6 gestes défensifs et de gardien (tacle, interception, duel aérien, arrêt, sortie, relance) dans la section « QTE gestuels défensifs et de gardien (FOO-8) ».
 
 | Type | Mesure envoyée | Qualité calculée par le moteur |
 |---|---|---|

@@ -685,7 +685,9 @@ pub fn build_qte(
     spec
 }
 
-/// A gesture kind carries the cue of its own family, every other kind none.
+/// A field-player gesture kind carries a `GestureCue` of its own family, a
+/// defensive or goalkeeper gesture kind carries a `DefenceCue` (and no
+/// `GestureCue`), every other kind carries neither.
 pub fn spec_is_complete(spec: &QteSpec) -> bool {
     (spec.defence.is_none()
         && matches!(
