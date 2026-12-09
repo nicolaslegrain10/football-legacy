@@ -10,4 +10,12 @@ Machine de mesure : VM Linux, Intel Xeon 2,3 GHz, **2 cœurs**, 7 Go RAM, sans G
 | Taille d'une sauvegarde (début de saison 1) | — | ~150 ko JSON | `replay-check` |
 | Bundle JS | — | 1,7 Mo (477 ko gzip) | `vite build` ; Phaser domine (US-024) |
 
-Non mesuré à ce jour : FPS des QTE, latence IPC Tauri, mémoire de l'application desktop, temps de chargement d'une sauvegarde volumineuse. Ces mesures sont à ajouter avec le monde multi-pays (V0.4), seul point où les budgets risquent d'être contraints.
+## Mesures du 2026-12-04 (commit `01abd8af`, Linux, 16 cœurs, `--release`)
+
+| Mesure | Mesuré | Méthode |
+|---|---|---|
+| Saison jeune | 5,0 ms (0,45 ms par semaine) | `benchmark --careers 200` |
+| 2 000 carrières complètes · 44 977 saisons | 247,0 s d'horloge, 16 threads | [Journal de cette exécution](recette/2026-12-04-01abd8af/soak.log) · `soak --careers 2000 --seed 2026` |
+| Sauvegarde JSON à la retraite | médiane 1 628 ko · p95 1 747 ko · max 1 828 ko | idem |
+
+Non mesuré à ce jour : FPS des QTE, latence IPC Tauri, mémoire de l'application desktop, temps de chargement d'une sauvegarde volumineuse. Le monde multi-pays est livré (lot 11) : ces mesures restent à faire, car c'est là que les budgets risquent d'être contraints.

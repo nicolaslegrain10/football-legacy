@@ -3,11 +3,17 @@
 //! Every outcome is recorded as match events and statistics through the same
 //! helpers as the rest of the engine (shots, saves, fouls, cards).
 
+use crate::defensive_qte::{zone_of, Verdict};
 use crate::intervention::PendingIntervention;
-use crate::match_engine::{w_shooter, MatchSession, Players, ShotOrigin};
+use crate::match_engine::{w_shooter, MatchSession, Players, ShotFate, ShotOrigin};
 use fl_domain::matchday::*;
 use fl_domain::player::Position;
 use fl_domain::{Attr, PlayerId};
+
+/// Verdict imposed by a manual defensive gesture (`None` in automatic modes).
+fn verdict(p: &PendingIntervention) -> Option<Verdict> {
+    p.defence.map(|r| r.verdict).filter(|v| *v != Verdict::Play)
+}
 
 /// Returns (outcome, xG faced or created, follow-up situation).
 #[allow(clippy::too_many_arguments)]
@@ -118,7 +124,12 @@ fn outfield(
         s.line(me).duels += 1;
         s.line(opp).duels += 1;
     }
-    if s.rng.chance(p_ok) {
+    let forced = verdict(p);
+    let won = match forced {
+        Some(_) => false,
+        None => s.rng.chance(p_ok),
+    };
+    if won {
         if duel {
             s.sides[my_side.idx()].stats.duels_won += 1;
             s.line(me).duels_won += 1;
@@ -191,7 +202,12 @@ fn outfield(
             ClearHeader | BoxOut => 0.1,
             _ => 0.04,
         };
-        if s.rng.chance(foul_p) {
+        let foul = match forced {
+            Some(Verdict::Foul) => true,
+            Some(_) => false,
+            None => s.rng.chance(foul_p),
+        };
+        if foul {
             let in_box = matches!(
                 situation,
                 SituationKind::AerialDuel | SituationKind::ShotToBlock
@@ -255,6 +271,13 @@ fn keeper(
         return (OutcomeKind::NoEffect, 0.0, None);
     };
     let fin = finishing(players, opp, situation == SituationKind::KeeperCross);
+    let forced = verdict(p);
+    if action == RushOut && forced == Some(Verdict::Foul) {
+        // Came out late and took the attacker: penalty.
+        s.foul(my_side, me, opp, minute, true);
+        s.award_penalty(att, players);
+        return (OutcomeKind::PenaltyConceded, 0.76, None);
+    }
 
     if situation == SituationKind::KeeperCross {
         let p_ok = (0.2 + 0.72 * idx).clamp(0.05, 0.92);
@@ -279,11 +302,17 @@ fn keeper(
         return (out, xg, None);
     }
 
-    // Where the shooter aims (hidden): low corners most often.
-    let shot_zone = s
-        .rng
-        .weighted_index(&[0.12, 0.08, 0.12, 0.26, 0.16, 0.26])
-        .unwrap_or(3) as u8;
+    // Where the shooter aims: the shot the player was shown, if any
+    // (then it is on target), else hidden: low corners most often.
+    let shown = match p.view.qte.as_ref().and_then(|q| q.defence.as_ref()) {
+        Some(DefenceCue::Save { aim_x, aim_y, .. }) => Some(zone_of(*aim_x, *aim_y)),
+        _ => None,
+    };
+    let shot_zone = shown.unwrap_or_else(|| {
+        s.rng
+            .weighted_index(&[0.12, 0.08, 0.12, 0.26, 0.16, 0.26])
+            .unwrap_or(3) as u8
+    });
     let (xg, origin) = match situation {
         SituationKind::PenaltyAgainst => (0.76, ShotOrigin::Penalty),
         SituationKind::KeeperOneOnOne => (0.38, ShotOrigin::OpenPlay),
@@ -299,9 +328,12 @@ fn keeper(
             )
         }
     };
-    let save = match action {
-        RushOut => (0.15 + 0.75 * idx).clamp(0.05, 0.9),
-        StayCentral => save_factor(None, shot_zone, q, skill, true),
+    let save = match (action, p.defence) {
+        // Dived too late or too early, or left the near post open.
+        _ if forced.is_some() => 0.0,
+        (Dive, Some(r)) => ((0.2 + 0.72 * r.quality) * (0.6 + 0.6 * skill)).clamp(0.02, 0.95),
+        (RushOut, _) => (0.15 + 0.75 * idx).clamp(0.05, 0.9),
+        (StayCentral, _) => save_factor(None, shot_zone, q, skill, true),
         _ => save_factor(zone, shot_zone, q, skill, false),
     };
     // On-target probability depends on the shooter; the keeper only stops on-target shots.
@@ -309,9 +341,32 @@ fn keeper(
         ShotOrigin::Penalty => 0.9,
         _ => (0.45 + fin * 0.35 + xg * 0.4).clamp(0.3, 0.92),
     };
-    let p_goal = (on_target * (1.0 - save)).clamp(0.01, 0.92);
     let before = s.events.len();
-    let goal = s.record_shot(att, opp, None, xg, p_goal, origin, true);
+    let goal = if shown.is_some() {
+        // The player saw this shot cross the frame: it is a goal or a save,
+        // never a miss. A gesture that beat the keeper is a goal, and `save`
+        // already is the chance to stop a shot on target.
+        let p_goal = if forced.is_some() {
+            1.0
+        } else {
+            (1.0 - save).clamp(0.01, 0.98)
+        };
+        s.record_shot_as(att, opp, None, xg, p_goal, origin, true, ShotFate::OnTarget)
+    } else if forced.is_some() {
+        // Beaten by the gesture: no save is possible. On target it is a
+        // goal, otherwise it goes wide; the keeper is never credited a save.
+        let p_goal = (on_target * (1.0 - save)).clamp(0.01, 0.92);
+        let fate = if s.rng.chance(p_goal) {
+            ShotFate::OnTarget
+        } else {
+            ShotFate::Missed
+        };
+        let p = if fate == ShotFate::OnTarget { 1.0 } else { 0.0 };
+        s.record_shot_as(att, opp, None, xg, p, origin, true, fate)
+    } else {
+        let p_goal = (on_target * (1.0 - save)).clamp(0.01, 0.92);
+        s.record_shot(att, opp, None, xg, p_goal, origin, true)
+    };
     let last = s.events[before..]
         .iter()
         .rev()
@@ -344,6 +399,8 @@ fn distribution(
     let me = s.protagonist.expect("pending implies protagonist");
     let my_side = p.side;
     let p_ok = match action {
+        // Marked or under-hit target: picked off.
+        _ if verdict(p).is_some() => 0.0,
         SlowDown => 0.95,
         QuickThrow => (0.3 + 0.65 * idx).clamp(0.1, 0.95),
         _ => (0.25 + 0.6 * idx).clamp(0.1, 0.9),

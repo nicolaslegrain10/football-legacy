@@ -153,7 +153,12 @@ async function playMatches(page: Page, wanted: string[], maxWeeks = 30) {
             const sent = await play(page, kind as Kind, how === 'keyboard' ? 'keyboard' : 'mouse', {
               releaseOutside: how === 'mouse-outside',
             });
-            if (how === 'mouse-outside') expect(Date.now() - t0).toBeLessThan(2500);
+            if (how === 'mouse-outside') {
+              // The release outside the canvas ends the ~400 ms charge: resolving
+              // at the deadline instead would send a (near) full charge.
+              expect(Date.now() - t0).toBeLessThan(2500);
+              expect(Number(sent.power)).toBeLessThan(0.6);
+            }
             await expect(qte).toBeHidden({ timeout: 15_000 });
             done.set(scenario, sent);
           } else {
@@ -214,7 +219,7 @@ test('contact (volley, header): keyboard and mouse', async ({ page }) => {
 });
 
 /** Use the real engine to reach the penalty of a reproducible youth match. */
-async function preparePenalty(page: Page) {
+async function preparePenalty(page: Page, seed = 2) {
   async function send(command: Command): Promise<GameView> {
     const reply = await page.request.post('/api/command', { data: command });
     const envelope = await reply.json();
@@ -239,7 +244,7 @@ async function preparePenalty(page: Page) {
       family_background: 'supportive',
       favourite_club: 'US Bellerive',
       ambition: 'become_legend',
-      seed: 9,
+      seed,
       settings: {
         difficulty: 'standard',
         involvement: 'high',
@@ -281,7 +286,7 @@ async function preparePenalty(page: Page) {
       break;
     }
   }
-  throw new Error(`Seed 9 did not reach a penalty (ended in ${view.phase})`);
+  throw new Error(`Seed ${seed} did not reach a penalty (ended in ${view.phase})`);
 }
 
 for (const device of ['mouse', 'keyboard'] as const) {

@@ -7,7 +7,7 @@ use fl_domain::matchday::*;
 use fl_domain::player::Position;
 use fl_simulation::autoplay::default_input;
 use fl_simulation::data::GameData;
-use fl_simulation::intervention::{self, keeper_read_ms, measure, qte_for, quality};
+use fl_simulation::intervention::{self, keeper_read_ms, measure_shot, qte_for, quality};
 use fl_simulation::match_engine::MatchSession;
 use fl_simulation::Engine;
 
@@ -22,6 +22,8 @@ fn spec(kind: QteKind) -> QteSpec {
         drift: 0.2,
         untimed: false,
         charge_ms: 1000,
+        defence: None,
+        cue: None,
     }
 }
 
@@ -33,14 +35,14 @@ fn attacking_gestures_use_the_three_new_mechanics() {
     assert_eq!(qte_for(ActionKind::Header), Some(QteKind::Contact));
     assert_eq!(qte_for(ActionKind::PenaltyKick), Some(QteKind::Penalty));
     // The goalkeeper's dive keeps the zone-reading QTE.
-    assert_eq!(qte_for(ActionKind::Dive), Some(QteKind::Direction));
+    assert_eq!(qte_for(ActionKind::Dive), Some(QteKind::Save));
 }
 
 #[test]
 fn strike_reads_aim_and_power() {
     let s = spec(QteKind::Strike);
     // Dosed shot into the top-left corner: on target, top-left zone, well placed.
-    let m = measure(
+    let m = measure_shot(
         &s,
         ActionKind::Shoot,
         &QteInput::Strike {
@@ -56,7 +58,7 @@ fn strike_reads_aim_and_power() {
     assert!(m.quality > 0.95);
     assert!(m.placement.unwrap() > 0.7);
     // Same aim, over-hit: the ball rises over the bar.
-    let over = measure(
+    let over = measure_shot(
         &s,
         ActionKind::Shoot,
         &QteInput::Strike {
@@ -70,7 +72,7 @@ fn strike_reads_aim_and_power() {
     assert!(!over.on_target);
     assert!(over.quality <= 0.3);
     // Aimed outside the post: wide whatever the power.
-    let wide = measure(
+    let wide = measure_shot(
         &s,
         ActionKind::Shoot,
         &QteInput::Strike {
@@ -83,7 +85,7 @@ fn strike_reads_aim_and_power() {
     .unwrap();
     assert!(!wide.on_target);
     // A central shot is worse placed than a corner.
-    let centre = measure(
+    let centre = measure_shot(
         &s,
         ActionKind::Shoot,
         &QteInput::Strike {
@@ -112,7 +114,7 @@ fn strike_reads_aim_and_power() {
 fn contact_timing_deflects_the_ball() {
     let s = spec(QteKind::Contact);
     let header = |error_ms| {
-        measure(
+        measure_shot(
             &s,
             ActionKind::Header,
             &QteInput::Contact {
@@ -139,7 +141,7 @@ fn contact_timing_deflects_the_ball() {
         last = q;
     }
     // A volley is struck higher than a header.
-    let volley = measure(
+    let volley = measure_shot(
         &s,
         ActionKind::FirstTimeShot,
         &QteInput::Contact {
@@ -160,7 +162,7 @@ fn penalty_keeper_reads_a_telegraphed_aim() {
         "good keepers read faster"
     );
     let kick = |still_ms, spec: &QteSpec| {
-        measure(
+        measure_shot(
             spec,
             ActionKind::PenaltyKick,
             &QteInput::Penalty {
@@ -589,5 +591,5 @@ fn contact_aim_must_stay_within_the_goal_width() {
     assert!(quality(&c, &contact(1.0)).is_ok());
     assert!(quality(&c, &contact(-0.01)).is_err());
     assert!(quality(&c, &contact(1.01)).is_err());
-    assert!(measure(&c, ActionKind::Header, &contact(1.5), 0.5).is_err());
+    assert!(measure_shot(&c, ActionKind::Header, &contact(1.5), 0.5).is_err());
 }

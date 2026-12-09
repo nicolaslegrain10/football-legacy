@@ -29,6 +29,8 @@ function spec(kind: QteKind, extra: Partial<QteSpec> = {}): QteSpec {
     drift: 0.2,
     untimed: false,
     charge_ms: 1000,
+    defence: null,
+    cue: null,
     ...extra,
   };
 }
