@@ -20,9 +20,9 @@ sequenceDiagram
 ## Situations (6) et choix
 | Situation | Choix (QTE) |
 |---|---|
-| Ballon à 25 m | Frapper (timing), Passe en profondeur (puissance), Dribbler (séquence), Conserver |
-| Occasion dans la surface | Reprise en une touche (timing), Contrôle puis placer (direction), Remise (auto), Dribbler (séquence) |
-| Contre-attaque | Dribbler, Profondeur, Frapper, Conserver |
+| Ballon à 25 m | Frapper (timing), Passe en profondeur (passe), Dribbler (dribble), Conserver (contrôle) |
+| Occasion dans la surface | Reprise en une touche (timing), Contrôle puis placer (direction), Remise (auto), Dribbler (dribble) |
+| Contre-attaque | Dribbler (dribble), Profondeur (passe), Frapper (timing), Conserver (contrôle) |
 | Centre | Tête (timing), Reprise (timing), Laisser filer |
 | Penalty | Tirer (direction, gardien qui plonge) |
 | Pressing | Presser (timing), Garder sa position |
@@ -32,15 +32,18 @@ Les **tags** (défenseur qui arrive, coéquipier qui appelle, gardien avancé, a
 ## Situations défensives et de gardien (lot 5)
 | Situation | Choix (QTE) |
 |---|---|
-| Attaquant qui fonce | Tacle debout (séquence), Tacle glissé (timing, risque de faute), Temporiser |
-| Passe en profondeur | Couper (timing), Suivre l'attaquant |
-| Duel aérien | Dégager de la tête (timing), Marquer l'attaquant |
+| Attaquant qui fonce | Tacle debout (tacle), Tacle glissé (tacle, faute si tardif), Temporiser |
+| Passe en profondeur | Couper (interception), Suivre l'attaquant |
+| Duel aérien | Dégager de la tête (duel aérien), Marquer l'attaquant |
 | Frappe à contrer | Contrer (timing), Fermer l'angle |
-| Frappe au but (gardien) | Plonger (direction : lire la zone), Rester au centre |
-| Un contre un | Sortir (timing), Plonger (direction) |
+| Frappe au but (gardien) | Plonger (arrêt), Rester au centre |
+| Un contre un | Sortir (sortie), Plonger (arrêt) |
 | Centre (gardien) | Capter (timing), Boxer (timing) |
-| Penalty contre | Plonger (direction) |
-| Relance | Rapide (puissance), Longue (puissance), Calmer le jeu |
+| Penalty contre | Plonger (arrêt, deviner) |
+| Relance | Rapide (relance à la main), Longue (relance au pied), Calmer le jeu |
+
+## Les 13 QTE
+Timing, direction, séquence et puissance sont décrits ci-dessous. Les 3 gestes du joueur de champ (dribble, passe, contrôle) le sont dans la section « Gestes du joueur de champ (FOO-7) », et les 6 gestes défensifs et de gardien (tacle, interception, duel aérien, arrêt, sortie, relance) dans la section « QTE gestuels défensifs et de gardien (FOO-8) ».
 
 ## Cadence : 10 QTE par match complet (FOO-5)
 Module `crates/simulation/src/cadence.rs`, paramètre `intervention.qte_per_90` (10) dans `game-data/balancing/default.json`.
@@ -58,13 +61,39 @@ Module `crates/simulation/src/cadence.rs`, paramètre `intervention.qte_per_90` 
 
 Limites : le moteur n'a ni prolongations ni blessures en cours de match ; la règle « cible proportionnelle au temps restant à l'entrée » les couvrira. Un joueur humain qui refuse systématiquement les actions avec QTE en fin de match peut finir sous la cible : c'est son choix. Le niveau d'implication (faible, normal, élevé) ne change plus la cible, seulement la part de déclencheurs naturels.
 
-## Les 4 QTE
 | Type | Mesure envoyée | Qualité calculée par le moteur |
 |---|---|---|
 | Timing | erreur signée en ms | 1 − 0,15·e/f dans la fenêtre f, puis décroissance |
 | Direction | zone 0-5 + écart au centre 0-1 | (1 − écart)^1,2 ; zone vs plongeon du gardien |
 | Séquence | correctes / total / durée | ratio, ×0,6 si hors délai |
 | Puissance | puissance 0-1 | écart à la cible vs tolérance |
+
+## Gestes du joueur de champ (FOO-7)
+Trois familles gestuelles remplacent la séquence de flèches du dribble et la jauge abstraite de la passe, et donnent un geste à « Conserver ». Le moteur génère un **indice** (`GestureCue`) que l'interface met en scène ; l'interface ne renvoie que des mesures brutes, exprimées en temps moteur (le mode sans contrainte de temps ralentit la scène ×2,5 sans changer la mesure).
+
+| Famille | Action | Ce qu'il faut lire | Mesure envoyée | Lecture du moteur |
+|---|---|---|---|---|
+| **Dribble** | Dribbler | le défenseur s'engage d'un côté à `commit_ms` | côté choisi (−1/0/1) + temps de réaction (ms, négatif = deviné) | côté opposé : qualité selon la réaction (fenêtre ≈ 350 ms) ; deviné trop tôt : 0,2 à 0,55 ; même côté ou immobile : **échec imposé** (ballon perdu) ; côté du pied faible : ×0,88 |
+| **Passe** | Passe en profondeur | course du coéquipier (départ, vitesse), position et rayon de l'intercepteur | point visé sur la course + puissance + instant de lâcher | point visé vs position du coéquipier à l'arrivée du ballon (temps de vol `1100 − 700·puissance` ms) ; dosage vs puissance idéale (trop appuyée : ×0,85) ; balle molle (< 0,7) dans le rayon de l'intercepteur : **interception imposée** ; pied faible : tolérances ×0,8 |
+| **Contrôle** | Conserver | hauteur et vitesse du ballon, instant d'arrivée, côté du presseur | erreur de contact (ms) + amorti 0-1 (durée d'appui) + orientation (−1/0/1) | timing du contact ; amorti vs idéal `0,2 + 0,45·vitesse + 0,3·hauteur` ; orienté vers le presseur ×0,55, protéger ×0,85 ; pied faible : tolérances ×0,8 |
+
+Variantes : **zone** (dans la surface, le défenseur attend 250 ms de plus ; l'intercepteur couvre 0,03 de plus, et 0,02 de moins en contre-attaque ou en espace ouvert ; en contre-attaque le ballon du contrôle est plus rapide de 0,1), **pression** (défenseur qui arrive : il s'engage 200 ms plus tôt et presse toujours au contrôle ; la pression élargit le rayon de l'intercepteur jusqu'à 0,06), **coéquipier** (tag « coéquipier qui appelle » ou « ligne haute » : il court plus vite de 0,06), **pied** (pied faible du joueur ou tag « mauvais pied »). Ce que l'interface dessine vient de l'indice, jamais d'une règle recopiée : tolérance effective de la zone de dosage (déjà réduite au pied faible), seuil de passe appuyée, durée de montée de la jauge de passe (`charge_ms`), temps de vol (`flight_fast_ms`, `flight_slow_ms`), durée d'amorti complet (`cushion_full_ms`), côté du pied faible. La scène n'affiche aucun verdict : le résultat vient du moteur. Les zones de danger sont hachurées et les côtés du pied faible sont marqués par un triangle plein, pour ne pas reposer sur la seule couleur. La scène continue de s'animer après le geste (horloge d'affichage distincte de celle des mesures), y compris au ralenti. Les mesures hors bornes (`reaction_ms` ou `error_ms` au-delà de ±600 000 ms) sont refusées. Une passe perdue produit un événement `Interception`. Un QTE gestuel sans indice cohérent se termine en `auto`.
+
+Les indices sont tirés du flux aléatoire du match : même graine et mêmes commandes, même QTE.
+
+La simulation automatique et « laisser mon joueur exécuter » ne passent pas par ces mesures : leur résolution est inchangée, et ils n'émettent pas l'événement `Interception` de la passe interceptée (réservé au geste joué), si bien que les sauvegardes et le rapport d'équilibrage ne bougent pas. Les mesures de dribble et de contrôle au-delà de ±600 000 ms (mode sans contrainte de temps) sont ramenées à la borne, jamais refusées.
+
+## QTE gestuels défensifs et de gardien (FOO-8)
+Le moteur tire un **indice** (`QteSpec.defence`, type `DefenceCue`) avec le RNG du match ; l'UI le met en scène et renvoie des **mesures brutes** en temps moteur (le mode sans contrainte de temps ne fait que ralentir la scène ×2,5). Le moteur (`crates/simulation/src/defensive_qte.rs`) en tire une qualité et, si le geste l'a rendu inévitable, un **verdict imposé** : faute ou échec. Une bonne exécution n'est jamais une réussite garantie : `defending.rs` tire toujours les dés avec la qualité, les compétences et l'adversaire. Fenêtre `f` = `window_ms` (ms), tolérance spatiale `f/1000`.
+
+| Geste | Ce que le joueur lit | Mesure envoyée | Faute imposée | Échec imposé |
+|---|---|---|---|---|
+| **Tacle** | l'attaquant pousse son ballon d'un côté ; il s'éloigne du pied à `exposed_ms` | erreur signée (ms) + côté du tacle | trop tôt (< −2f) : à travers l'homme ; glissé tardif (> 2f) : par derrière | mauvais côté ; debout tardif (> 3f) ; aucun engagement (≥ 900 ms) |
+| **Interception** | la passe part à `pass_ms`, croise la ligne du défenseur à `cross_ms` | position sur la ligne au croisement + instant du premier mouvement | — | parti avant la passe (le passeur change de côté) ; hors de portée (> 2 × allonge) |
+| **Duel aérien** | point de chute, attaquant, départ (`start`), ballon à hauteur de tête (ligne verte) exactement à `peak_ms` | position au saut + erreur de saut signée | saut tôt (< −f) collé à l'attaquant | saut tardif (> 3f) ; loin du point de chute |
+| **Arrêt** | élan du tireur, puis trajectoire du ballon vers le point visé | point de plongeon (unités de but) + départ du plongeon / frappe | — | plongeon trop tard pour arriver ; parti avant la frappe hors penalty ; trop loin |
+| **Sortie** | l'attaquant approche ; touche longue à `touch_ms` ; angle vers les poteaux ; ligne ballon → centre du but | position brute du gardien (`keeper_x`) + erreur de sortie ; le moteur calcule l'angle fermé (`attacker_x × depth`) et l'atteignabilité | sortie tardive (> 3f) : penalty | sortie trop tôt (lob, contournement) ; premier poteau ouvert ; jamais sorti |
+| **Relance** | trois partenaires, distance, marquage | cible choisie + puissance | — | partenaire marqué ; ballon trop court |
 
 ## Résolution
 `indice = 0,45·compétence + 0,33·exécution + 0,22·pertinence − défense adverse − fatigue − pression`.
@@ -73,9 +102,13 @@ Pour un tir : `P(but) = xG × (0,35 + 1,25·q) × (0,6 + 0,8·compétence) × ga
 - Un QTE raté n'est pas forcément catastrophique : faute obtenue, corner, simple perte de balle…
 - Des enchaînements naturels : dribble réussi → occasion dans la surface ; pressing réussi → contre-attaque ; dribble fauté dans la surface → penalty.
 
-## Accessibilité
-Clavier (Espace/Entrée, flèches, ZQSD, WASD), souris, manette (A + croix), assistance (fenêtres ×1,4), mode sans contrainte de temps, « laisser mon joueur exécuter », résolution automatique de tous les QTE (paramètre), réduction des animations. Les délais dépassés résolvent l'action : aucun blocage possible.
+Qualité : courbes partagées (1 au geste parfait, 0,85 au bord de la tolérance, puis décroissance) sur le temps et la distance ; l'arrêt mesure en mètres réels (but 7,32 × 2,44 m) avec une allonge qui diminue si le plongeon part tard. Les positions impossibles à atteindre (vitesse de l'indice), les mesures non finies et les durées hors de ±600 000 ms sont refusées (`Err`). L'aide « position idéale » de la sortie est décidée par le moteur (`assist` dans l'indice).
 
+Résolution (`defending.rs`) : faute imposée → faute comptée, carton éventuel, penalty si dans la surface (sortie fautive : toujours penalty) ; échec imposé → le duel est perdu ou la relance interceptée, sans tirage ; un gardien battu n'est jamais crédité d'un arrêt. Un tir montré au joueur (indice d'arrêt) est cadré : l'issue est un arrêt ou un but, jamais « à côté » ; seul un tir non montré (sortie battue) peut finir à côté. Sans verdict, la formule existante s'applique ; pour le plongeon, l'arrêt vaut `(0,2 + 0,72·q) × (0,6 + 0,6·compétence)` et la zone de frappe est celle montrée au joueur.
+
+« Laisser mon joueur exécuter » joue l'indice montré : le gardien plonge comme le gardien automatique contre le tir affiché (même zone, même cadrage), avec la qualité d'une exécution automatique. La simulation automatique (`auto_resolve`, sans indice) ne passe pas par ces gestes : le `balance-report` n'est pas modifié.
+
+Fin de l'action : le résultat (`InterventionResult.finish`) renvoie l'indice joué, le verdict, le point d'arrivée du ballon et la position du geste ; l'UI les met en scène (`defence-outcome.ts`) : balle récupérée = ballon aux pieds du défenseur, arrêt = gardien sur le ballon, but = ballon au point visé et gardien battu, faute = coup de sifflet.
 Le remappage des touches existe dans le code (`KeyMap`) ; l'écran de remappage est au backlog (US-015).
 
 ## Lisibilité (FOO-30)

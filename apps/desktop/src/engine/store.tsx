@@ -97,9 +97,11 @@ export function GameProvider({ children, client }: { children: ReactNode; client
             const key =
               e.code === 'invalid_input'
                 ? `create.errors.${e.message}`
-                : known.includes(e.code)
-                  ? `error.${e.code}`
-                  : 'error.generic';
+                : e.code === 'save_too_large'
+                  ? 'saves.import_too_large'
+                  : known.includes(e.code)
+                    ? `error.${e.code}`
+                    : 'error.generic';
             push({ kind: 'error', key, params: { message: e.message } });
           }
         } else {

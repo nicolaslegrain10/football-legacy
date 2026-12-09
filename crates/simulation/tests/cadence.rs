@@ -93,6 +93,46 @@ fn qte_input(spec: &QteSpec) -> QteInput {
         QteKind::Power => QteInput::Power {
             power: spec.target_power,
         },
+        QteKind::Dribble | QteKind::Pass | QteKind::Control => field_qte_perfect_input(spec),
+        _ => fl_simulation::defensive_qte::ideal_input(spec).expect("gesture cue"),
+    }
+}
+
+/// Ideal raw measurement for a dribble, pass or control QTE.
+fn field_qte_perfect_input(spec: &QteSpec) -> QteInput {
+    match spec.cue.clone().expect("gesture QTE carries a cue") {
+        GestureCue::Dribble { defender_side, .. } => QteInput::Dribble {
+            side: -defender_side,
+            reaction_ms: 120,
+        },
+        GestureCue::Pass {
+            mate_from,
+            mate_speed,
+            ..
+        } => {
+            let power = spec.target_power;
+            let release_ms = 0;
+            let t = (release_ms as f32 + intervention::pass_travel_ms(power)) / 1000.0;
+            QteInput::Pass {
+                aim: (mate_from + mate_speed * t).min(1.0),
+                power,
+                release_ms,
+            }
+        }
+        GestureCue::Control {
+            ball_height,
+            ball_pace,
+            pressure_side,
+            ..
+        } => QteInput::Control {
+            error_ms: 10,
+            cushion: intervention::ideal_cushion(ball_height, ball_pace),
+            turn: if pressure_side == 0 {
+                1
+            } else {
+                -pressure_side
+            },
+        },
     }
 }
 

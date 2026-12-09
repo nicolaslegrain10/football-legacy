@@ -28,7 +28,7 @@ fn usage() {
          season         --seed N               simulate a full season on autopilot\n  \
          career         --seed N --seasons K   simulate K seasons\n  \
          benchmark      --careers N            time N one-season careers\n  \
-         validate-data                         validate embedded game data\n  \
+         validate-data  [--data-dir DIR]       validate embedded game data, or a data folder (manifest.json)\n  \
          balance-report --matches N --careers K  statistical report vs. targets\n  \
          replay-check   --seed N               verify determinism (replay == original)\n  \
          soak           --careers N --seed S --threads T  whole careers, all positions (acceptance)\n  \
@@ -49,7 +49,11 @@ fn main() {
         "season" => cmd_career(seed, 1),
         "career" => cmd_career(seed, arg(&args, "--seasons", 3)),
         "benchmark" => cmd_benchmark(arg(&args, "--careers", 100)),
-        "validate-data" => cmd_validate(),
+        "validate-data" => cmd_validate(
+            args.windows(2)
+                .find(|w| w[0] == "--data-dir")
+                .map(|w| w[1].as_str()),
+        ),
         "balance-report" => cmd_balance(
             arg(&args, "--matches", 2000),
             arg(&args, "--careers", 200),
@@ -240,16 +244,33 @@ fn cmd_benchmark(careers: u32) -> i32 {
     0
 }
 
-fn cmd_validate() -> i32 {
-    let d = GameData::embedded();
+fn cmd_validate(data_dir: Option<&str>) -> i32 {
+    let loaded;
+    let d = match data_dir {
+        None => GameData::embedded(),
+        Some(dir) => match GameData::from_dir(std::path::Path::new(dir)) {
+            Ok(x) => {
+                loaded = x;
+                &loaded
+            }
+            Err(e) => {
+                for line in e.lines() {
+                    eprintln!("ERROR: {line}");
+                }
+                return 1;
+            }
+        },
+    };
     let p = d.validate();
     if p.is_empty() {
         println!(
-            "OK — {} clubs, {} events, {} agents, {} name pools, data version {}",
+            "OK — {} clubs, {} competitions, {} events, {} agents, {} name pools, {} countries, data version {}",
             d.clubs.len(),
+            d.competitions.len(),
             d.events.len(),
             d.agents.len(),
             d.names.len(),
+            d.countries.len(),
             d.version
         );
         0

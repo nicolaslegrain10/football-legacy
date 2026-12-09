@@ -232,6 +232,20 @@ pub struct SponsorsFile {
     pub brands: Vec<BrandDef>,
 }
 
+/// A country of the data set (`countries/countries.json`): nationality offered
+/// at career creation and code used by clubs, competitions and name pools.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct CountryDef {
+    pub code: String,
+    pub name_key: String,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct CountriesFile {
+    pub version: u32,
+    pub countries: Vec<CountryDef>,
+}
+
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct EventsFile {
     pub version: u32,
@@ -251,6 +265,8 @@ pub struct GameData {
     pub agents: Vec<AgentDef>,
     pub international: InternationalFile,
     pub sponsors: SponsorsFile,
+    /// Countries of the data set, in display order (FOO-20).
+    pub countries: Vec<CountryDef>,
     /// Stable fingerprint of the data set; stored in saves.
     pub version: String,
 }
@@ -267,6 +283,44 @@ pub struct RawFiles<'a> {
     pub agents: &'a [&'a str],
     pub international: &'a str,
     pub sponsors: &'a str,
+    pub countries: &'a str,
+}
+
+/// `manifest.json` of a data folder (FOO-20): the files to load, by kind and
+/// in order. The first competition is the starting one. Paths are relative
+/// to the folder. The embedded data set lists the same files as
+/// `game-data/manifest.json` (checked by a test).
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct Manifest {
+    pub version: u32,
+    pub clubs: Vec<String>,
+    pub competitions: Vec<String>,
+    pub names: Vec<String>,
+    pub balancing: String,
+    pub events: Vec<String>,
+    pub agents: Vec<String>,
+    pub international: String,
+    pub sponsors: String,
+    pub countries: String,
+}
+
+impl Manifest {
+    pub const FILE: &'static str = "manifest.json";
+
+    /// Every file of the manifest, in loading order.
+    pub fn files(&self) -> Vec<&str> {
+        let mut v: Vec<&str> = Vec::new();
+        v.extend(self.clubs.iter().map(String::as_str));
+        v.extend(self.competitions.iter().map(String::as_str));
+        v.extend(self.names.iter().map(String::as_str));
+        v.push(&self.balancing);
+        v.extend(self.events.iter().map(String::as_str));
+        v.extend(self.agents.iter().map(String::as_str));
+        v.push(&self.international);
+        v.push(&self.sponsors);
+        v.push(&self.countries);
+        v
+    }
 }
 
 const EMBEDDED_EVENTS: &[&str] = &[
@@ -292,11 +346,55 @@ const EMBEDDED_NAMES: &[&str] = &[
     include_str!("../../../game-data/names/bel.json"),
 ];
 
+/// Replace the `kind[i]` prefix of a loading error by the file name.
+fn name_files(e: String, m: &Manifest) -> String {
+    let lists: [(&str, &[String]); 5] = [
+        ("clubs", &m.clubs),
+        ("competitions", &m.competitions),
+        ("names", &m.names),
+        ("events", &m.events),
+        ("agents", &m.agents),
+    ];
+    for (kind, files) in lists {
+        for (i, f) in files.iter().enumerate() {
+            if let Some(rest) = e.strip_prefix(&format!("{kind}[{i}]:")) {
+                return format!("{f}:{rest}");
+            }
+        }
+    }
+    for (kind, f) in [
+        ("balancing", &m.balancing),
+        ("international", &m.international),
+        ("sponsors", &m.sponsors),
+        ("countries", &m.countries),
+    ] {
+        if let Some(rest) = e.strip_prefix(&format!("{kind}:")) {
+            return format!("{f}:{rest}");
+        }
+    }
+    e
+}
+
 impl GameData {
+    /// Embedded data set (fallback for the modules not yet migrated to the
+    /// injected data, FOO-20).
     pub fn embedded() -> &'static GameData {
+        Self::embedded_arc()
+    }
+
+    /// Shared handle on the embedded data set, to inject into an `Engine`.
+    pub fn shared() -> std::sync::Arc<GameData> {
+        std::sync::Arc::clone(Self::embedded_arc())
+    }
+
+    fn embedded_arc() -> &'static std::sync::Arc<GameData> {
         use std::sync::OnceLock;
-        static DATA: OnceLock<GameData> = OnceLock::new();
-        DATA.get_or_init(|| {
+        static DATA: OnceLock<std::sync::Arc<GameData>> = OnceLock::new();
+        DATA.get_or_init(|| std::sync::Arc::new(Self::load_embedded()))
+    }
+
+    fn load_embedded() -> GameData {
+        {
             GameData::from_json_files(RawFiles {
                 clubs: &[
                     include_str!("../../../game-data/clubs/regional_u14.json"),
@@ -320,9 +418,56 @@ impl GameData {
                 agents: EMBEDDED_AGENTS,
                 international: include_str!("../../../game-data/international/nations.json"),
                 sponsors: include_str!("../../../game-data/sponsors/sponsors.json"),
+                countries: include_str!("../../../game-data/countries/countries.json"),
             })
             .expect("embedded game data must be valid")
+        }
+    }
+
+    /// Load a data folder described by its `manifest.json` (FOO-20). Adding a
+    /// competition or a clubs file only takes a data change. Errors cite the
+    /// file concerned.
+    pub fn from_dir(dir: &std::path::Path) -> Result<GameData, String> {
+        let read =
+            |rel: &str| std::fs::read_to_string(dir.join(rel)).map_err(|e| format!("{rel}: {e}"));
+        let manifest: Manifest = serde_json::from_str(&read(Manifest::FILE)?)
+            .map_err(|e| format!("{}: {e}", Manifest::FILE))?;
+        let read_all = |files: &[String]| -> Result<Vec<String>, String> {
+            files.iter().map(|f| read(f)).collect()
+        };
+        let clubs = read_all(&manifest.clubs)?;
+        let competitions = read_all(&manifest.competitions)?;
+        let names = read_all(&manifest.names)?;
+        let events = read_all(&manifest.events)?;
+        let agents = read_all(&manifest.agents)?;
+        let balancing = read(&manifest.balancing)?;
+        let international = read(&manifest.international)?;
+        let sponsors = read(&manifest.sponsors)?;
+        let countries = read(&manifest.countries)?;
+        let event_files_r: Vec<&str> = manifest.events.iter().map(String::as_str).collect();
+        fn refs(v: &[String]) -> Vec<&str> {
+            v.iter().map(String::as_str).collect()
+        }
+        let (clubs_r, competitions_r, names_r, events_r, agents_r) = (
+            refs(&clubs),
+            refs(&competitions),
+            refs(&names),
+            refs(&events),
+            refs(&agents),
+        );
+        GameData::from_json_files(RawFiles {
+            clubs: &clubs_r,
+            competitions: &competitions_r,
+            names: &names_r,
+            balancing: &balancing,
+            events: &events_r,
+            event_files: &event_files_r,
+            agents: &agents_r,
+            international: &international,
+            sponsors: &sponsors,
+            countries: &countries,
         })
+        .map_err(|e| name_files(e, &manifest))
     }
 
     pub fn from_json_files(raw: RawFiles<'_>) -> Result<GameData, String> {
@@ -373,6 +518,8 @@ impl GameData {
             serde_json::from_str(raw.international).map_err(|e| format!("international: {e}"))?;
         let sponsors: SponsorsFile =
             serde_json::from_str(raw.sponsors).map_err(|e| format!("sponsors: {e}"))?;
+        let countries: CountriesFile =
+            serde_json::from_str(raw.countries).map_err(|e| format!("countries: {e}"))?;
         let mut fingerprint = Vec::new();
         for s in raw
             .clubs
@@ -401,6 +548,10 @@ impl GameData {
             agents,
             international,
             sponsors,
+            countries: countries.countries,
+            // The countries file is left out of the fingerprint on purpose: it does
+            // not affect the simulation, and adding it would change the data
+            // version of every existing save.
             version: format!("data-{:016x}", fnv1a(&fingerprint)),
         };
         let problems = data.validate();
@@ -587,7 +738,61 @@ impl GameData {
                 }
             }
         }
+        p.extend(self.validate_countries());
         p.extend(crate::narrative::validate_events(&self.events));
+        p
+    }
+
+    /// `countries.json` (FOO-20): well-formed, unique codes, each known as a
+    /// nation, and every country code of clubs, competitions and name pools
+    /// declared in it.
+    fn validate_countries(&self) -> Vec<String> {
+        const FILE: &str = "countries/countries.json";
+        let mut p = Vec::new();
+        if self.countries.is_empty() {
+            p.push(format!("{FILE}: no country defined"));
+        }
+        let mut codes = std::collections::BTreeSet::new();
+        for c in &self.countries {
+            if c.code.len() != 3 || !c.code.bytes().all(|b| b.is_ascii_uppercase()) {
+                p.push(format!(
+                    "{FILE}: invalid country code '{}' (3 uppercase letters expected)",
+                    c.code
+                ));
+            } else if !self.international.nations.iter().any(|n| n.code == c.code) {
+                p.push(format!(
+                    "{FILE}: unknown country code '{}' (not a nation of international/nations.json)",
+                    c.code
+                ));
+            }
+            if !codes.insert(c.code.as_str()) {
+                p.push(format!("{FILE}: country '{}' defined twice", c.code));
+            }
+            if c.name_key.is_empty() {
+                p.push(format!("{FILE}: country '{}' has no name_key", c.code));
+            }
+        }
+        let mut used: Vec<(String, &str)> = Vec::new();
+        used.extend(
+            self.clubs
+                .iter()
+                .map(|c| (format!("club '{}'", c.key), c.country.as_str())),
+        );
+        used.extend(
+            self.competitions
+                .iter()
+                .map(|c| (format!("competition '{}'", c.id), c.country.as_str())),
+        );
+        used.extend(
+            self.names
+                .iter()
+                .map(|n| ("name pool".to_string(), n.nationality.as_str())),
+        );
+        for (what, code) in used {
+            if !codes.contains(code) {
+                p.push(format!("{what}: country '{code}' missing from {FILE}"));
+            }
+        }
         p
     }
 }

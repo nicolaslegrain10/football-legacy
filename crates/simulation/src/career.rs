@@ -755,6 +755,8 @@ pub fn advance_until(s: &mut GameState, target: AdvanceTarget) -> Result<(), Str
         if step > 0 && (s.narrative.active.is_some() || s.phase == Phase::SeasonEnd) {
             break;
         }
+        #[cfg(any(test, feature = "fault-injection"))]
+        crate::fault::advance_step(step)?;
         let injured_before = s.protagonist().state.injury_weeks > 0;
         match s.phase {
             Phase::Week => advance_week(s)?,

@@ -212,6 +212,24 @@ test('controls can be remapped and are kept', async ({ page }) => {
   await expect(page.getByText('KeyX')).toBeVisible();
 });
 
+test('the nationality list comes from the engine catalog', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('new-career').click();
+  // Order of game-data/countries/countries.json, labels from the fr localization.
+  await expect(page.getByTestId('nationality').locator('option')).toHaveText([
+    'France',
+    'Belgique',
+    'Suisse',
+    'Canada',
+    'Sénégal',
+    'Maroc',
+    'Portugal',
+    "Côte d'Ivoire",
+    'Algérie',
+    'Cameroun',
+  ]);
+});
+
 test('a goalkeeper career gets goalkeeper interventions', async ({ page }) => {
   await page.goto('/');
   await page.getByTestId('new-career').click();
@@ -376,4 +394,28 @@ test('the Hall of Fame is reachable from the title screen', async ({ page }) => 
   await page.goto('/');
   await page.getByTestId('hall-of-fame-button').click();
   await expect(page.getByRole('heading', { name: 'Hall of Fame' })).toBeVisible();
+});
+
+test('oversized or damaged save files are refused with a clear message', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Charger une partie' }).click();
+  const input = page.getByTestId('import-file');
+  // Over 16 MiB: refused by the UI before reading the file.
+  await input.setInputFiles({
+    name: 'huge.json',
+    mimeType: 'application/json',
+    buffer: Buffer.alloc(16 * 1024 * 1024 + 1, 0x20),
+  });
+  await expect(page.locator('.toasts')).toContainText(
+    'Ce fichier est trop volumineux pour être une sauvegarde.',
+  );
+  // Damaged file: the engine answers save_corrupted, and keeps answering.
+  await input.setInputFiles({
+    name: 'damaged.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from('{"state_format":1}'),
+  });
+  await idle(page);
+  await expect(page.locator('.toasts')).toContainText('Sauvegarde endommagée');
+  await expect(page.getByRole('row', { name: /damaged|huge/ })).toHaveCount(0);
 });

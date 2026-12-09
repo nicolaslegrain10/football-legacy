@@ -8,6 +8,7 @@ Source unique : `crates/domain/src/contracts.rs`. Types TypeScript générés pa
 | type | Paramètres | Phase |
 |---|---|---|
 | `get_view` | — | toutes |
+| `get_catalog` | — | toutes, sans carrière (nationalités, archétypes par poste) |
 | `new_career` | `input: NewCareerInput` | — |
 | `set_week_plan` | `plan` | Week |
 | `resolve_event` | `choice` | Week (événement actif) |
@@ -22,7 +23,7 @@ Source unique : `crates/domain/src/contracts.rs`. Types TypeScript générés pa
 | `list_saves`, `save`, `load`, `delete_save` | `slot`, `label` | toutes (pas de sauvegarde en match) |
 
 ## Réponse
-`Response { contract_version, view: GameView?, saves?, notice? }` ou `ApiError { code, message }`.
+`Response { contract_version, view: GameView?, saves?, notice?, export?, hall_of_fame?, catalog? }` (`catalog` : réponse à `get_catalog`, données de référence issues des données de jeu du moteur) ou `ApiError { code, message }`.
 Codes : `no_career`, `invalid_input`, `rejected`, `bad_request`, `save_not_found`, `save_corrupted`, `save_incompatible`, `invalid_slot`, `db_error`.
 
 ## Transports
