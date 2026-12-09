@@ -120,73 +120,89 @@ impl Engine {
             }
             _ => {}
         }
-        let s = self
+        self.transact(cmd, |s| dispatch(s, cmd))
+    }
+
+    /// Run a state-changing command as a transaction (FOO-17): the handler works
+    /// on a copy of the state, and the copy replaces the current state only if
+    /// the handler succeeds. On error, or if the handler panics, the state and
+    /// the command log are left exactly as they were, so `replay(origin, log)`
+    /// always rebuilds the current state.
+    fn transact(
+        &mut self,
+        cmd: &Command,
+        handler: impl FnOnce(&mut GameState) -> Result<(), String>,
+    ) -> Result<(), ApiError> {
+        let mut next = self
             .state
-            .as_mut()
-            .ok_or_else(|| err("no_career", "no career loaded"))?;
-        let r: Result<(), String> = match cmd {
-            Command::SetWeekPlan { plan } => {
-                if s.phase != Phase::Week {
-                    Err("the plan can only change in the weekly hub".into())
-                } else {
-                    s.career.plan = plan.clone();
-                    Ok(())
-                }
-            }
-            Command::ResolveEvent { choice } => crate::narrative::resolve(s, choice),
-            Command::AdvanceWeek => career::advance_week(s),
-            Command::AdvanceUntil { target } => career::advance_until(s, *target),
-            Command::StartMatch => career::start_match(s),
-            Command::MatchChoose { action } => {
-                match_cmd(s, |m, p| intervention::choose(m, *action, p).map(|_| ()))
-            }
-            Command::MatchSubmitQte { input } => {
-                match_cmd(s, |m, p| intervention::submit(m, input, p))
-            }
-            Command::MatchContinue => match_cmd(s, |m, _| {
-                if m.pending.is_some() {
-                    Err("an intervention is pending".into())
-                } else {
-                    Ok(())
-                }
-            }),
-            Command::MatchSimulateRest => match_cmd(s, |m, p| {
-                m.settings.auto_qte = true;
-                if m.pending.is_some() {
-                    intervention::auto_resolve(m, p);
-                }
-                Ok(())
-            }),
-            Command::FinishMatch => career::finish_match_day(s),
-            Command::NegotiateOffer { offer, terms } => {
-                crate::employment::negotiate(s, *offer, terms)
-            }
-            Command::AnswerOffer { offer, accept } => crate::employment::answer(s, *offer, *accept),
-            Command::AnswerSponsor { offer, accept } => {
-                crate::life::answer_sponsor(s, *offer, *accept)
-            }
-            Command::SetLifestyle { lifestyle } => crate::life::set_lifestyle(s, *lifestyle),
-            Command::ChangePosition { position } => crate::legacy::change_position(s, *position),
-            Command::Retire => crate::legacy::retire(s),
-            Command::StartNextSeason => career::start_next_season(s),
-            Command::UpdateSettings { settings } => {
-                s.career.settings = settings.clone();
-                if let Some(m) = s.session.as_mut() {
-                    let auto = m.settings.auto_qte;
-                    m.settings = settings.clone();
-                    m.settings.auto_qte = auto || settings.auto_qte;
-                }
-                Ok(())
-            }
-            _ => unreachable!("handled above"),
-        };
-        r.map_err(|e| err("rejected", e))?;
-        s.command_log.push(cmd.clone());
+            .as_ref()
+            .ok_or_else(|| err("no_career", "no career loaded"))?
+            .clone();
+        handler(&mut next).map_err(|e| err("rejected", e))?;
+        #[cfg(any(test, feature = "fault-injection"))]
+        crate::fault::before_commit(cmd);
+        next.command_log.push(cmd.clone());
+        self.state = Some(next);
         Ok(())
     }
 
     pub fn view(&self) -> Option<GameView> {
         self.state.as_ref().map(|s| view_with(s, &self.data))
+    }
+}
+
+/// Route a state-changing command to its handler. Handlers may leave `s`
+/// half-modified when they fail: `Engine::transact` discards it.
+fn dispatch(s: &mut GameState, cmd: &Command) -> Result<(), String> {
+    match cmd {
+        Command::SetWeekPlan { plan } => {
+            if s.phase != Phase::Week {
+                Err("the plan can only change in the weekly hub".into())
+            } else {
+                s.career.plan = plan.clone();
+                Ok(())
+            }
+        }
+        Command::ResolveEvent { choice } => crate::narrative::resolve(s, choice),
+        Command::AdvanceWeek => career::advance_week(s),
+        Command::AdvanceUntil { target } => career::advance_until(s, *target),
+        Command::StartMatch => career::start_match(s),
+        Command::MatchChoose { action } => {
+            match_cmd(s, |m, p| intervention::choose(m, *action, p).map(|_| ()))
+        }
+        Command::MatchSubmitQte { input } => match_cmd(s, |m, p| intervention::submit(m, input, p)),
+        Command::MatchContinue => match_cmd(s, |m, _| {
+            if m.pending.is_some() {
+                Err("an intervention is pending".into())
+            } else {
+                Ok(())
+            }
+        }),
+        Command::MatchSimulateRest => match_cmd(s, |m, p| {
+            m.settings.auto_qte = true;
+            if m.pending.is_some() {
+                intervention::auto_resolve(m, p);
+            }
+            Ok(())
+        }),
+        Command::FinishMatch => career::finish_match_day(s),
+        Command::NegotiateOffer { offer, terms } => crate::employment::negotiate(s, *offer, terms),
+        Command::AnswerOffer { offer, accept } => crate::employment::answer(s, *offer, *accept),
+        Command::AnswerSponsor { offer, accept } => crate::life::answer_sponsor(s, *offer, *accept),
+        Command::SetLifestyle { lifestyle } => crate::life::set_lifestyle(s, *lifestyle),
+        Command::ChangePosition { position } => crate::legacy::change_position(s, *position),
+        Command::Retire => crate::legacy::retire(s),
+        Command::StartNextSeason => career::start_next_season(s),
+        Command::UpdateSettings { settings } => {
+            s.career.settings = settings.clone();
+            if let Some(m) = s.session.as_mut() {
+                let auto = m.settings.auto_qte;
+                m.settings = settings.clone();
+                m.settings.auto_qte = auto || settings.auto_qte;
+            }
+            Ok(())
+        }
+        _ => unreachable!("handled above"),
     }
 }
 
@@ -209,6 +225,14 @@ fn match_cmd(
     }
     career::after_match_step(s);
     Ok(())
+}
+
+/// The serde tag of a command (`{"type": …}`), for logs and fault injection.
+pub fn command_tag(cmd: &Command) -> String {
+    serde_json::to_value(cmd)
+        .ok()
+        .and_then(|v| v.get("type").and_then(|t| t.as_str()).map(String::from))
+        .unwrap_or_else(|| "unknown".to_string())
 }
 
 /// Re-create a career from its creation input and command log.
@@ -426,5 +450,171 @@ fn position_order(p: fl_domain::player::Position) -> u8 {
         Am => 5,
         W => 6,
         St => 7,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    //! FOO-17: commands are all-or-nothing, and replay always rebuilds the state.
+    use super::*;
+    use crate::autoplay::default_input;
+    use crate::fault::{self, Fault};
+    use fl_domain::contracts::AdvanceTarget;
+    use fl_domain::player::Position;
+    use proptest::prelude::*;
+
+    /// A career in the weekly hub with no pending event.
+    fn hub(seed: u32) -> Engine {
+        let mut e = Engine::new();
+        e.apply(&Command::NewCareer {
+            input: default_input(seed, Position::St),
+        })
+        .unwrap();
+        resolve_events(&mut e);
+        e
+    }
+
+    fn resolve_events(e: &mut Engine) {
+        while let Some(ev) = e.view().unwrap().pending_event {
+            let choice = ev.choices.iter().find(|c| c.available).unwrap().id.clone();
+            e.apply(&Command::ResolveEvent { choice }).unwrap();
+        }
+    }
+
+    fn assert_replays(e: &Engine) {
+        let s = e.state.as_ref().unwrap();
+        assert_eq!(&replay(&s.origin, &s.command_log).unwrap(), s);
+    }
+
+    #[test]
+    fn a_valid_command_advances_and_is_logged() {
+        let mut e = hub(3);
+        let before = e.state.clone().unwrap();
+        e.apply(&Command::AdvanceWeek).unwrap();
+        let s = e.state.as_ref().unwrap();
+        assert_ne!(s.date, before.date, "one week has passed");
+        assert_eq!(s.command_log.len(), before.command_log.len() + 1);
+        assert_eq!(s.command_log.last(), Some(&Command::AdvanceWeek));
+        assert_replays(&e);
+    }
+
+    #[test]
+    fn a_handler_failing_after_a_modification_changes_nothing() {
+        let mut e = hub(3);
+        let before = e.state.clone();
+        let r = e.transact(&Command::AdvanceWeek, |s| {
+            career::advance_week(s)?;
+            s.career.plan.focus = fl_domain::career::TrainingFocus::Mental;
+            Err("injected failure after a modification".into())
+        });
+        assert_eq!(r.unwrap_err().code, "rejected");
+        assert_eq!(e.state, before);
+        assert_replays(&e);
+    }
+
+    #[test]
+    fn advance_until_failing_at_the_third_step_is_rolled_back() {
+        let cmd = Command::AdvanceUntil {
+            target: AdvanceTarget::SeasonEnd,
+        };
+        fault::arm(Fault::FailAdvanceStep(2));
+        // A career whose advance reaches its third step (an early event or
+        // injury stops it sooner), where the handler alone really does modify
+        // the state before failing.
+        let (mut e, before) = (0..64)
+            .find_map(|seed| {
+                let e = hub(seed);
+                let before = e.state.clone().unwrap();
+                let mut partial = before.clone();
+                let direct = dispatch(&mut partial, &cmd);
+                (direct == Err("injected failure at advance step 2".into())
+                    && partial.date != before.date)
+                    .then_some((e, before))
+            })
+            .expect("a career that advances at least three steps");
+        // Through the engine, nothing is kept.
+        let r = e.apply(&cmd);
+        fault::disarm();
+        let err = r.unwrap_err();
+        assert_eq!(err.code, "rejected");
+        assert_eq!(e.state.as_ref(), Some(&before));
+        assert!(!e.state.as_ref().unwrap().command_log.contains(&cmd));
+        assert_replays(&e);
+        // The same command succeeds once the fault is gone, and is logged.
+        e.apply(&cmd).unwrap();
+        assert_eq!(e.state.as_ref().unwrap().command_log.last(), Some(&cmd));
+        assert_replays(&e);
+    }
+
+    #[test]
+    fn a_panic_inside_a_command_leaves_the_last_sane_state() {
+        let mut e = hub(4);
+        let before = e.state.clone();
+        fault::arm(Fault::PanicOn("advance_week".into()));
+        let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            e.apply(&Command::AdvanceWeek)
+        }));
+        fault::disarm();
+        assert!(r.is_err(), "the engine panicked");
+        assert_eq!(e.state, before);
+        e.apply(&Command::AdvanceWeek).unwrap();
+        assert_replays(&e);
+    }
+
+    fn command(i: u8, e: &Engine) -> Command {
+        let v = e.view().unwrap();
+        match i % 12 {
+            0 | 1 => Command::AdvanceWeek,
+            2 => Command::AdvanceUntil {
+                target: AdvanceTarget::NextMatch,
+            },
+            3 => Command::AdvanceUntil {
+                target: AdvanceTarget::NextEvent,
+            },
+            4 => Command::StartMatch,
+            5 => Command::MatchSimulateRest,
+            6 => Command::FinishMatch,
+            7 => Command::ResolveEvent {
+                choice: v
+                    .pending_event
+                    .and_then(|ev| ev.choices.into_iter().find(|c| c.available))
+                    .map(|c| c.id)
+                    .unwrap_or_else(|| "no_such_choice".into()),
+            },
+            8 => Command::ResolveEvent {
+                choice: "no_such_choice".into(),
+            },
+            9 => Command::Retire,
+            10 => Command::StartNextSeason,
+            _ => Command::MatchContinue,
+        }
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig { cases: 12, failure_persistence: None, ..ProptestConfig::default() })]
+        /// Random command sequences, rejected and faulted ones included: the
+        /// log always replays to the current state, and a failed command
+        /// leaves the state untouched.
+        #[test]
+        fn replay_of_the_log_always_equals_the_state(
+            seed in 0u32..1000,
+            steps in proptest::collection::vec((any::<u8>(), proptest::option::of(0usize..4)), 1..24),
+        ) {
+            let mut e = hub(seed);
+            for (i, fail_at) in steps {
+                let cmd = command(i, &e);
+                let before = e.state.clone();
+                if let Some(n) = fail_at {
+                    fault::arm(Fault::FailAdvanceStep(n));
+                }
+                let r = e.apply(&cmd);
+                fault::disarm();
+                if r.is_err() {
+                    prop_assert_eq!(&e.state, &before);
+                }
+            }
+            let s = e.state.as_ref().unwrap();
+            prop_assert_eq!(&replay(&s.origin, &s.command_log).unwrap(), s);
+        }
     }
 }

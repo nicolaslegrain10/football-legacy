@@ -302,6 +302,15 @@ impl SaveStore {
         decode(fmt, &sum, &blob)
     }
 
+    /// Number of backup copies kept for a slot (each overwrite adds one, up to the limit).
+    pub fn backup_count(&self, slot: &str) -> Result<i64> {
+        Ok(self.conn.query_row(
+            "SELECT COUNT(*) FROM save_backups WHERE slot=?1",
+            [slot],
+            |r| r.get(0),
+        )?)
+    }
+
     /// Restore the most recent backup of a slot (e.g. after a corrupted save).
     pub fn latest_backup(&self, slot: &str) -> Result<GameState> {
         let row: Option<(u32, String, Vec<u8>)> = self

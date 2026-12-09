@@ -4,6 +4,7 @@
 
 use fl_domain::contracts::{ApiError, Command, Phase, Response, CONTRACT_VERSION};
 use fl_persistence::{SaveError, SaveStore, AUTOSAVE_SLOT, MAX_LABEL_CHARS};
+use fl_simulation::game::command_tag;
 use fl_simulation::Engine;
 
 pub struct GameApi {
@@ -27,12 +28,40 @@ impl GameApi {
         &self.engine
     }
 
+    pub fn store(&self) -> &SaveStore {
+        &self.store
+    }
+
+    /// Handle one command. A panic inside the engine or the save store never
+    /// escapes (FOO-17): it is logged on stderr and answered with an
+    /// `internal` error. The engine only commits a state once a command has
+    /// fully succeeded, so after a panic it still holds the last sane state
+    /// and the next command is served normally.
     pub fn handle(&mut self, cmd: Command) -> Result<Response, ApiError> {
+        match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.dispatch(&cmd))) {
+            Ok(result) => result,
+            Err(payload) => {
+                let reason = payload
+                    .downcast_ref::<&str>()
+                    .map(|s| s.to_string())
+                    .or_else(|| payload.downcast_ref::<String>().cloned())
+                    .unwrap_or_else(|| "unknown panic".to_string());
+                let tag = command_tag(&cmd);
+                eprintln!("[game-api] internal error while handling `{tag}`: {reason}");
+                Err(ApiError::new(
+                    "internal",
+                    format!("internal error while handling `{tag}`"),
+                ))
+            }
+        }
+    }
+
+    fn dispatch(&mut self, cmd: &Command) -> Result<Response, ApiError> {
         let mut notice = None;
         let mut saves = None;
         let mut export = None;
         let mut hall_of_fame = None;
-        match &cmd {
+        match cmd {
             Command::ListSaves => saves = Some(self.store.list().map_err(save_err)?),
             Command::ListHallOfFame => {
                 hall_of_fame = Some(self.store.hall_of_fame().map_err(save_err)?)
