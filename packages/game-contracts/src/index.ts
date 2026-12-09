@@ -42,6 +42,7 @@ export type { Foot } from './generated/Foot';
 export type { Formation } from './generated/Formation';
 export type { GameDate } from './generated/GameDate';
 export type { GameView } from './generated/GameView';
+export type { GestureCue } from './generated/GestureCue';
 export type { HallOfFameEntry } from './generated/HallOfFameEntry';
 export type { Headline } from './generated/Headline';
 export type { Honour } from './generated/Honour';

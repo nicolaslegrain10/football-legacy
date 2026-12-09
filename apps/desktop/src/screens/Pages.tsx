@@ -580,6 +580,10 @@ export function JournalPage({ view }: { view: GameView }) {
   );
 }
 
+/** Same limits as `crates/persistence` (16 MiB per file, 80-character labels). */
+const MAX_IMPORT_BYTES = 16 * 1024 * 1024;
+const MAX_LABEL_CHARS = 80;
+
 function fileName(name: string): string {
   return name.replace(/[^\p{L}\p{N} ._-]/gu, '_');
 }
@@ -615,13 +619,16 @@ export function SavesPage({ view, onLoaded }: { view: GameView | null; onLoaded?
             void send({
               type: 'save',
               slot,
-              label:
+              label: Array.from(
                 label.trim() ||
-                t('saves.slot_label', {
-                  player: `${view.protagonist.first_name} ${view.protagonist.last_name}`,
-                  season: view.date.season,
-                  week: view.date.week,
-                }),
+                  t('saves.slot_label', {
+                    player: `${view.protagonist.first_name} ${view.protagonist.last_name}`,
+                    season: view.date.season,
+                    week: view.date.week,
+                  }),
+              )
+                .slice(0, MAX_LABEL_CHARS)
+                .join(''),
             });
             setLabel('');
           }}
@@ -657,10 +664,18 @@ export function SavesPage({ view, onLoaded }: { view: GameView | null; onLoaded?
             onChange={async (e) => {
               const file = e.target.files?.[0];
               if (!file) return;
+              e.target.value = '';
+              // Checked before reading: a huge file is never loaded in memory.
+              if (file.size > MAX_IMPORT_BYTES) {
+                notify({ kind: 'error', key: 'saves.import_too_large' });
+                return;
+              }
               const json = await file.text();
               const slot = `import-${Date.now().toString(36)}`;
-              await send({ type: 'import_save', slot, label: file.name.replace(/\.json$/i, ''), json });
-              e.target.value = '';
+              const label = Array.from(file.name.replace(/\.json$/i, ''))
+                .slice(0, MAX_LABEL_CHARS)
+                .join('');
+              await send({ type: 'import_save', slot, label, json });
             }}
           />
         </label>
