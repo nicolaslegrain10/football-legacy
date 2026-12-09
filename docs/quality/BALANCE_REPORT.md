@@ -1,6 +1,6 @@
 # Rapport d'équilibrage
 
-Généré le 2026-12-04 avec `cargo run --release -p fl-simulation-cli -- balance-report` (seed 42, 2000 matchs, 200 carrières). Vérifié aussi avec `--seed 7` et `--seed 99` : ALL WITHIN TARGETS sur les trois graines.
+Généré le 2026-12-05 avec `cargo run --release -p fl-simulation-cli -- balance-report` (seed 42, 2000 matchs, 200 carrières). Vérifié aussi avec `--seed 7` et `--seed 99` : ALL WITHIN TARGETS sur les trois graines.
 
 ```
 # Balance report (seed 42, 2000 matches, 200 careers)
@@ -35,7 +35,7 @@ Targets are game-design hypotheses for 11-a-side U14 football (2x35 min), not ve
   narrative events per season               6.515   target [3, 9] OK
   event frequency: {"bench_frustration": 5, "captain_for_a_day": 12, "captain_noticed": 9, "coach_extra_drills": 20, "coach_the_kids": 58, "decisive_goal": 1, "derby_hype": 51, "fatigue_warning": 3, "first_day": 200, "friend_birthday": 65, "futsal_tournament": 28, "grandparents_visit": 67, "heavy_defeat": 44, "injured_teammate": 41, "late_night_games": 50, "local_newspaper": 3, "mentor_farewell": 4, "mentor_session": 12, "new_boots": 61, "older_player_advice": 51, "parent_pressure": 4, "rain_training": 62, "referee_controversy": 22, "rival_after_meeting": 59, "rival_banter": 63, "rival_rematch": 21, "school_test": 91, "scout_in_stands": 24, "struggling_teammate": 56, "struggling_teammate_later": 9, "struggling_teammate_thanks": 16, "study_group": 15, "tactical_suggestion": 56, "video_analysis": 19, "yellow_card_talk": 1}
   max share of careers with a given event    0.455   target [0, 0.6] OK
-  timing: 14.4 ms per simulated season
+  timing: 5.2 ms per simulated season
 
 ## Other positions (character on autopilot, 1 season each)
   W: appearances / 6                        5.940   target [3, 6] OK
@@ -97,6 +97,17 @@ Targets are game-design hypotheses for 11-a-side U14 football (2x35 min), not ve
   age reaching the peak level (within 1 point)   25.850   target [23, 30] OK
   overall change from 28 to 33             -1.735   target [-12, -1] OK
   career goals per appearance (striker)     0.488   target [0.2, 0.9] OK
+  narrative events per season by age (informative; adult target 6 to 7):
+    13-15   5.73 (344 events, 60 seasons)
+    16-18   5.15 (309 events, 60 seasons)
+    19-24   4.73 (568 events, 120 seasons)
+    25-29   3.84 (384 events, 100 seasons)
+    30+     3.34 (398 events, 119 seasons)
+
+## Youth events at 30 (striker forced to 30, 200 seasons, autopilot)
+  200 seasons, 1290 events, 20 youth events watched (incl. older_player_advice, scout_in_stands)
+  youth events fired at 30+                 0.000   target [0, 0] OK
+  seasons simulated at 30+                200.000   target [200, 200] OK
 
 ## Senior narrative (striker, 18 to 27, autopilot)
   412 events in 90 senior seasons, 25 distinct, save size at 26 1559 kB

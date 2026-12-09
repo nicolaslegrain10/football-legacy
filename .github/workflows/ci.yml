@@ -27,6 +27,16 @@ jobs:
       - name: Dependency audit
         run: cargo install cargo-audit --locked && cargo audit
 
+  # Whole careers (13 years to retirement) and demo saves up to 34: too slow for
+  # the debug `cargo test` of the `rust` job, so they run here in release.
+  soak:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --release -p fl-simulation-cli -- --ignored
+
   frontend:
     runs-on: ubuntu-latest
     steps:
