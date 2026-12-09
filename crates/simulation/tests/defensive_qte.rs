@@ -7,7 +7,6 @@ use fl_domain::contracts::Command;
 use fl_domain::matchday::*;
 use fl_domain::player::Position;
 use fl_simulation::autoplay::default_input;
-use fl_simulation::data::GameData;
 use fl_simulation::defensive_qte::{closed_angle_x, ideal_input, reading, Verdict};
 use fl_simulation::intervention;
 use fl_simulation::match_engine::{MatchSession, Players};
@@ -73,7 +72,7 @@ fn open(m: &mut MatchSession, players: &Players, situation: SituationKind, actio
         side,
         players,
         None,
-        &GameData::embedded().balancing,
+        &Engine::new().data().balancing,
     );
     assert!(intervention::choose(m, action, players).unwrap());
 }

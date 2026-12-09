@@ -16,7 +16,7 @@ flowchart LR
     A --> P["crates/persistence (SQLite)"]
     S --> D["crates/domain (types + contrats)"]
     P --> D
-    S --> G[("game-data/*.json (embarqué)")]
+    S --> G[("game-data/*.json (embarqué, ou dossier + manifest.json ; injecté dans Engine)")]
     D -. ts-rs .-> K["packages/game-contracts (types TS générés)"]
 ```
 
