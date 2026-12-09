@@ -158,7 +158,6 @@ fn match_cmd(
     Ok(())
 }
 
-/// Re-create a career from its creation input and command log.
 /// The serde tag of a command (`{"type": …}`), for logs and fault injection.
 pub fn command_tag(cmd: &Command) -> String {
     serde_json::to_value(cmd)
@@ -167,6 +166,7 @@ pub fn command_tag(cmd: &Command) -> String {
         .unwrap_or_else(|| "unknown".to_string())
 }
 
+/// Re-create a career from its creation input and command log.
 pub fn replay(origin: &NewCareerInput, commands: &[Command]) -> Result<GameState, ApiError> {
     let mut e = Engine::new();
     e.apply(&Command::NewCareer {
