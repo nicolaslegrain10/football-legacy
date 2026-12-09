@@ -593,7 +593,7 @@ body[data-busy='true'] {
   color: var(--flood);
 }
 .scorebar .qte-count {
-  margin-top: 4px;
+  margin-left: 12px;
   font-size: var(--fs-s);
   color: var(--chalk-dim);
 }
