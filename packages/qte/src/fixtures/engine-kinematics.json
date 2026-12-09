@@ -1,0 +1,470 @@
+[
+  {
+    "flight_fast_ms": 400,
+    "flight_slow_ms": 1100,
+    "flights": [
+      {
+        "flight_ms": 1100.0,
+        "power": 0.0
+      },
+      {
+        "flight_ms": 1030.0,
+        "power": 0.1
+      },
+      {
+        "flight_ms": 960.0,
+        "power": 0.2
+      },
+      {
+        "flight_ms": 890.0,
+        "power": 0.3
+      },
+      {
+        "flight_ms": 820.0,
+        "power": 0.4
+      },
+      {
+        "flight_ms": 750.0,
+        "power": 0.5
+      },
+      {
+        "flight_ms": 680.0,
+        "power": 0.6
+      },
+      {
+        "flight_ms": 610.0,
+        "power": 0.7
+      },
+      {
+        "flight_ms": 540.0,
+        "power": 0.8
+      },
+      {
+        "flight_ms": 470.0,
+        "power": 0.9
+      },
+      {
+        "flight_ms": 400.0,
+        "power": 1.0
+      }
+    ],
+    "mate": [
+      {
+        "at": 0.0738,
+        "t_ms": 0.0
+      },
+      {
+        "at": 0.1857,
+        "t_ms": 500.0
+      },
+      {
+        "at": 0.2975,
+        "t_ms": 1000.0
+      },
+      {
+        "at": 0.5212,
+        "t_ms": 2000.0
+      },
+      {
+        "at": 0.8567,
+        "t_ms": 3500.0
+      },
+      {
+        "at": 1.0,
+        "t_ms": 60000.0
+      }
+    ],
+    "mate_from": 0.0738,
+    "mate_speed": 0.2237
+  },
+  {
+    "flight_fast_ms": 400,
+    "flight_slow_ms": 1100,
+    "flights": [
+      {
+        "flight_ms": 1100.0,
+        "power": 0.0
+      },
+      {
+        "flight_ms": 1030.0,
+        "power": 0.1
+      },
+      {
+        "flight_ms": 960.0,
+        "power": 0.2
+      },
+      {
+        "flight_ms": 890.0,
+        "power": 0.3
+      },
+      {
+        "flight_ms": 820.0,
+        "power": 0.4
+      },
+      {
+        "flight_ms": 750.0,
+        "power": 0.5
+      },
+      {
+        "flight_ms": 680.0,
+        "power": 0.6
+      },
+      {
+        "flight_ms": 610.0,
+        "power": 0.7
+      },
+      {
+        "flight_ms": 540.0,
+        "power": 0.8
+      },
+      {
+        "flight_ms": 470.0,
+        "power": 0.9
+      },
+      {
+        "flight_ms": 400.0,
+        "power": 1.0
+      }
+    ],
+    "mate": [
+      {
+        "at": 0.0667,
+        "t_ms": 0.0
+      },
+      {
+        "at": 0.179,
+        "t_ms": 500.0
+      },
+      {
+        "at": 0.2913,
+        "t_ms": 1000.0
+      },
+      {
+        "at": 0.5159,
+        "t_ms": 2000.0
+      },
+      {
+        "at": 0.8528,
+        "t_ms": 3500.0
+      },
+      {
+        "at": 1.0,
+        "t_ms": 60000.0
+      }
+    ],
+    "mate_from": 0.0667,
+    "mate_speed": 0.2246
+  },
+  {
+    "flight_fast_ms": 400,
+    "flight_slow_ms": 1100,
+    "flights": [
+      {
+        "flight_ms": 1100.0,
+        "power": 0.0
+      },
+      {
+        "flight_ms": 1030.0,
+        "power": 0.1
+      },
+      {
+        "flight_ms": 960.0,
+        "power": 0.2
+      },
+      {
+        "flight_ms": 890.0,
+        "power": 0.3
+      },
+      {
+        "flight_ms": 820.0,
+        "power": 0.4
+      },
+      {
+        "flight_ms": 750.0,
+        "power": 0.5
+      },
+      {
+        "flight_ms": 680.0,
+        "power": 0.6
+      },
+      {
+        "flight_ms": 610.0,
+        "power": 0.7
+      },
+      {
+        "flight_ms": 540.0,
+        "power": 0.8
+      },
+      {
+        "flight_ms": 470.0,
+        "power": 0.9
+      },
+      {
+        "flight_ms": 400.0,
+        "power": 1.0
+      }
+    ],
+    "mate": [
+      {
+        "at": 0.2288,
+        "t_ms": 0.0
+      },
+      {
+        "at": 0.3771,
+        "t_ms": 500.0
+      },
+      {
+        "at": 0.5254,
+        "t_ms": 1000.0
+      },
+      {
+        "at": 0.822,
+        "t_ms": 2000.0
+      },
+      {
+        "at": 1.0,
+        "t_ms": 3500.0
+      },
+      {
+        "at": 1.0,
+        "t_ms": 60000.0
+      }
+    ],
+    "mate_from": 0.2288,
+    "mate_speed": 0.2966
+  },
+  {
+    "flight_fast_ms": 400,
+    "flight_slow_ms": 1100,
+    "flights": [
+      {
+        "flight_ms": 1100.0,
+        "power": 0.0
+      },
+      {
+        "flight_ms": 1030.0,
+        "power": 0.1
+      },
+      {
+        "flight_ms": 960.0,
+        "power": 0.2
+      },
+      {
+        "flight_ms": 890.0,
+        "power": 0.3
+      },
+      {
+        "flight_ms": 820.0,
+        "power": 0.4
+      },
+      {
+        "flight_ms": 750.0,
+        "power": 0.5
+      },
+      {
+        "flight_ms": 680.0,
+        "power": 0.6
+      },
+      {
+        "flight_ms": 610.0,
+        "power": 0.7
+      },
+      {
+        "flight_ms": 540.0,
+        "power": 0.8
+      },
+      {
+        "flight_ms": 470.0,
+        "power": 0.9
+      },
+      {
+        "flight_ms": 400.0,
+        "power": 1.0
+      }
+    ],
+    "mate": [
+      {
+        "at": 0.1046,
+        "t_ms": 0.0
+      },
+      {
+        "at": 0.2468,
+        "t_ms": 500.0
+      },
+      {
+        "at": 0.389,
+        "t_ms": 1000.0
+      },
+      {
+        "at": 0.6733,
+        "t_ms": 2000.0
+      },
+      {
+        "at": 1.0,
+        "t_ms": 3500.0
+      },
+      {
+        "at": 1.0,
+        "t_ms": 60000.0
+      }
+    ],
+    "mate_from": 0.1046,
+    "mate_speed": 0.2844
+  },
+  {
+    "flight_fast_ms": 400,
+    "flight_slow_ms": 1100,
+    "flights": [
+      {
+        "flight_ms": 1100.0,
+        "power": 0.0
+      },
+      {
+        "flight_ms": 1030.0,
+        "power": 0.1
+      },
+      {
+        "flight_ms": 960.0,
+        "power": 0.2
+      },
+      {
+        "flight_ms": 890.0,
+        "power": 0.3
+      },
+      {
+        "flight_ms": 820.0,
+        "power": 0.4
+      },
+      {
+        "flight_ms": 750.0,
+        "power": 0.5
+      },
+      {
+        "flight_ms": 680.0,
+        "power": 0.6
+      },
+      {
+        "flight_ms": 610.0,
+        "power": 0.7
+      },
+      {
+        "flight_ms": 540.0,
+        "power": 0.8
+      },
+      {
+        "flight_ms": 470.0,
+        "power": 0.9
+      },
+      {
+        "flight_ms": 400.0,
+        "power": 1.0
+      }
+    ],
+    "mate": [
+      {
+        "at": 0.1904,
+        "t_ms": 0.0
+      },
+      {
+        "at": 0.3303,
+        "t_ms": 500.0
+      },
+      {
+        "at": 0.4701,
+        "t_ms": 1000.0
+      },
+      {
+        "at": 0.7497,
+        "t_ms": 2000.0
+      },
+      {
+        "at": 1.0,
+        "t_ms": 3500.0
+      },
+      {
+        "at": 1.0,
+        "t_ms": 60000.0
+      }
+    ],
+    "mate_from": 0.1904,
+    "mate_speed": 0.2797
+  },
+  {
+    "flight_fast_ms": 400,
+    "flight_slow_ms": 1100,
+    "flights": [
+      {
+        "flight_ms": 1100.0,
+        "power": 0.0
+      },
+      {
+        "flight_ms": 1030.0,
+        "power": 0.1
+      },
+      {
+        "flight_ms": 960.0,
+        "power": 0.2
+      },
+      {
+        "flight_ms": 890.0,
+        "power": 0.3
+      },
+      {
+        "flight_ms": 820.0,
+        "power": 0.4
+      },
+      {
+        "flight_ms": 750.0,
+        "power": 0.5
+      },
+      {
+        "flight_ms": 680.0,
+        "power": 0.6
+      },
+      {
+        "flight_ms": 610.0,
+        "power": 0.7
+      },
+      {
+        "flight_ms": 540.0,
+        "power": 0.8
+      },
+      {
+        "flight_ms": 470.0,
+        "power": 0.9
+      },
+      {
+        "flight_ms": 400.0,
+        "power": 1.0
+      }
+    ],
+    "mate": [
+      {
+        "at": 0.1776,
+        "t_ms": 0.0
+      },
+      {
+        "at": 0.3273,
+        "t_ms": 500.0
+      },
+      {
+        "at": 0.477,
+        "t_ms": 1000.0
+      },
+      {
+        "at": 0.7764,
+        "t_ms": 2000.0
+      },
+      {
+        "at": 1.0,
+        "t_ms": 3500.0
+      },
+      {
+        "at": 1.0,
+        "t_ms": 60000.0
+      }
+    ],
+    "mate_from": 0.1776,
+    "mate_speed": 0.2994
+  }
+]
