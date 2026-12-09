@@ -94,6 +94,8 @@ pub enum Command {
     Retire,
     /// Hall of Fame of every retired career (all saves).
     ListHallOfFame,
+    /// Reference data for career creation (FOO-20), returned in `Response.catalog`.
+    GetCatalog,
     /// Load the most recent backup copy of a slot (after corruption or deletion).
     RestoreBackup {
         slot: String,
@@ -163,6 +165,34 @@ pub struct Response {
     /// Hall of Fame (lot 14), for `list_hall_of_fame` and `retire`.
     #[serde(default)]
     pub hall_of_fame: Option<Vec<crate::employment::HallOfFameEntry>>,
+    /// Reference data from the engine's game data, for `get_catalog` (FOO-20).
+    #[serde(default)]
+    pub catalog: Option<Catalog>,
+}
+
+/// Reference data the UI shows without a career (FOO-20): it comes from the
+/// engine's game data, never from TypeScript constants.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Catalog {
+    /// Nationalities, in display order.
+    pub countries: Vec<CountryView>,
+    /// Archetypes offered for each position, the default first.
+    pub archetypes: Vec<PositionArchetypes>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct CountryView {
+    pub code: String,
+    pub name_key: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct PositionArchetypes {
+    pub position: Position,
+    pub archetypes: Vec<Archetype>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]

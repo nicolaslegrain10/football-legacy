@@ -200,6 +200,24 @@ test('controls can be remapped and are kept', async ({ page }) => {
   await expect(page.getByText('KeyX')).toBeVisible();
 });
 
+test('the nationality list comes from the engine catalog', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('new-career').click();
+  // Order of game-data/countries/countries.json, labels from the fr localization.
+  await expect(page.getByTestId('nationality').locator('option')).toHaveText([
+    'France',
+    'Belgique',
+    'Suisse',
+    'Canada',
+    'Sénégal',
+    'Maroc',
+    'Portugal',
+    "Côte d'Ivoire",
+    'Algérie',
+    'Cameroun',
+  ]);
+});
+
 test('a goalkeeper career gets goalkeeper interventions', async ({ page }) => {
   await page.goto('/');
   await page.getByTestId('new-career').click();
