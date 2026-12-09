@@ -1021,6 +1021,7 @@
  "saves.export": "Exporter",
  "saves.export_tauri_note": "Dans l'application desktop, le fichier est enregistré dans ton dossier de téléchargements.",
  "saves.import": "Importer un fichier",
+ "saves.import_too_large": "Ce fichier est trop volumineux pour être une sauvegarde.",
  "saves.incompatible": "Incompatible avec cette version",
  "saves.load": "Charger",
  "saves.new_label": "Nom de la sauvegarde",
