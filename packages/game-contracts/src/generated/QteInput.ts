@@ -66,4 +66,36 @@ target: number,
 /**
  * Power given to the ball, 0..1.
  */
-power: number, } | { "kind": "auto" };
+power: number, } | { "kind": "dribble", 
+/**
+ * Escape side chosen: -1 = up/left, 1 = down/right, 0 = no move.
+ */
+side: number, 
+/**
+ * Input time minus the defender's commitment (ms); negative = guessed early.
+ */
+reaction_ms: number, } | { "kind": "pass", 
+/**
+ * Point aimed on the teammate's run, 0..1.
+ */
+aim: number, 
+/**
+ * Pace given to the ball, 0..1.
+ */
+power: number, 
+/**
+ * When the ball was released (ms after the start).
+ */
+release_ms: number, } | { "kind": "control", 
+/**
+ * Touch time minus ball arrival (ms); negative = too early.
+ */
+error_ms: number, 
+/**
+ * How much the touch was cushioned, 0 (stiff) .. 1 (fully withdrawn).
+ */
+cushion: number, 
+/**
+ * First-touch orientation: -1 = up/left, 0 = shield, 1 = down/right.
+ */
+turn: number, } | { "kind": "auto" };

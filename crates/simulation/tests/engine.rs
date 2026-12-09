@@ -293,6 +293,7 @@ fn intervention_flow_choose_qte_resolve() {
             QteKind::Power => QteInput::Power {
                 power: spec.target_power,
             },
+            QteKind::Dribble | QteKind::Pass | QteKind::Control => field_qte_perfect_input(&spec),
             _ => fl_simulation::defensive_qte::ideal_input(&spec).expect("gesture cue"),
         };
         e.apply(&Command::MatchSubmitQte { input }).unwrap();
@@ -308,6 +309,44 @@ fn intervention_flow_choose_qte_resolve() {
     assert!(found, "no intervention reached in 30 seeds");
 }
 
+/// Ideal raw measurement for a dribble, pass or control QTE.
+fn field_qte_perfect_input(spec: &QteSpec) -> QteInput {
+    match spec.cue.clone().expect("gesture QTE carries a cue") {
+        GestureCue::Dribble { defender_side, .. } => QteInput::Dribble {
+            side: -defender_side,
+            reaction_ms: 120,
+        },
+        GestureCue::Pass {
+            mate_from,
+            mate_speed,
+            ..
+        } => {
+            let power = spec.target_power;
+            let release_ms = 0;
+            let t = (release_ms as f32 + intervention::pass_travel_ms(power)) / 1000.0;
+            QteInput::Pass {
+                aim: (mate_from + mate_speed * t).min(1.0),
+                power,
+                release_ms,
+            }
+        }
+        GestureCue::Control {
+            ball_height,
+            ball_pace,
+            pressure_side,
+            ..
+        } => QteInput::Control {
+            error_ms: 10,
+            cushion: intervention::ideal_cushion(ball_height, ball_pace),
+            turn: if pressure_side == 0 {
+                1
+            } else {
+                -pressure_side
+            },
+        },
+    }
+}
+
 #[test]
 fn qte_quality_is_monotonic_and_bounded() {
     let spec = QteSpec {
@@ -320,6 +359,7 @@ fn qte_quality_is_monotonic_and_bounded() {
         drift: 0.2,
         untimed: false,
         defence: None,
+        cue: None,
     };
     let mut last = 2.0;
     for err in [0, 40, 80, 120, 200, 400, 2000] {

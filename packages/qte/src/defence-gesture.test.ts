@@ -16,6 +16,7 @@ function spec(kind: QteKind, defence: DefenceCue, extra: Partial<QteSpec> = {}):
     drift: 0.2,
     untimed: false,
     defence,
+    cue: null,
     ...extra,
   };
 }

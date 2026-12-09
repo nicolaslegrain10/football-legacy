@@ -215,6 +215,7 @@ fn base(kind: QteKind, cue: DefenceCue) -> QteSpec {
         drift: 0.2,
         untimed: false,
         defence: Some(cue),
+        cue: None,
     }
 }
 

@@ -35,6 +35,7 @@ const base: QteSpec = {
   drift: 0.2,
   untimed: false,
   defence: { kind: 'save', release_ms: 800, flight_ms: 850, aim_x: 0.1, aim_y: 0.8, penalty: false },
+  cue: null,
 };
 
 describe('defensive gesture staging', () => {

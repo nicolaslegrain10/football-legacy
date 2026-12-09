@@ -9,7 +9,7 @@ use crate::data::{Balancing, GameData};
 use crate::match_engine::{w_defender, w_shooter, MatchSession, Players, ShotOrigin, Unit};
 use fl_domain::career::Difficulty;
 use fl_domain::matchday::*;
-use fl_domain::player::{Player, Position};
+use fl_domain::player::{Foot, Player, Position};
 use fl_domain::{Attr, PlayerId};
 use serde::{Deserialize, Serialize};
 
@@ -32,9 +32,10 @@ pub fn qte_for(action: ActionKind) -> Option<QteKind> {
     match action {
         Shoot | FirstTimeShot | Header | Press => Some(QteKind::Timing),
         ControlAndShoot | PenaltyKick => Some(QteKind::Direction),
-        Dribble => Some(QteKind::Sequence),
-        ThroughBall => Some(QteKind::Power),
-        KeepBall | SquarePass | HoldPosition | HoldShape => None,
+        Dribble => Some(QteKind::Dribble),
+        ThroughBall => Some(QteKind::Pass),
+        KeepBall => Some(QteKind::Control),
+        SquarePass | HoldPosition | HoldShape => None,
         BlockShot | Claim | Punch => Some(QteKind::Timing),
         // Defensive and goalkeeper gestures (see `crate::defensive_qte`).
         SlidingTackle | StandingTackle => Some(QteKind::Tackle),
@@ -605,7 +606,7 @@ fn difficulty_factor(d: Difficulty) -> f32 {
     }
 }
 
-pub fn make_qte(s: &mut MatchSession, kind: QteKind, skill: f32, pressure: f32) -> QteSpec {
+fn make_qte(s: &mut MatchSession, kind: QteKind, skill: f32, pressure: f32) -> QteSpec {
     let mut factor = difficulty_factor(s.settings.difficulty);
     if s.settings.qte_assist {
         factor *= 1.4;
@@ -618,10 +619,16 @@ pub fn make_qte(s: &mut MatchSession, kind: QteKind, skill: f32, pressure: f32) 
         .map(|_| *s.rng.pick(&keys).expect("non-empty"))
         .collect();
     let target_power = s.rng.range_f32(0.5, 0.82);
+    let window = window.max(30);
     QteSpec {
         kind,
         difficulty,
-        window_ms: window.max(30),
+        window_ms: match kind {
+            // Reaction window after the defender commits (human reaction ≈ 250 ms).
+            QteKind::Dribble => window * 7 / 2,
+            QteKind::Control => window * 3 / 2,
+            _ => window,
+        },
         duration_ms: match kind {
             QteKind::Timing => (1500.0 - difficulty * 500.0) as u32,
             QteKind::Sequence => {
@@ -629,7 +636,9 @@ pub fn make_qte(s: &mut MatchSession, kind: QteKind, skill: f32, pressure: f32) 
             }
             QteKind::Direction => (3200.0 * factor.min(1.5)) as u32,
             QteKind::Power => (1600.0 - difficulty * 400.0) as u32,
-            // Gesture QTEs: set from their cue.
+            // Dribble, control and defensive gestures: refined once the cue is known.
+            QteKind::Dribble | QteKind::Control => 2500,
+            QteKind::Pass => (3600.0 * factor.min(1.5)) as u32,
             _ => 2500,
         },
         sequence,
@@ -637,7 +646,353 @@ pub fn make_qte(s: &mut MatchSession, kind: QteKind, skill: f32, pressure: f32) 
         drift: (0.12 + difficulty * 0.35) / factor.sqrt(),
         untimed: s.settings.untimed_qte,
         defence: None,
+        cue: None,
     }
+}
+
+/// Side whose escape forces the weaker foot (attacking to the right, "up"
+/// is the player's left). Two-footed players have none.
+fn weak_side(foot: Foot) -> i8 {
+    match foot {
+        Foot::Right => -1,
+        Foot::Left => 1,
+        Foot::Both => 0,
+    }
+}
+
+fn rand_side(s: &mut MatchSession) -> i8 {
+    if s.rng.chance(0.5) {
+        -1
+    } else {
+        1
+    }
+}
+
+/// The complete QTE of an action: base spec, then the cue and the time limit
+/// it sets. The only way the engine builds a spec, so a gesture kind always
+/// leaves with its cue (checked by `choose` through `spec_is_complete`).
+pub fn build_qte(
+    s: &mut MatchSession,
+    kind: QteKind,
+    skill: f32,
+    pressure: f32,
+    situation: SituationKind,
+    tags: &[ContextTag],
+    foot: Foot,
+) -> QteSpec {
+    let mut spec = make_qte(s, kind, skill, pressure);
+    gesture_cue(s, &mut spec, situation, tags, foot, pressure);
+    spec
+}
+
+/// A gesture kind carries the cue of its own family, every other kind none.
+pub fn spec_is_complete(spec: &QteSpec) -> bool {
+    (spec.defence.is_none()
+        && matches!(
+            (spec.kind, &spec.cue),
+            (QteKind::Dribble, Some(GestureCue::Dribble { .. }))
+                | (QteKind::Pass, Some(GestureCue::Pass { .. }))
+                | (QteKind::Control, Some(GestureCue::Control { .. }))
+                | (
+                    QteKind::Timing | QteKind::Sequence | QteKind::Direction | QteKind::Power,
+                    None
+                )
+        ))
+        || (crate::defensive_qte::is_defence_kind(spec.kind)
+            && spec.cue.is_none()
+            && spec.defence.is_some())
+}
+
+/// What a dribble, pass or control QTE asks the player to read. Varies with
+/// pressure, the player's foot and the zone of the pitch. Also sets the
+/// QTE time limit, which depends on the cue.
+pub fn gesture_cue(
+    s: &mut MatchSession,
+    spec: &mut QteSpec,
+    situation: SituationKind,
+    tags: &[ContextTag],
+    foot: Foot,
+    pressure: f32,
+) {
+    let has = |t: ContextTag| tags.contains(&t);
+    let in_box = situation == SituationKind::InBoxChance;
+    spec.cue = match spec.kind {
+        QteKind::Dribble => {
+            let defender_side = rand_side(s);
+            // In the box defenders wait longer (a foul is a penalty); a
+            // closing defender commits early.
+            let mut commit = s.rng.range_f32(650.0, 1300.0);
+            if in_box {
+                commit += 250.0;
+            }
+            if has(ContextTag::DefenderClosing) {
+                commit -= 200.0;
+            }
+            let commit_ms = commit.max(400.0) as u32;
+            spec.duration_ms = commit_ms + 1300;
+            Some(GestureCue::Dribble {
+                defender_side,
+                commit_ms,
+                weak_side: weak_side(foot),
+            })
+        }
+        QteKind::Pass => {
+            let mate_from = s.rng.range_f32(0.05, 0.3);
+            let mut mate_speed = s.rng.range_f32(0.16, 0.26);
+            if has(ContextTag::TeammateRunning) || has(ContextTag::HighDefensiveLine) {
+                mate_speed += 0.06;
+            }
+            let interceptor = s.rng.range_f32(0.35, 0.75);
+            let mut reach = 0.08 + 0.06 * pressure.min(1.0);
+            if situation == SituationKind::Counterattack || has(ContextTag::OpenSpace) {
+                reach -= 0.02;
+            }
+            if in_box || has(ContextTag::CrowdedBox) {
+                reach += 0.03;
+            }
+            Some(GestureCue::Pass {
+                mate_from,
+                mate_speed,
+                interceptor,
+                interceptor_reach: reach,
+                weak_foot: has(ContextTag::WeakFoot),
+                tolerance: pass_tolerance(spec.window_ms, has(ContextTag::WeakFoot)),
+                through_power: PASS_THROUGH_POWER,
+                charge_ms: PASS_CHARGE_MS,
+                flight_fast_ms: pass_travel_ms(1.0) as u32,
+                flight_slow_ms: pass_travel_ms(0.0) as u32,
+            })
+        }
+        QteKind::Control => {
+            let ball_height = s.rng.range_f32(0.0, 1.0);
+            let mut ball_pace = s.rng.range_f32(0.2, 0.85);
+            if situation == SituationKind::Counterattack {
+                ball_pace = (ball_pace + 0.1).min(1.0);
+            }
+            let arrival_ms = s.rng.range_f32(900.0, 1500.0) as u32;
+            let side = rand_side(s);
+            let pressure_side = if has(ContextTag::DefenderClosing) || s.rng.chance(0.5) {
+                side
+            } else {
+                0
+            };
+            spec.duration_ms = arrival_ms + 1200;
+            Some(GestureCue::Control {
+                ball_height,
+                ball_pace,
+                arrival_ms,
+                pressure_side,
+                weak_foot: has(ContextTag::WeakFoot),
+                cushion_full_ms: CUSHION_FULL_MS,
+            })
+        }
+        _ => None,
+    };
+}
+
+/// Engine reading of a raw QTE measurement.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Measured {
+    /// Execution quality 0..1.
+    pub quality: f32,
+    /// The gesture cannot succeed whatever the dice say: dribbling into the
+    /// defender, or a pass played into the interceptor's reach.
+    pub forced_failure: bool,
+}
+
+/// Reached quality for an error measured against a tolerance (shared curve).
+fn tolerance_curve(err: f32, tol: f32, slope: f32) -> f32 {
+    let tol = tol.max(1e-3);
+    if err <= tol {
+        1.0 - 0.15 * err / tol
+    } else {
+        (0.85 - (err - tol) * slope).max(0.0)
+    }
+}
+
+/// Teammate position on his run (0..1) `t_ms` after the start of the QTE: a
+/// constant speed, stopping at the end of the run (1). The UI draws him with
+/// the same law; `tests/field_qte.rs` pins it to a fixture the UI tests read.
+pub fn mate_position(mate_from: f32, mate_speed: f32, t_ms: f32) -> f32 {
+    (mate_from + mate_speed * t_ms / 1000.0).min(1.0)
+}
+
+/// Ball travel time (ms) of a pass played with `power` 0..1: linear between
+/// the slow and the fast flight carried by the cue.
+pub fn pass_travel_ms(power: f32) -> f32 {
+    1100.0 - 700.0 * power.clamp(0.0, 1.0)
+}
+
+/// Ideal cushion for an incoming ball: the harder and higher it comes, the
+/// more the touch must give.
+pub fn ideal_cushion(ball_height: f32, ball_pace: f32) -> f32 {
+    (0.2 + 0.45 * ball_pace + 0.3 * ball_height).clamp(0.1, 0.95)
+}
+
+/// Pace above which a pass goes through the interceptor's reach.
+pub const PASS_THROUGH_POWER: f32 = 0.7;
+
+/// The pass pace gauge rises from 0 to full in this many ms (staged by the UI).
+pub const PASS_CHARGE_MS: u32 = 1400;
+
+/// A touch held this long (ms) gives a full cushion (staged by the UI).
+pub const CUSHION_FULL_MS: u32 = 700;
+
+/// Largest reaction/error (ms) the engine takes into account for a dribble or
+/// control measurement. Far above any real gesture; beyond it the quality is
+/// at its floor anyway, so a larger value (untimed mode has no deadline) is
+/// clamped to it rather than refused, which would leave the intervention stuck.
+pub const MAX_GESTURE_MS: u32 = 600_000;
+const MAX_GESTURE_I32: i32 = MAX_GESTURE_MS as i32;
+
+/// Effective pass dosage tolerance (half-width of the green zone, 0..1).
+pub fn pass_tolerance(window_ms: u32, weak_foot: bool) -> f32 {
+    window_ms.max(1) as f32 / 1000.0 * if weak_foot { 0.8 } else { 1.0 }
+}
+
+/// Convert a raw UI measurement into an execution quality and the
+/// consequences only the gesture can decide.
+pub fn measure(spec: &QteSpec, input: &QteInput) -> Result<Measured, String> {
+    let w = spec.window_ms.max(1) as f32;
+    let cue_missing = || "QTE cue missing".to_string();
+    let (q, forced_failure) = match (spec.kind, input) {
+        (QteKind::Dribble, QteInput::Dribble { side, reaction_ms }) => {
+            let Some(GestureCue::Dribble {
+                defender_side,
+                weak_side,
+                ..
+            }) = spec.cue
+            else {
+                return Err(cue_missing());
+            };
+            if !(-1..=1).contains(side) {
+                return Err("invalid dribble side".into());
+            }
+            // Untimed mode has no deadline: a slow reading is legitimate and
+            // already at the quality floor, so bring it into range, never refuse.
+            let reaction_ms = &(*reaction_ms).clamp(-MAX_GESTURE_I32, MAX_GESTURE_I32);
+            if *side == 0 || *side == defender_side {
+                // No move, or straight into the defender: he takes the ball.
+                (0.05, true)
+            } else {
+                let mut q = if *reaction_ms < 0 {
+                    // Guessed before he committed: he reads it and recovers.
+                    (0.55 - reaction_ms.unsigned_abs() as f32 / (4.0 * w)).max(0.2)
+                } else {
+                    let r = *reaction_ms as f32;
+                    if r <= w {
+                        1.0 - 0.15 * r / w
+                    } else {
+                        (0.85 - (r - w) / (2.5 * w)).max(0.1)
+                    }
+                };
+                if *side == weak_side {
+                    q *= 0.88;
+                }
+                (q, false)
+            }
+        }
+        (
+            QteKind::Pass,
+            QteInput::Pass {
+                aim,
+                power,
+                release_ms,
+            },
+        ) => {
+            let Some(GestureCue::Pass {
+                mate_from,
+                mate_speed,
+                interceptor,
+                interceptor_reach,
+                tolerance,
+                through_power,
+                ..
+            }) = spec.cue
+            else {
+                return Err(cue_missing());
+            };
+            if !aim.is_finite() || !power.is_finite() {
+                return Err("non-finite QTE measurement".into());
+            }
+            let aim = aim.clamp(0.0, 1.0);
+            let power = power.clamp(0.0, 1.0);
+            let tol = tolerance.max(1e-3);
+            let mate_at = mate_position(
+                mate_from,
+                mate_speed,
+                *release_ms as f32 + pass_travel_ms(power),
+            );
+            let q_aim = tolerance_curve((aim - mate_at).abs(), tol * 0.8, 3.0);
+            let dose = power - spec.target_power;
+            let mut q_pow = tolerance_curve(dose.abs(), tol, 3.0);
+            if dose > tol {
+                // Over-hit: the ball runs on towards the keeper.
+                q_pow *= 0.85;
+            }
+            let intercepted =
+                (aim - interceptor).abs() < interceptor_reach && power < through_power;
+            (0.6 * q_aim + 0.4 * q_pow, intercepted)
+        }
+        (
+            QteKind::Control,
+            QteInput::Control {
+                error_ms,
+                cushion,
+                turn,
+            },
+        ) => {
+            let Some(GestureCue::Control {
+                ball_height,
+                ball_pace,
+                pressure_side,
+                weak_foot,
+                ..
+            }) = spec.cue
+            else {
+                return Err(cue_missing());
+            };
+            if !cushion.is_finite() {
+                return Err("non-finite QTE measurement".into());
+            }
+            if !(-1..=1).contains(turn) {
+                return Err("invalid control orientation".into());
+            }
+            let error_ms = (*error_ms).clamp(-MAX_GESTURE_I32, MAX_GESTURE_I32);
+            let foot = if weak_foot { 0.8 } else { 1.0 };
+            let wt = w * foot;
+            let e = error_ms.unsigned_abs() as f32;
+            let q_t = if e <= wt {
+                1.0 - 0.15 * e / wt
+            } else {
+                (0.85 - (e - wt) / (2.5 * wt)).max(0.0)
+            };
+            let tol = (w / 1000.0 * 1.5).clamp(0.08, 0.3) * foot;
+            let ideal = ideal_cushion(ball_height, ball_pace);
+            let q_c = tolerance_curve((cushion.clamp(0.0, 1.0) - ideal).abs(), tol, 2.5);
+            let orient = if pressure_side == 0 {
+                1.0
+            } else if *turn == pressure_side {
+                0.55 // turned straight into the presser
+            } else if *turn == 0 {
+                0.85 // shielding: safe but slower
+            } else {
+                1.0
+            };
+            ((0.55 * q_t + 0.45 * q_c) * orient, false)
+        }
+        (QteKind::Dribble | QteKind::Pass | QteKind::Control, QteInput::Auto) => {
+            return Err("auto handled by engine".into())
+        }
+        (QteKind::Dribble | QteKind::Pass | QteKind::Control, _) => {
+            return Err("QTE input does not match the QTE kind".into())
+        }
+        _ => (quality(spec, input)?, false),
+    };
+    Ok(Measured {
+        quality: q.clamp(0.0, 1.0),
+        forced_failure,
+    })
 }
 
 /// Convert a raw UI measurement into an execution quality 0..1.
@@ -653,6 +1008,12 @@ pub fn quality(spec: &QteSpec, input: &QteInput) -> Result<f32, String> {
     }
     if let Some(r) = crate::defensive_qte::reading(spec, input)? {
         return Ok(r.quality);
+    }
+    if matches!(
+        spec.kind,
+        QteKind::Dribble | QteKind::Pass | QteKind::Control
+    ) {
+        return measure(spec, input).map(|m| m.quality);
     }
     let w = spec.window_ms.max(1) as f32;
     let q = match (spec.kind, input) {
@@ -744,12 +1105,15 @@ pub fn choose(s: &mut MatchSession, action: ActionKind, players: &Players) -> Re
     let me = s.protagonist.expect("pending implies protagonist");
     let skill = action_skill(&players[&me], action, pending.view.situation);
     let pr = pressure(pending);
+    let situation = pending.view.situation;
+    let tags = pending.view.tags.clone();
     match qte_for(action) {
         Some(kind) => {
-            let situation = pending.view.situation;
-            let tags = pending.view.tags.clone();
-            let mut spec = make_qte(s, kind, skill, pr);
+            let mut spec = build_qte(s, kind, skill, pr, situation, &tags, players[&me].foot);
             crate::defensive_qte::stage(s, &mut spec, action, situation, &tags);
+            if !spec_is_complete(&spec) {
+                return Err("QTE kind and cue disagree".into());
+            }
             let p = s.pending.as_mut().expect("checked");
             p.view.chosen = Some(action);
             p.view.qte = Some(spec);
@@ -757,7 +1121,7 @@ pub fn choose(s: &mut MatchSession, action: ActionKind, players: &Players) -> Re
         }
         None => {
             let q = auto_quality(s, skill);
-            resolve(s, action, q, None, players);
+            resolve(s, action, q, None, false, false, players);
             Ok(false)
         }
     }
@@ -770,13 +1134,19 @@ pub fn submit(s: &mut MatchSession, input: &QteInput, players: &Players) -> Resu
     let me = s.protagonist.expect("pending implies protagonist");
     // One reading of the measurement gives both the quality and the verdict.
     let defence = crate::defensive_qte::reading(&spec, input)?;
-    let q = match (input, defence) {
+    let m = match (input, defence) {
         (QteInput::Auto, _) => {
             let skill = action_skill(&players[&me], action, pending.view.situation);
-            auto_quality(s, skill)
+            Measured {
+                quality: auto_quality(s, skill),
+                forced_failure: false,
+            }
         }
-        (_, Some(r)) => r.quality,
-        (other, None) => quality(&spec, other)?,
+        (_, Some(r)) => Measured {
+            quality: r.quality,
+            forced_failure: false,
+        },
+        (other, None) => measure(&spec, other)?,
     };
     let zone = match input {
         QteInput::Direction { zone, .. } => Some(*zone),
@@ -786,7 +1156,15 @@ pub fn submit(s: &mut MatchSession, input: &QteInput, players: &Players) -> Resu
         _ => None,
     };
     s.pending.as_mut().expect("checked").defence = defence;
-    resolve(s, action, q, zone, players);
+    resolve(
+        s,
+        action,
+        m.quality,
+        zone,
+        m.forced_failure,
+        !matches!(input, QteInput::Auto),
+        players,
+    );
     Ok(())
 }
 
@@ -827,10 +1205,19 @@ pub fn auto_resolve(s: &mut MatchSession, players: &Players) {
     } else {
         None
     };
-    resolve(s, action, q, zone, players);
+    resolve(s, action, q, zone, false, false, players);
 }
 
-fn resolve(s: &mut MatchSession, action: ActionKind, q: f32, zone: Option<u8>, players: &Players) {
+fn resolve(
+    s: &mut MatchSession,
+    action: ActionKind,
+    q: f32,
+    zone: Option<u8>,
+    forced_failure: bool,
+    // The outcome comes from a gesture (not from automatic simulation).
+    measured: bool,
+    players: &Players,
+) {
     use ActionKind::*;
     let p = s.pending.take().expect("resolve requires pending");
     let me = s.protagonist.expect("pending implies protagonist");
@@ -953,7 +1340,11 @@ fn resolve(s: &mut MatchSession, action: ActionKind, q: f32, zone: Option<u8>, p
             xg_rec = x;
         }
         ThroughBall | SquarePass => {
-            let p_ok = (0.18 + 0.75 * idx).clamp(0.05, 0.95);
+            let p_ok = if forced_failure {
+                0.0 // played into the interceptor's reach
+            } else {
+                (0.18 + 0.75 * idx).clamp(0.05, 0.95)
+            };
             s.line(me).passes += 1;
             s.sides[side.idx()].stats.passes += 1;
             if s.rng.chance(p_ok) {
@@ -995,10 +1386,28 @@ fn resolve(s: &mut MatchSession, action: ActionKind, q: f32, zone: Option<u8>, p
                 if let Some(o) = p.view.opponent {
                     s.line(o).interceptions += 1;
                 }
+                // Only a played gesture stages the interception as an event:
+                // automatic simulation keeps its stream of events (and the
+                // save size) exactly as before.
+                if measured {
+                    s.push_event(
+                        minute,
+                        opp,
+                        MatchEventKind::Interception,
+                        p.view.opponent,
+                        Some(me),
+                        None,
+                        false,
+                    );
+                }
             }
         }
         Dribble => {
-            let p_ok = (0.12 + 0.8 * idx).clamp(0.05, 0.92);
+            let p_ok = if forced_failure {
+                0.0 // no move, or straight into the defender
+            } else {
+                (0.12 + 0.8 * idx).clamp(0.05, 0.92)
+            };
             s.line(me).dribbles += 1;
             let opp = side.other();
             s.sides[side.idx()].stats.duels += 1;

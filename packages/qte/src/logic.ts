@@ -102,9 +102,14 @@ export function powerTolerance(spec: QteSpec): number {
 /** Untimed (accessibility) mode stages every QTE this many times slower. */
 export const UNTIMED_FACTOR = 2.5;
 
-/** Speed multiplier for untimed (accessibility) mode. */
+/** Staging slow-down: untimed (accessibility) mode plays the scene 2.5x slower. */
+export function timeScale(spec: QteSpec): number {
+  return spec.untimed ? UNTIMED_FACTOR : 1;
+}
+
+/** Marker period of the timed QTEs, slowed down in untimed mode. */
 export function effectivePeriod(spec: QteSpec): number {
-  return spec.untimed ? spec.duration_ms * UNTIMED_FACTOR : spec.duration_ms;
+  return spec.duration_ms * timeScale(spec);
 }
 
 export function clamp01(v: number): number {
@@ -128,4 +133,134 @@ export function controlFor(code: string, map: KeyMap): Control | null {
     if (map[c].includes(code)) return c;
   }
   return null;
+}
+
+// ---------------------------------------------------------------------------
+// Field-player gesture QTEs (dribble, pass, control). The engine sends a
+// `GestureCue` describing what to read; the UI stages it and returns raw
+// measurements expressed in engine time (untimed mode only slows the staging).
+// ---------------------------------------------------------------------------
+
+/** Converts scene time (ms) into engine time (ms). */
+export function engineMs(sceneMs: number, spec: QteSpec): number {
+  return sceneMs / timeScale(spec);
+}
+
+export type GestureSide = -1 | 0 | 1;
+
+export type GestureKind = 'dribble' | 'pass' | 'control';
+type Cue<K extends GestureKind> = Extract<NonNullable<QteSpec['cue']>, { kind: K }>;
+
+/** Type guard: the cue is the one of `kind` (no forced cast). */
+export function isCue<K extends GestureKind>(cue: QteSpec['cue'] | undefined, kind: K): cue is Cue<K> {
+  return !!cue && cue.kind === kind;
+}
+
+export function cueOf<K extends GestureKind>(spec: QteSpec, kind: K): Cue<K> | null {
+  return isCue(spec.cue, kind) ? spec.cue : null;
+}
+
+export function isGestureKind(kind: QteSpec['kind']): kind is GestureKind {
+  return kind === 'dribble' || kind === 'pass' || kind === 'control';
+}
+
+/** Dribble: how far the defender has committed to his side, 0..1. */
+export function defenderLean(engineTimeMs: number, commitMs: number): number {
+  if (engineTimeMs < commitMs) return 0;
+  return clamp01((engineTimeMs - commitMs) / 250);
+}
+
+/** Dribble: escape side and reaction time relative to the defender's commitment. */
+export function dribbleInput(side: GestureSide, engineTimeMs: number, commitMs: number): QteInput {
+  return { kind: 'dribble', side, reaction_ms: Math.round(engineTimeMs - commitMs) };
+}
+
+/** Pass: teammate position on his run (0..1). */
+export function matePosition(mateFrom: number, mateSpeed: number, engineTimeMs: number): number {
+  return Math.min(1, mateFrom + (mateSpeed * engineTimeMs) / 1000);
+}
+
+/**
+ * Pass: ball flight duration, from the cue's engine-provided slow and fast
+ * flights. Used to animate the pass only; the engine decides what it is worth.
+ */
+export function passFlightMs(
+  cue: Pick<Cue<'pass'>, 'flight_fast_ms' | 'flight_slow_ms'>,
+  power: number,
+): number {
+  return cue.flight_slow_ms + (cue.flight_fast_ms - cue.flight_slow_ms) * clamp01(power);
+}
+
+/** Pass: pace gauge value after holding the button `heldEngineMs` (rises then falls). */
+export function passPower(heldEngineMs: number, chargeMs: number): number {
+  return powerAt(heldEngineMs, chargeMs);
+}
+
+/** Pass: bounds (0..1) of the green dosage zone, from the engine's effective tolerance. */
+export function dosageZone(targetPower: number, tolerance: number): { lo: number; hi: number } {
+  return { lo: clamp01(targetPower - tolerance), hi: clamp01(targetPower + tolerance) };
+}
+
+export function passInput(aim: number, power: number, releaseEngineMs: number): QteInput {
+  return {
+    kind: 'pass',
+    aim: clamp01(aim),
+    power: clamp01(power),
+    release_ms: Math.max(0, Math.round(releaseEngineMs)),
+  };
+}
+
+/** Control: incoming ball progress 0 (far) .. 1 (at the feet). */
+export function ballProgress(engineTimeMs: number, arrivalMs: number): number {
+  return clamp01(engineTimeMs / Math.max(1, arrivalMs));
+}
+
+/** Control: ball height on screen along its arc (0 = ground), for a height 0..1. */
+export function ballArc(progress: number, height: number): number {
+  return Math.sin(Math.PI * clamp01(progress)) * clamp01(height);
+}
+
+/** Control: cushion grows while the touch is held (full after `fullMs` of engine time). */
+export function cushionAt(heldEngineMs: number, fullMs: number): number {
+  return clamp01(heldEngineMs / Math.max(1, fullMs));
+}
+
+export function controlInput(
+  touchEngineMs: number,
+  arrivalMs: number,
+  cushion: number,
+  turn: GestureSide,
+): QteInput {
+  return {
+    kind: 'control',
+    error_ms: Math.round(touchEngineMs - arrivalMs),
+    cushion: clamp01(cushion),
+    turn,
+  };
+}
+
+/** Orientation from held keys: up = -1, down = 1, none/both = 0. */
+export function sideFromKeys(up: boolean | undefined, down: boolean | undefined): GestureSide {
+  if (up && !down) return -1;
+  if (down && !up) return 1;
+  return 0;
+}
+
+/** Half-height (px) of the neutral band around the player where a pointer means "no side". */
+export const POINTER_DEADZONE = 28;
+
+/**
+ * Orientation pointed by the mouse relative to the player's row `y`. The
+ * pointer counts only if it was used during this QTE (a click), and a neutral
+ * band around the player means "shield" (0), so hovering never picks a side.
+ */
+export function pointerOrientation(
+  pointerY: number | null,
+  y: number,
+  used: boolean,
+  deadzone = POINTER_DEADZONE,
+): GestureSide {
+  if (!used || pointerY === null) return 0;
+  if (Math.abs(pointerY - y) <= deadzone) return 0;
+  return pointerY < y ? -1 : 1;
 }
