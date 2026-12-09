@@ -257,11 +257,6 @@ fn potential_estimate(s: &GameState) -> PotentialEstimate {
     }
 }
 
-/// View of a state on the embedded data set.
-pub fn view(s: &GameState) -> GameView {
-    view_with(s, GameData::embedded())
-}
-
 /// View of a state on the given data set.
 pub fn view_with(s: &GameState, data: &GameData) -> GameView {
     let p = s.protagonist();

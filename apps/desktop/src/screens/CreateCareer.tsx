@@ -111,7 +111,11 @@ export function CreateCareer({ onCancel, onCreated }: { onCancel: () => void; on
             </label>
             <label className="field">
               {t('create.nationality')}
-              <select value={f.nationality} onChange={(e) => set('nationality', e.target.value)}>
+              <select
+                data-testid="nationality"
+                value={f.nationality}
+                onChange={(e) => set('nationality', e.target.value)}
+              >
                 {(catalog?.countries ?? []).map((c) => (
                   <option key={c.code} value={c.code}>
                     {t(c.name_key)}
