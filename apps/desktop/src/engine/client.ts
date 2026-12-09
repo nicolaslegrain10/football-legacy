@@ -55,9 +55,10 @@ class HttpClient implements EngineClient {
 
 /**
  * System "Save as…" for an exported save (Tauri desktop and Android). The
- * player picks the destination (a path on desktop, a `content://` document on
- * Android). Returns that destination, null if the player cancelled, or
- * undefined outside the Tauri app (browser).
+ * player picks the destination. Returns a label to show: the path written on
+ * desktop; on Android, the requested file name (the system picker may have
+ * renamed it on a clash, which the app cannot read back). Returns null if the
+ * player cancelled, or undefined outside the Tauri app (browser).
  */
 export async function exportSaveAs(slot: string, fileName: string): Promise<string | null | undefined> {
   if (!isTauri()) return undefined;

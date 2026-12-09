@@ -53,25 +53,25 @@ done
 if [ -n "$pid" ]; then note "OK: process alive (pid $pid), offline"; else note "FAIL: process not running"; fail=1; fi
 if [ "$shown" = 1 ]; then note "OK: app is in the foreground"; else note "FAIL: app never confirmed in the foreground within the launch polling window"; fail=1; fi
 
-# Let the webview paint, then check that the UI is rendered: the screenshot must
-# not be a single flat colour (blank page).
-sleep 5
+# The UI must show the home screen. Poll (bounded) the accessibility tree for the
+# title-screen button text (fr/en, from game-data/localization: title.new).
+# If the webview does not expose its text, fall back to the pixels of the app
+# area only (status and navigation bars excluded): a blank page has one colour.
+ui_ok=0
+for _ in $(seq 1 30); do
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb shell cat /sdcard/ui.xml > "$OUT/ui.xml" 2>/dev/null
+  if grep -qE "Nouvelle carrière|New career" "$OUT/ui.xml"; then ui_ok=1; break; fi
+  sleep 2
+done
 adb exec-out screencap -p > "$OUT/screen.png"
-if python3 - "$OUT/screen.png" <<'PY'
-import sys, zlib
-d = open(sys.argv[1], "rb").read()
-assert d[:8] == b"\x89PNG\r\n\x1a\n", "not a PNG"
-i, idat = 8, b""
-while i < len(d):
-    n = int.from_bytes(d[i:i+4], "big"); t = d[i+4:i+8]
-    if t == b"IHDR": w = int.from_bytes(d[i+8:i+12], "big")
-    if t == b"IDAT": idat += d[i+8:i+8+n]
-    i += 12 + n
-raw = zlib.decompress(idat)
-# distinct bytes in the pixel data: a flat screen has very few
-sys.exit(0 if len(set(raw[::7])) > 12 else 1)
-PY
-then note "OK: screenshot is not blank"; else note "FAIL: screenshot is blank, UI not rendered"; fail=1; fi
+if [ "$ui_ok" = 1 ]; then
+  note "OK: home screen text found in the UI tree"
+elif python3 -I "$(dirname "$0")/png-content-check.py" "$OUT/screen.png"; then
+  note "OK: app area of the screenshot has content (UI text not exposed in the UI tree)"
+else
+  note "FAIL: home screen not rendered (no title-screen text, app area of the screenshot is flat)"; fail=1
+fi
 
 adb logcat -d > "$OUT/logcat.txt"
 if grep -E "FATAL EXCEPTION|panicked at|SIGSEGV|SIGABRT|Fatal signal" "$OUT/logcat.txt" | head -20 | tee -a "$OUT/summary.txt" | grep -q .; then
