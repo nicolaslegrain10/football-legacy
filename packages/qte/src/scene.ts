@@ -726,7 +726,7 @@ export class QteScene extends Phaser.Scene {
     return keys !== 0 ? keys : this.pointerSide(RECEIVER.y);
   }
 
-  /** Timing QTE (FOO-30): shared palette, framed zone, chalk cursor. */
+  /** Goal frame and net grid of the shot and contact scenes (FOO-6). */
   private drawGoal(goal: GoalRect, groundY: number): void {
     const g = this.g;
     g.lineStyle(1, CHALK, 0.22);
@@ -852,6 +852,7 @@ export class QteScene extends Phaser.Scene {
     this.deadlineBar();
   }
 
+  /** Timing QTE (FOO-30): shared palette, framed zone, chalk cursor. */
   private drawTiming(): void {
     this.drawShapes(timingLayout(this.opts.spec, this.elapsed, this.palette, this.pressedAt));
   }

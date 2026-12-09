@@ -666,7 +666,7 @@ fn make_qte(s: &mut MatchSession, kind: QteKind, skill: f32, pressure: f32) -> Q
 /// and a steadier aim than a strike from distance; a penalty taker only
 /// fights his nerves. Consumes no randomness.
 fn contextualise(spec: &mut QteSpec, action: ActionKind) {
-    // `target_power` is drawn in 0.5..0.82 by `make_qte`.
+    // `target_power` is drawn in 0.5..0.82 by `build_qte`.
     let t = ((spec.target_power - 0.5) / 0.32).clamp(0.0, 1.0);
     match action {
         ActionKind::ControlAndShoot => {
@@ -921,7 +921,7 @@ pub fn keeper_read_ms(keeper_strength: f32) -> u32 {
 
 /// Turn a raw measurement into everything resolution needs. `action` tells
 /// a header (aimed low) from a volley; `keeper_strength` drives the reading
-/// of a penalty.
+/// of a penalty. Every other QTE kind is read by `measure`.
 pub fn measure_shot(
     spec: &QteSpec,
     action: ActionKind,

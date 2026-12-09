@@ -278,6 +278,9 @@ export function hasExpired(spec: QteSpec, elapsedMs: number): boolean {
  * Accessibility guarantee: the elapsed time (ms) after which a QTE resolves
  * by itself, so that no QTE can block the match. `null` in untimed mode,
  * where the player always has a way to finish (action button, auto-execute).
+ * Covers the classic QTEs and the shot gestures (strike, contact, penalty);
+ * dribble, pass and control keep their own deadline (`duration_ms` of the
+ * cue) and the defensive gestures have their own scene: all return `null` here.
  */
 export function deadlineMs(spec: QteSpec): number | null {
   if (spec.untimed) return null;

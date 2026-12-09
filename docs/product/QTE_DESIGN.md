@@ -42,13 +42,13 @@ Les **tags** (défenseur qui arrive, coéquipier qui appelle, gardien avancé, a
 | Penalty contre | Plonger (arrêt, deviner) |
 | Relance | Rapide (relance à la main), Longue (relance au pied), Calmer le jeu |
 
-## Les 13 QTE
-Timing, direction, séquence et puissance sont décrits ci-dessous. Les 3 gestes du joueur de champ (dribble, passe, contrôle) le sont dans la section « Gestes du joueur de champ (FOO-7) », et les 6 gestes défensifs et de gardien (tacle, interception, duel aérien, arrêt, sortie, relance) dans la section « QTE gestuels défensifs et de gardien (FOO-8) ».
+## Les 16 QTE
+Timing, direction, séquence et puissance, puis les 3 gestes d'attaque contextualisés (frappe, contact, penalty), sont décrits ci-dessous (section « Gestes contextualisés (FOO-6) »). Les 3 gestes du joueur de champ (dribble, passe, contrôle) le sont dans la section « Gestes du joueur de champ (FOO-7) », et les 6 gestes défensifs et de gardien (tacle, interception, duel aérien, arrêt, sortie, relance) dans la section « QTE gestuels défensifs et de gardien (FOO-8) ».
 
 | Type | Mesure envoyée | Qualité calculée par le moteur |
 |---|---|---|
 | Timing | erreur signée en ms | 1 − 0,15·e/f dans la fenêtre f, puis décroissance |
-| Direction | zone 0-5 + écart au centre 0-1 | (1 − écart)^1,2 ; zone vs plongeon du gardien (plongeon du gardien uniquement) |
+| Direction | zone 0-5 + écart au centre 0-1 | (1 − écart)^1,2 ; zone vs plongeon du gardien. Conservé pour les anciennes sauvegardes et le contrat ; plus aucune action ne le propose depuis FOO-8 (le plongeon du gardien est le geste d'arrêt, `Save`) |
 | Séquence | correctes / total / durée | ratio, ×0,6 si hors délai |
 | Puissance | puissance 0-1 | écart à la cible vs tolérance |
 | Frappe (FOO-6) | point visé dans le but (x, y en unités de but, hors cadre possible) + puissance 0-1 | dosage vs cible ; l'excès de puissance fait monter le ballon (1,6 hauteur de but par unité) ; hors cadre ⇒ tir non cadré ; placement (distance au centre) ⇒ ×0,8 à ×1,2 |
@@ -98,9 +98,6 @@ Pour un tir : `P(but) = xG × (0,35 + 1,25·q) × (0,6 + 0,8·compétence) × ga
 - Un QTE raté n'est pas forcément catastrophique : faute obtenue, corner, simple perte de balle…
 - Des enchaînements naturels : dribble réussi → occasion dans la surface ; pressing réussi → contre-attaque ; dribble fauté dans la surface → penalty.
 
-## Accessibilité
-Clavier (Espace/Entrée, flèches, ZQSD, WASD), souris et tactile (le pointeur vise, l'appui maintenu dose, le relâchement frappe), manette (A + croix), assistance (fenêtres ×1,4), mode sans contrainte de temps, « laisser mon joueur exécuter », résolution automatique de tous les QTE (paramètre), réduction des animations. Les délais dépassés résolvent l'action (`deadlineMs` est l'unique source des échéances et des barres de temps) : aucun blocage possible, même une charge maintenue. Un relâchement hors du canvas termine la charge. Pour la frappe et le penalty, la réduction des animations ne modifie pas la mesure. Pour le QTE directionnel, elle réduit la dérive du viseur.
-
 Qualité : courbes partagées (1 au geste parfait, 0,85 au bord de la tolérance, puis décroissance) sur le temps et la distance ; l'arrêt mesure en mètres réels (but 7,32 × 2,44 m) avec une allonge qui diminue si le plongeon part tard. Les positions impossibles à atteindre (vitesse de l'indice), les mesures non finies et les durées hors de ±600 000 ms sont refusées (`Err`). L'aide « position idéale » de la sortie est décidée par le moteur (`assist` dans l'indice).
 
 Résolution (`defending.rs`) : faute imposée → faute comptée, carton éventuel, penalty si dans la surface (sortie fautive : toujours penalty) ; échec imposé → le duel est perdu ou la relance interceptée, sans tirage ; un gardien battu n'est jamais crédité d'un arrêt. Un tir montré au joueur (indice d'arrêt) est cadré : l'issue est un arrêt ou un but, jamais « à côté » ; seul un tir non montré (sortie battue) peut finir à côté. Sans verdict, la formule existante s'applique ; pour le plongeon, l'arrêt vaut `(0,2 + 0,72·q) × (0,6 + 0,6·compétence)` et la zone de frappe est celle montrée au joueur.
@@ -109,6 +106,9 @@ Résolution (`defending.rs`) : faute imposée → faute comptée, carton éventu
 
 Fin de l'action : le résultat (`InterventionResult.finish`) renvoie l'indice joué, le verdict, le point d'arrivée du ballon et la position du geste ; l'UI les met en scène (`defence-outcome.ts`) : balle récupérée = ballon aux pieds du défenseur, arrêt = gardien sur le ballon, but = ballon au point visé et gardien battu, faute = coup de sifflet.
 Le remappage des touches existe dans le code (`KeyMap`) ; l'écran de remappage est au backlog (US-015).
+
+## Accessibilité
+Clavier (Espace/Entrée, flèches, ZQSD, WASD), souris et tactile (le pointeur vise, l'appui maintenu dose, le relâchement frappe), manette (A + croix), assistance (fenêtres ×1,4), mode sans contrainte de temps, « laisser mon joueur exécuter », résolution automatique de tous les QTE (paramètre), réduction des animations. Les délais dépassés résolvent l'action : aucun blocage possible, même une charge maintenue. Pour les QTE classiques et les gestes de tir (frappe, contact, penalty), `deadlineMs` est l'unique source des échéances et des barres de temps ; le dribble, la passe et le contrôle gardent leurs propres échéances (`duration_ms` de l'indice) et leurs propres barres, et les gestes défensifs et de gardien ont leur propre scène. Un relâchement hors du canvas termine la charge. Pour la frappe et le penalty, la réduction des animations ne modifie pas la mesure. Le QTE directionnel (plus proposé, voir plus haut) réduisait la dérive du viseur.
 
 ## Lisibilité (FOO-30)
 Les QTE se lisent sans dépendre de la couleur du club ni de la perception des couleurs (WCAG 1.4.1 et 1.4.11, contraste non textuel ≥ 3:1).

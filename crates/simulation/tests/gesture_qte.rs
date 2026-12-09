@@ -34,7 +34,7 @@ fn attacking_gestures_use_the_three_new_mechanics() {
     assert_eq!(qte_for(ActionKind::FirstTimeShot), Some(QteKind::Contact));
     assert_eq!(qte_for(ActionKind::Header), Some(QteKind::Contact));
     assert_eq!(qte_for(ActionKind::PenaltyKick), Some(QteKind::Penalty));
-    // The goalkeeper's dive keeps the zone-reading QTE.
+    // The goalkeeper's dive is the FOO-8 save gesture, not a zone-reading QTE.
     assert_eq!(qte_for(ActionKind::Dive), Some(QteKind::Save));
 }
 
