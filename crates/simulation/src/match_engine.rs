@@ -959,6 +959,64 @@ impl MatchSession {
         self.record_shot(att, shooter, assisted, xg, p_goal, origin, false)
     }
 
+    /// Shot counters shared by every attempt (shots, xG, key pass, big chance).
+    fn count_shot(
+        &mut self,
+        att: Side,
+        shooter: PlayerId,
+        assisted: Option<PlayerId>,
+        xg: f32,
+        origin: ShotOrigin,
+        by_me: bool,
+    ) {
+        let minute = self.minute();
+        self.sides[att.idx()].stats.shots += 1;
+        self.sides[att.idx()].stats.xg += xg;
+        {
+            let l = self.line(shooter);
+            l.shots += 1;
+            l.xg += xg;
+        }
+        if let Some(a) = assisted {
+            self.sides[att.idx()].stats.chances_created += 1;
+            let l = self.line(a);
+            l.key_passes += 1;
+            l.xa += xg;
+        }
+        if xg >= 0.3 && origin == ShotOrigin::OpenPlay {
+            self.push_event(
+                minute,
+                att,
+                MatchEventKind::BigChance,
+                Some(shooter),
+                assisted,
+                Some(xg),
+                by_me,
+            );
+        }
+    }
+
+    /// A shot the character's execution sent off target: always recorded as
+    /// wide (or as a missed penalty without a save), never as a goal.
+    pub fn record_off_target(
+        &mut self,
+        att: Side,
+        shooter: PlayerId,
+        assisted: Option<PlayerId>,
+        xg: f32,
+        origin: ShotOrigin,
+        by_me: bool,
+    ) {
+        let minute = self.minute();
+        self.count_shot(att, shooter, assisted, xg, origin, by_me);
+        let kind = if origin == ShotOrigin::Penalty {
+            MatchEventKind::PenaltyMissed
+        } else {
+            MatchEventKind::ShotWide
+        };
+        self.push_event(minute, att, kind, Some(shooter), assisted, Some(xg), by_me);
+    }
+
     /// Shared resolution for every shot (NPC or character). Returns true on goal.
     #[allow(clippy::too_many_arguments)]
     pub fn record_shot(
@@ -1000,30 +1058,7 @@ impl MatchSession {
         let mb = &GameData::embedded().balancing.match_;
         let minute = self.minute();
         let def = att.other();
-        self.sides[att.idx()].stats.shots += 1;
-        self.sides[att.idx()].stats.xg += xg;
-        {
-            let l = self.line(shooter);
-            l.shots += 1;
-            l.xg += xg;
-        }
-        if let Some(a) = assisted {
-            self.sides[att.idx()].stats.chances_created += 1;
-            let l = self.line(a);
-            l.key_passes += 1;
-            l.xa += xg;
-        }
-        if xg >= 0.3 && origin == ShotOrigin::OpenPlay {
-            self.push_event(
-                minute,
-                att,
-                MatchEventKind::BigChance,
-                Some(shooter),
-                assisted,
-                Some(xg),
-                by_me,
-            );
-        }
+        self.count_shot(att, shooter, assisted, xg, origin, by_me);
         if fate != ShotFate::Missed && self.rng.chance(p_goal) {
             self.goals[att.idx()] += 1;
             self.sides[att.idx()].stats.shots_on_target += 1;

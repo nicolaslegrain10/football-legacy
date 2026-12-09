@@ -15,6 +15,7 @@ function spec(kind: QteKind, defence: DefenceCue, extra: Partial<QteSpec> = {}):
     target_power: 0.6,
     drift: 0.2,
     untimed: false,
+    charge_ms: 0,
     defence,
     cue: null,
     ...extra,

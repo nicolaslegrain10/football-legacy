@@ -289,6 +289,7 @@ fn base(kind: QteKind, cue: DefenceCue) -> QteSpec {
         target_power: 0.6,
         drift: 0.2,
         untimed: false,
+        charge_ms: 0,
         defence: Some(cue),
         cue: None,
     }

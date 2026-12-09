@@ -110,6 +110,7 @@ const base: QteSpec = {
   target_power: 0.6,
   drift: 0.2,
   untimed: false,
+  charge_ms: 0,
   cue: { kind: 'dribble', defender_side: 1, commit_ms: 900, weak_side: 0 },
   defence: null,
 };

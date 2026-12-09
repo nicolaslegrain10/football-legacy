@@ -184,6 +184,12 @@ function ResultBanner({
   );
 }
 
+/** Instruction text; the penalty has a dedicated one when the keeper does not read the aim. */
+function qteTextKey(spec: { kind: string; untimed: boolean }): string {
+  if (spec.kind === 'penalty' && spec.untimed) return 'qte.penalty_untimed';
+  return `qte.${spec.kind}`;
+}
+
 function QteHost({
   inter,
   accent,
@@ -244,7 +250,7 @@ function QteHost({
   return (
     <div className="stack" data-testid={`qte-${spec.kind}`}>
       <h3>{t(`action.${inter.chosen}`)}</h3>
-      <p>{t(`qte.${spec.kind}`)}</p>
+      <p>{t(qteTextKey(spec))}</p>
       {spec.untimed && <p className="dim">{t('qte.untimed')}</p>}
       <div
         className="qte-host"

@@ -136,6 +136,175 @@ export function controlFor(code: string, map: KeyMap): Control | null {
 }
 
 // ---------------------------------------------------------------------------
+// Gesture QTEs (FOO-6): strike, contact, penalty. Still measurement only: the
+// engine decides whether the ball is on target, over the bar or read by the
+// goalkeeper.
+
+/**
+ * Aim area in goal units: x 0..1 spans the posts, y 0..1 spans crossbar →
+ * goal line. The reticle may leave the frame (a wide or high shot is a
+ * legitimate measurement).
+ */
+export const AIM_AREA = { minX: -0.3, maxX: 1.3, minY: -0.4, maxY: 1 } as const;
+
+export interface Aim {
+  x: number;
+  y: number;
+}
+
+export function clampAim(a: Aim): Aim {
+  return {
+    x: Math.max(AIM_AREA.minX, Math.min(AIM_AREA.maxX, a.x)),
+    y: Math.max(AIM_AREA.minY, Math.min(AIM_AREA.maxY, a.y)),
+  };
+}
+
+/** Goal rectangle on screen, used to convert pointer positions into goal units. */
+export interface GoalRect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+export function aimFromScreen(px: number, py: number, goal: GoalRect): Aim {
+  return clampAim({ x: (px - goal.left) / goal.width, y: (py - goal.top) / goal.height });
+}
+
+export function screenFromAim(a: Aim, goal: GoalRect): { x: number; y: number } {
+  return { x: goal.left + a.x * goal.width, y: goal.top + a.y * goal.height };
+}
+
+/** Power of a charged strike: rises 0→1 in `chargeMs`, then falls back (no soft-lock). */
+export function chargePower(heldMs: number, chargeMs: number): number {
+  return pingPong(heldMs, Math.max(1, chargeMs) * 2);
+}
+
+/** Charge duration, slowed down in untimed (accessibility) mode. */
+export function effectiveCharge(spec: QteSpec): number {
+  const c = spec.charge_ms > 0 ? spec.charge_ms : 1000;
+  return spec.untimed ? c * 2.5 : c;
+}
+
+/**
+ * Measures how long the reticle has stayed still. Movements smaller than
+ * `epsilon` (goal units) are ignored so that drift alone is not "moving".
+ */
+export class StillnessTracker {
+  private since = 0;
+  private last: Aim | null = null;
+  private frozen: number | null = null;
+  constructor(private readonly epsilon = 0.02) {}
+  update(tMs: number, aim: Aim): void {
+    if (this.frozen !== null) return;
+    if (!this.last) {
+      this.last = { ...aim };
+      this.since = tMs;
+      return;
+    }
+    if (Math.hypot(aim.x - this.last.x, aim.y - this.last.y) > this.epsilon) {
+      this.last = { ...aim };
+      this.since = tMs;
+    }
+  }
+  /**
+   * Stops counting at `tMs` (the moment the charge starts): what the player
+   * does while charging is not hesitation, so it must not feed the goalkeeper's
+   * reading. Idempotent: the first call wins.
+   */
+  freeze(tMs: number, aim: Aim): void {
+    if (this.frozen !== null) return;
+    this.update(tMs, aim);
+    this.frozen = this.stillMs(tMs);
+  }
+  stillMs(tMs: number): number {
+    if (this.frozen !== null) return this.frozen;
+    return this.last ? Math.max(0, Math.round(tMs - this.since)) : 0;
+  }
+}
+
+/** Ball flight towards the contact point; 1 = perfect contact instant. */
+export function flightProgress(tMs: number, flightMs: number): number {
+  return Math.max(0, tMs / Math.max(1, flightMs));
+}
+
+/** Flight duration, slowed down in untimed (accessibility) mode. */
+export function effectiveFlight(spec: QteSpec): number {
+  return spec.untimed ? spec.duration_ms * 2.5 : spec.duration_ms;
+}
+
+/**
+ * Contact clock. In untimed mode the ball keeps coming back (like the timing
+ * marker) instead of imposing a deadline.
+ */
+export function contactClock(tMs: number, flightMs: number, untimed: boolean): number {
+  if (!untimed) return tMs;
+  const cycle = Math.max(1, flightMs) * 1.6;
+  return tMs % cycle;
+}
+
+/** Contact error: negative = too early, positive = too late. */
+export function contactError(tMs: number, flightMs: number): number {
+  return Math.round(tMs - flightMs);
+}
+
+export function strikeInput(aim: Aim, power: number): QteInput {
+  const a = clampAim(aim);
+  return { kind: 'strike', aim_x: a.x, aim_y: a.y, power: clamp01(power) };
+}
+
+export function penaltyInput(aim: Aim, power: number, stillMs: number): QteInput {
+  const a = clampAim(aim);
+  return {
+    kind: 'penalty',
+    aim_x: a.x,
+    aim_y: a.y,
+    power: clamp01(power),
+    still_ms: Math.max(0, Math.round(stillMs)),
+  };
+}
+
+export function contactInput(errorMs: number, aimX: number): QteInput {
+  return { kind: 'contact', error_ms: Math.round(errorMs), aim_x: clamp01(aimX) };
+}
+
+/** True once a timed QTE has run past its deadline (never in untimed mode). */
+export function hasExpired(spec: QteSpec, elapsedMs: number): boolean {
+  const d = deadlineMs(spec);
+  return d !== null && elapsedMs > d;
+}
+
+/**
+ * Accessibility guarantee: the elapsed time (ms) after which a QTE resolves
+ * by itself, so that no QTE can block the match. `null` in untimed mode,
+ * where the player always has a way to finish (action button, auto-execute).
+ * Covers the classic QTEs and the shot gestures (strike, contact, penalty);
+ * dribble, pass and control keep their own deadline (`duration_ms` of the
+ * cue) and the defensive gestures have their own scene: all return `null` here.
+ */
+export function deadlineMs(spec: QteSpec): number | null {
+  if (spec.untimed) return null;
+  switch (spec.kind) {
+    case 'timing':
+      return spec.duration_ms * 2.2;
+    case 'direction':
+      return spec.duration_ms;
+    case 'sequence':
+      return spec.duration_ms * 1.6;
+    case 'power':
+      return spec.duration_ms * 2.5;
+    case 'strike':
+    case 'penalty':
+      // Aim time, then at most one full charge cycle.
+      return spec.duration_ms + effectiveCharge(spec) * 2;
+    case 'contact':
+      return spec.duration_ms * 1.6;
+    default:
+      return null;
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Field-player gesture QTEs (dribble, pass, control). The engine sends a
 // `GestureCue` describing what to read; the UI stages it and returns raw
 // measurements expressed in engine time (untimed mode only slows the staging).

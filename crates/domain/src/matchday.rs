@@ -251,6 +251,15 @@ pub enum QteKind {
     Sequence,
     /// Hold and release to dose power.
     Power,
+    /// Shot: aim inside (or outside) the goal with a drifting reticle, then
+    /// hold and release to dose power.
+    Strike,
+    /// Volley or header: meet an incoming ball at the right instant while
+    /// choosing the side of the goal.
+    Contact,
+    /// Penalty: free aim and power; a goalkeeper reads an aim held still
+    /// for too long.
+    Penalty,
     /// Defender: tackle while the ball is away from the attacker's foot.
     Tackle,
     /// Defender: step into the passing lane before the ball crosses it.
@@ -469,6 +478,10 @@ pub struct QteSpec {
     /// Direction QTE: reticle drift amplitude 0..1.
     pub drift: f32,
     pub untimed: bool,
+    /// Strike/Penalty: time (ms) for the power to rise from 0 to 1 while
+    /// held. 0 for QTE kinds without a charge.
+    #[serde(default)]
+    pub charge_ms: u32,
     /// Defensive and goalkeeper gesture QTEs: what the player must read.
     #[serde(default)]
     pub defence: Option<DefenceCue>,
@@ -500,6 +513,31 @@ pub enum QteInput {
     },
     Power {
         power: f32,
+    },
+    /// Strike QTE. The aimed point is in goal units: x 0..1 from the left
+    /// post to the right post, y 0..1 from the crossbar to the goal line.
+    /// Values outside 0..1 aim outside the frame.
+    Strike {
+        aim_x: f32,
+        aim_y: f32,
+        /// Power at release, 0..1.
+        power: f32,
+    },
+    /// Contact QTE (volley, header).
+    Contact {
+        /// Signed distance (ms) between the contact and the ball's arrival;
+        /// negative = too early.
+        error_ms: i32,
+        /// Side of the goal aimed, 0 (left post) .. 1 (right post).
+        aim_x: f32,
+    },
+    /// Penalty QTE.
+    Penalty {
+        aim_x: f32,
+        aim_y: f32,
+        power: f32,
+        /// How long (ms) the reticle stayed still right before the strike.
+        still_ms: u32,
     },
     Tackle {
         /// Tackle instant minus the moment the ball is exposed (ms); negative = early.

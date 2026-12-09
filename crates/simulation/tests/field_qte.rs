@@ -84,6 +84,7 @@ fn base_spec(kind: QteKind, cue: GestureCue) -> QteSpec {
         target_power: 0.65,
         drift: 0.2,
         untimed: false,
+        charge_ms: 0,
         cue: Some(cue),
         defence: None,
     }
