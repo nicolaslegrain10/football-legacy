@@ -33,8 +33,10 @@ pub struct PendingIntervention {
 pub fn qte_for(action: ActionKind) -> Option<QteKind> {
     use ActionKind::*;
     match action {
-        Shoot | FirstTimeShot | Header | Press => Some(QteKind::Timing),
-        ControlAndShoot | PenaltyKick => Some(QteKind::Direction),
+        Shoot | ControlAndShoot => Some(QteKind::Strike),
+        FirstTimeShot | Header => Some(QteKind::Contact),
+        PenaltyKick => Some(QteKind::Penalty),
+        Press => Some(QteKind::Timing),
         Dribble => Some(QteKind::Dribble),
         ThroughBall => Some(QteKind::Pass),
         KeepBall => Some(QteKind::Control),
@@ -638,8 +640,12 @@ fn make_qte(s: &mut MatchSession, kind: QteKind, skill: f32, pressure: f32) -> Q
             QteKind::Sequence => {
                 (1100.0 * seq_len as f32 * factor.min(1.5) / (0.8 + difficulty)) as u32
             }
-            QteKind::Direction => (3200.0 * factor.min(1.5)) as u32,
+            QteKind::Direction | QteKind::Strike | QteKind::Penalty => {
+                (3200.0 * factor.min(1.5)) as u32
+            }
             QteKind::Power => (1600.0 - difficulty * 400.0) as u32,
+            // Flight time of the incoming ball.
+            QteKind::Contact => (1500.0 - difficulty * 500.0) as u32,
             // Dribble, control and defensive gestures: refined once the cue is known.
             QteKind::Dribble | QteKind::Control => 2500,
             QteKind::Pass => (3600.0 * factor.min(1.5)) as u32,
@@ -649,8 +655,34 @@ fn make_qte(s: &mut MatchSession, kind: QteKind, skill: f32, pressure: f32) -> Q
         target_power,
         drift: (0.12 + difficulty * 0.35) / factor.sqrt(),
         untimed: s.settings.untimed_qte,
+        charge_ms: match kind {
+            QteKind::Strike | QteKind::Penalty => {
+                ((1100.0 - difficulty * 300.0) * factor.min(1.5)) as u32
+            }
+            _ => 0,
+        },
         defence: None,
         cue: None,
+    }
+}
+
+/// Adapts a generic QTE to the gesture: a placed shot asks for less power
+/// and a steadier aim than a strike from distance; a penalty taker only
+/// fights his nerves. Consumes no randomness.
+fn contextualise(spec: &mut QteSpec, action: ActionKind) {
+    // `target_power` is drawn in 0.5..0.82 by `build_qte`.
+    let t = ((spec.target_power - 0.5) / 0.32).clamp(0.0, 1.0);
+    match action {
+        ActionKind::ControlAndShoot => {
+            spec.target_power = 0.42 + t * 0.18;
+            spec.drift *= 0.7;
+        }
+        ActionKind::Shoot => spec.target_power = 0.64 + t * 0.18,
+        ActionKind::PenaltyKick => {
+            spec.target_power = 0.55 + t * 0.2;
+            spec.drift *= 0.5;
+        }
+        _ => {}
     }
 }
 
@@ -700,7 +732,13 @@ pub fn spec_is_complete(spec: &QteSpec) -> bool {
                 | (QteKind::Pass, Some(GestureCue::Pass { .. }))
                 | (QteKind::Control, Some(GestureCue::Control { .. }))
                 | (
-                    QteKind::Timing | QteKind::Sequence | QteKind::Direction | QteKind::Power,
+                    QteKind::Timing
+                        | QteKind::Sequence
+                        | QteKind::Direction
+                        | QteKind::Power
+                        | QteKind::Strike
+                        | QteKind::Contact
+                        | QteKind::Penalty,
                     None
                 )
         ))
@@ -801,9 +839,145 @@ pub fn gesture_cue(
 pub struct Measured {
     /// Execution quality 0..1.
     pub quality: f32,
+    /// Goal zone 0..5 (top row L,C,R then bottom row L,C,R), when aimed.
+    pub zone: Option<u8>,
+    /// False when the ball leaves the frame: the shot is necessarily wide.
+    pub on_target: bool,
+    /// Distance of the ball from the goal centre, 0 (centre) .. 1 (corner).
+    pub placement: Option<f32>,
+    /// Penalty: the goalkeeper read the aim and dives on it.
+    pub keeper_read: bool,
     /// The gesture cannot succeed whatever the dice say: dribbling into the
     /// defender, or a pass played into the interceptor's reach.
     pub forced_failure: bool,
+}
+
+impl Measured {
+    /// Quality-only execution (auto modes, QTE kinds without aim).
+    pub fn plain(quality: f32, zone: Option<u8>) -> Self {
+        Self {
+            quality,
+            zone,
+            on_target: true,
+            placement: None,
+            keeper_read: false,
+            forced_failure: false,
+        }
+    }
+}
+
+/// How far up (goal heights) an over-hit ball rises per unit of excess power.
+const OVER_HIT_RISE: f32 = 1.6;
+/// How far wide (goal widths) a late contact pushes the ball per window.
+const LATE_CONTACT_DRIFT: f32 = 0.12;
+/// How far up (goal heights) an early contact lifts the ball per window.
+const EARLY_CONTACT_LIFT: f32 = 0.18;
+
+fn zone_of(x: f32, y: f32) -> u8 {
+    let col = ((x.clamp(0.0, 0.999)) * 3.0) as u8;
+    let row = ((y.clamp(0.0, 0.999)) * 2.0) as u8;
+    row * 3 + col
+}
+
+fn placement_of(x: f32, y: f32) -> f32 {
+    let dx = (x.clamp(0.0, 1.0) - 0.5) / 0.5;
+    let dy = (y.clamp(0.0, 1.0) - 0.5) / 0.5;
+    (dx.hypot(dy) / std::f32::consts::SQRT_2).clamp(0.0, 1.0)
+}
+
+fn in_frame(x: f32, y: f32) -> bool {
+    (0.0..=1.0).contains(&x) && (0.0..=1.0).contains(&y)
+}
+
+fn power_quality(spec: &QteSpec, power: f32) -> f32 {
+    let tol = spec.window_ms.max(1) as f32 / 1000.0; // window reused as tolerance (‰ of power)
+    let err = (power.clamp(0.0, 1.0) - spec.target_power).abs();
+    if err <= tol {
+        1.0 - 0.15 * err / tol.max(1e-3)
+    } else {
+        (0.85 - (err - tol) * 3.0).max(0.0)
+    }
+}
+
+fn timing_quality(spec: &QteSpec, error_ms: i32) -> f32 {
+    let w = spec.window_ms.max(1) as f32;
+    let e = error_ms.unsigned_abs() as f32;
+    if e <= w {
+        1.0 - 0.15 * e / w
+    } else {
+        (0.85 - (e - w) / (2.5 * w)).max(0.0)
+    }
+}
+
+/// Where an over-hit ball ends up: excess power above the tolerated band
+/// lifts it towards (and over) the crossbar.
+fn over_hit(spec: &QteSpec, power: f32, aim_y: f32) -> f32 {
+    let tol = spec.window_ms.max(1) as f32 / 1000.0;
+    let excess = (power.clamp(0.0, 1.0) - (spec.target_power + tol)).max(0.0);
+    aim_y - excess * OVER_HIT_RISE
+}
+
+/// Milliseconds an aim must stay still before a goalkeeper of this
+/// strength (0..1) reads it.
+pub fn keeper_read_ms(keeper_strength: f32) -> u32 {
+    (700.0 + (1.0 - keeper_strength.clamp(0.0, 1.0)) * 900.0) as u32
+}
+
+/// Turn a raw measurement into everything resolution needs. `action` tells
+/// a header (aimed low) from a volley; `keeper_strength` drives the reading
+/// of a penalty. Every other QTE kind is read by `measure`.
+pub fn measure_shot(
+    spec: &QteSpec,
+    action: ActionKind,
+    input: &QteInput,
+    keeper_strength: f32,
+) -> Result<Measured, String> {
+    let q = quality(spec, input)?;
+    let finish = |x: f32, y: f32, q: f32, keeper_read: bool| {
+        let on_target = in_frame(x, y);
+        Measured {
+            forced_failure: false,
+            // A ball sent off target is never a good execution.
+            quality: if on_target { q } else { q.min(0.3) },
+            zone: Some(zone_of(x, y)),
+            on_target,
+            placement: Some(placement_of(x, y)),
+            keeper_read: keeper_read && on_target,
+        }
+    };
+    Ok(match *input {
+        QteInput::Strike {
+            aim_x,
+            aim_y,
+            power,
+        } => finish(aim_x, over_hit(spec, power, aim_y), q, false),
+        QteInput::Penalty {
+            aim_x,
+            aim_y,
+            power,
+            still_ms,
+        } => {
+            // Untimed (accessibility) mode removes the mind game.
+            let read = !spec.untimed && still_ms >= keeper_read_ms(keeper_strength);
+            finish(aim_x, over_hit(spec, power, aim_y), q, read)
+        }
+        QteInput::Contact { error_ms, aim_x } => {
+            let w = spec.window_ms.max(1) as f32;
+            let early = (error_ms.min(0) as f32 / w).max(-6.0);
+            let late = (error_ms.max(0) as f32 / w).min(6.0);
+            let base_y = if action == ActionKind::Header {
+                0.78
+            } else {
+                0.6
+            };
+            let side = if aim_x < 0.5 { -1.0 } else { 1.0 };
+            let x = aim_x + side * late * LATE_CONTACT_DRIFT;
+            let y = base_y + early * EARLY_CONTACT_LIFT;
+            finish(x, y, q, false)
+        }
+        QteInput::Direction { zone, .. } => Measured::plain(q, Some(zone)),
+        _ => measure(spec, input)?,
+    })
 }
 
 /// Reached quality for an error measured against a tolerance (shared curve).
@@ -996,8 +1170,8 @@ pub fn measure(spec: &QteSpec, input: &QteInput) -> Result<Measured, String> {
         _ => (quality(spec, input)?, false),
     };
     Ok(Measured {
-        quality: q.clamp(0.0, 1.0),
         forced_failure,
+        ..Measured::plain(q.clamp(0.0, 1.0), None)
     })
 }
 
@@ -1007,6 +1181,18 @@ pub fn quality(spec: &QteSpec, input: &QteInput) -> Result<f32, String> {
     let finite = match input {
         QteInput::Direction { offset, .. } => offset.is_finite(),
         QteInput::Power { power } => power.is_finite(),
+        QteInput::Strike {
+            aim_x,
+            aim_y,
+            power,
+        }
+        | QteInput::Penalty {
+            aim_x,
+            aim_y,
+            power,
+            ..
+        } => aim_x.is_finite() && aim_y.is_finite() && power.is_finite(),
+        QteInput::Contact { aim_x, .. } => aim_x.is_finite(),
         _ => true,
     };
     if !finite {
@@ -1021,16 +1207,17 @@ pub fn quality(spec: &QteSpec, input: &QteInput) -> Result<f32, String> {
     ) {
         return measure(spec, input).map(|m| m.quality);
     }
-    let w = spec.window_ms.max(1) as f32;
-    let q = match (spec.kind, input) {
-        (QteKind::Timing, QteInput::Timing { error_ms }) => {
-            let e = error_ms.unsigned_abs() as f32;
-            if e <= w {
-                1.0 - 0.15 * e / w
-            } else {
-                (0.85 - (e - w) / (2.5 * w)).max(0.0)
-            }
+    // The side aimed on a contact is a fraction of the goal width.
+    if let QteInput::Contact { aim_x, .. } = input {
+        if !(0.0..=1.0).contains(aim_x) {
+            return Err("contact aim outside the goal width".into());
         }
+    }
+    let q = match (spec.kind, input) {
+        (QteKind::Timing, QteInput::Timing { error_ms }) => timing_quality(spec, *error_ms),
+        (QteKind::Contact, QteInput::Contact { error_ms, .. }) => timing_quality(spec, *error_ms),
+        (QteKind::Strike, QteInput::Strike { power, .. })
+        | (QteKind::Penalty, QteInput::Penalty { power, .. }) => power_quality(spec, *power),
         (QteKind::Direction, QteInput::Direction { zone, offset }) => {
             if *zone > 5 {
                 return Err("invalid zone".into());
@@ -1056,15 +1243,7 @@ pub fn quality(spec: &QteSpec, input: &QteInput) -> Result<f32, String> {
                 base
             }
         }
-        (QteKind::Power, QteInput::Power { power }) => {
-            let tol = w / 1000.0; // window in ms reused as tolerance (‰ of power)
-            let err = (power.clamp(0.0, 1.0) - spec.target_power).abs();
-            if err <= tol {
-                1.0 - 0.15 * err / tol.max(1e-3)
-            } else {
-                (0.85 - (err - tol) * 3.0).max(0.0)
-            }
-        }
+        (QteKind::Power, QteInput::Power { power }) => power_quality(spec, *power),
         (_, QteInput::Auto) => return Err("auto handled by engine".into()),
         _ => return Err("QTE input does not match the QTE kind".into()),
     };
@@ -1116,6 +1295,7 @@ pub fn choose(s: &mut MatchSession, action: ActionKind, players: &Players) -> Re
     match qte_for(action) {
         Some(kind) => {
             let mut spec = build_qte(s, kind, skill, pr, situation, &tags, players[&me].foot);
+            contextualise(&mut spec, action);
             crate::defensive_qte::stage(s, &mut spec, action, situation, &tags);
             if !spec_is_complete(&spec) {
                 return Err("QTE kind and cue disagree".into());
@@ -1127,7 +1307,7 @@ pub fn choose(s: &mut MatchSession, action: ActionKind, players: &Players) -> Re
         }
         None => {
             let q = auto_quality(s, skill);
-            resolve(s, action, q, None, false, false, players);
+            resolve(s, action, Measured::plain(q, None), false, players);
             Ok(false)
         }
     }
@@ -1140,37 +1320,24 @@ pub fn submit(s: &mut MatchSession, input: &QteInput, players: &Players) -> Resu
     let me = s.protagonist.expect("pending implies protagonist");
     // One reading of the measurement gives both the quality and the verdict.
     let defence = crate::defensive_qte::reading(&spec, input)?;
-    let m = match (input, defence) {
+    let mut m = match (input, defence) {
         (QteInput::Auto, _) => {
             let skill = action_skill(&players[&me], action, pending.view.situation);
-            Measured {
-                quality: auto_quality(s, skill),
-                forced_failure: false,
-            }
+            Measured::plain(auto_quality(s, skill), None)
         }
-        (_, Some(r)) => Measured {
-            quality: r.quality,
-            forced_failure: false,
-        },
-        (other, None) => measure(&spec, other)?,
+        (_, Some(r)) => Measured::plain(r.quality, None),
+        (other, None) => measure_shot(&spec, action, other, pending.keeper_strength)?,
     };
     let zone = match input {
         QteInput::Direction { zone, .. } => Some(*zone),
         // "Let my player execute" a save: he dives like the automatic keeper,
         // against the shot that was shown (resolved in `defending`).
         QteInput::Auto if action == ActionKind::Dive => Some(s.rng.range_u32(0, 5) as u8),
-        _ => None,
+        _ => m.zone,
     };
+    m.zone = zone;
     s.pending.as_mut().expect("checked").defence = defence;
-    resolve(
-        s,
-        action,
-        m.quality,
-        zone,
-        m.forced_failure,
-        !matches!(input, QteInput::Auto),
-        players,
-    );
+    resolve(s, action, m, !matches!(input, QteInput::Auto), players);
     Ok(())
 }
 
@@ -1205,7 +1372,11 @@ pub fn auto_resolve(s: &mut MatchSession, players: &Players) {
     let q = auto_quality(s, skill);
     let zone = if action == ActionKind::Dive {
         Some(s.rng.range_u32(0, 5) as u8)
-    } else if qte_for(action) == Some(QteKind::Direction) {
+    } else if matches!(
+        action,
+        ActionKind::ControlAndShoot | ActionKind::PenaltyKick
+    ) {
+        // Same zones as before the gesture QTEs (FOO-6): auto-sim balance unchanged.
         // Pick a zone avoiding the most likely dive.
         Some(
             s.rng
@@ -1215,20 +1386,19 @@ pub fn auto_resolve(s: &mut MatchSession, players: &Players) {
     } else {
         None
     };
-    resolve(s, action, q, zone, false, false, players);
+    resolve(s, action, Measured::plain(q, zone), false, players);
 }
 
 fn resolve(
     s: &mut MatchSession,
     action: ActionKind,
-    q: f32,
-    zone: Option<u8>,
-    forced_failure: bool,
+    m: Measured,
     // The outcome comes from a gesture (not from automatic simulation).
     measured: bool,
     players: &Players,
 ) {
     use ActionKind::*;
+    let (q, zone, forced_failure) = (m.quality, m.zone, m.forced_failure);
     let p = s.pending.take().expect("resolve requires pending");
     s.note_intervention_outcome(qte_for(action).is_some());
     let me = s.protagonist.expect("pending implies protagonist");
@@ -1271,6 +1441,15 @@ fn resolve(
                 zone_mult: f32|
      -> (OutcomeKind, f32) {
         let xg = base_xg;
+        // Same assist draw whether the shot is on target or not: the passer
+        // earns the key pass either way.
+        let assist = p.passer.filter(|x| {
+            *x != me && origin == ShotOrigin::OpenPlay && s.rng.chance(bal.match_.assist_share)
+        });
+        if !m.on_target {
+            s.record_off_target(side, me, assist, xg, origin, true);
+            return (OutcomeKind::Wide, xg);
+        }
         let mult = (0.35 + 1.25 * q)
             * (0.6 + 0.8 * skill)
             * (1.2 - p.keeper_strength * 0.5)
@@ -1283,9 +1462,6 @@ fn resolve(
             0.85
         };
         let p_goal = (xg * mult).clamp(0.01, cap);
-        let assist = p.passer.filter(|x| {
-            *x != me && origin == ShotOrigin::OpenPlay && s.rng.chance(bal.match_.assist_share)
-        });
         let before = s.events.len();
         let goal = s.record_shot(side, me, assist, xg, p_goal, origin, true);
         // The displayed outcome must always match the recorded event/stats.
@@ -1323,30 +1499,34 @@ fn resolve(
                     base
                 }
             });
-            let zone_mult = match zone {
-                Some(0) | Some(2) | Some(3) | Some(5) => 1.15,
-                Some(_) => 0.8,
-                None => 1.0,
+            let zone_mult = match (m.placement, zone) {
+                (Some(pl), _) => 0.8 + 0.4 * pl,
+                (None, Some(0) | Some(2) | Some(3) | Some(5)) => 1.15,
+                (None, Some(_)) => 0.8,
+                (None, None) => 1.0,
             };
             let (o, x) = shot(s, base, ShotOrigin::OpenPlay, zone_mult);
             outcome = o;
             xg_rec = x;
         }
         Header => {
+            let zone_mult = m.placement.map_or(1.0, |pl| 0.8 + 0.4 * pl);
             let (o, x) = shot(
                 s,
                 p.natural_shot_xg.unwrap_or(0.13),
                 ShotOrigin::Header,
-                1.0,
+                zone_mult,
             );
             outcome = o;
             xg_rec = x;
         }
         PenaltyKick => {
             let z = zone.unwrap_or(4);
-            let zone_mult = if z == p.keeper_zone {
+            // A keeper who read the aim dives on it.
+            let keeper_zone = if m.keeper_read { z } else { p.keeper_zone };
+            let zone_mult = if z == keeper_zone {
                 0.25
-            } else if z % 3 == p.keeper_zone % 3 {
+            } else if z % 3 == keeper_zone % 3 {
                 0.7
             } else if z < 3 {
                 1.08

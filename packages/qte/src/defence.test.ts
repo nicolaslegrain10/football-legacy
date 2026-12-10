@@ -34,6 +34,7 @@ const base: QteSpec = {
   target_power: 0.6,
   drift: 0.2,
   untimed: false,
+  charge_ms: 0,
   defence: { kind: 'save', release_ms: 800, flight_ms: 850, aim_x: 0.1, aim_y: 0.8, penalty: false },
   cue: null,
 };

@@ -20,11 +20,11 @@ sequenceDiagram
 ## Situations (6) et choix
 | Situation | Choix (QTE) |
 |---|---|
-| Ballon à 25 m | Frapper (timing), Passe en profondeur (passe), Dribbler (dribble), Conserver (contrôle) |
-| Occasion dans la surface | Reprise en une touche (timing), Contrôle puis placer (direction), Remise (auto), Dribbler (dribble) |
-| Contre-attaque | Dribbler (dribble), Profondeur (passe), Frapper (timing), Conserver (contrôle) |
-| Centre | Tête (timing), Reprise (timing), Laisser filer |
-| Penalty | Tirer (direction, gardien qui plonge) |
+| Ballon à 25 m | Frapper (frappe), Passe en profondeur (passe), Dribbler (dribble), Conserver (contrôle) |
+| Occasion dans la surface | Reprise en une touche (contact), Contrôle puis placer (frappe placée), Remise (auto), Dribbler (dribble) |
+| Contre-attaque | Dribbler (dribble), Profondeur (passe), Frapper (frappe), Conserver (contrôle) |
+| Centre | Tête (contact), Reprise (contact), Laisser filer |
+| Penalty | Tirer (penalty : le gardien lit une visée figée) |
 | Pressing | Presser (timing), Garder sa position |
 
 Les **tags** (défenseur qui arrive, coéquipier qui appelle, gardien avancé, angle fermé, mauvais pied, fatigue, fin de match, score…) modifient la pertinence tactique de chaque choix.
@@ -42,8 +42,8 @@ Les **tags** (défenseur qui arrive, coéquipier qui appelle, gardien avancé, a
 | Penalty contre | Plonger (arrêt, deviner) |
 | Relance | Rapide (relance à la main), Longue (relance au pied), Calmer le jeu |
 
-## Les 13 QTE
-Timing, direction, séquence et puissance sont décrits ci-dessous. Les 3 gestes du joueur de champ (dribble, passe, contrôle) le sont dans la section « Gestes du joueur de champ (FOO-7) », et les 6 gestes défensifs et de gardien (tacle, interception, duel aérien, arrêt, sortie, relance) dans la section « QTE gestuels défensifs et de gardien (FOO-8) ».
+## Les 16 QTE
+Timing, direction, séquence et puissance, puis les 3 gestes d'attaque contextualisés (frappe, contact, penalty), sont décrits ci-dessous (section « Gestes contextualisés (FOO-6) »). Les 3 gestes du joueur de champ (dribble, passe, contrôle) le sont dans la section « Gestes du joueur de champ (FOO-7) », et les 6 gestes défensifs et de gardien (tacle, interception, duel aérien, arrêt, sortie, relance) dans la section « QTE gestuels défensifs et de gardien (FOO-8) ».
 
 ## Cadence : 10 QTE par match complet (FOO-5)
 Module `crates/simulation/src/cadence.rs`, paramètre `intervention.qte_per_90` (10) dans `game-data/balancing/default.json`.
@@ -64,9 +64,21 @@ Limites : le moteur n'a ni prolongations ni blessures en cours de match ; la rè
 | Type | Mesure envoyée | Qualité calculée par le moteur |
 |---|---|---|
 | Timing | erreur signée en ms | 1 − 0,15·e/f dans la fenêtre f, puis décroissance |
-| Direction | zone 0-5 + écart au centre 0-1 | (1 − écart)^1,2 ; zone vs plongeon du gardien |
+| Direction | zone 0-5 + écart au centre 0-1 | (1 − écart)^1,2 ; zone vs plongeon du gardien. Conservé pour les anciennes sauvegardes et le contrat ; plus aucune action ne le propose depuis FOO-8 (le plongeon du gardien est le geste d'arrêt, `Save`) |
 | Séquence | correctes / total / durée | ratio, ×0,6 si hors délai |
 | Puissance | puissance 0-1 | écart à la cible vs tolérance |
+| Frappe (FOO-6) | point visé dans le but (x, y en unités de but, hors cadre possible) + puissance 0-1 | dosage vs cible ; l'excès de puissance fait monter le ballon (1,6 hauteur de but par unité) ; hors cadre ⇒ tir non cadré ; placement (distance au centre) ⇒ ×0,8 à ×1,2 |
+| Contact (FOO-6) | erreur de contact signée en ms + côté visé 0-1 | timing ; trop tôt ⇒ le ballon s'élève (0,18 hauteur/fenêtre), trop tard ⇒ il fuit vers l'extérieur (0,12 largeur/fenêtre) ; une tête vise bas, une reprise à mi-hauteur |
+| Penalty (FOO-6) | point visé + puissance + durée d'immobilité du viseur (ms), mesurée jusqu'au début de la charge | comme la frappe ; si le viseur est resté figé plus de `700 + 900·(1 − gardien)` ms, le gardien plonge du bon côté (désactivé en mode sans contrainte de temps) |
+
+### Gestes contextualisés (FOO-6)
+- **Frappe** (Frapper, Contrôle puis placer) : viseur qui dérive dans et autour du but, puis jauge de puissance à maintenir/relâcher. La frappe placée demande moins de puissance (0,42-0,60) et un viseur plus stable ; la frappe de loin plus de puissance (0,64-0,82).
+- **Contact** (Reprise, Tête) : le ballon arrive d'un centre ; on choisit le côté (gauche/droite, ou position du pointeur) et on frappe quand il entre dans le cercle de contact.
+- **Penalty** : visée libre (nervosité légère), dosage, et duel psychologique : une visée figée trop longtemps est lue par le gardien.
+- Le moteur décide tout (cadrage, zone, lecture du gardien, résultat). Le frontend n'envoie que les mesures brutes.
+- La simulation automatique et l'exécution automatique gardent la résolution précédente (équilibrage inchangé).
+- Les E2E jouent la frappe, le contact et le penalty à la souris et au clavier, et vérifient les mesures envoyées. Le penalty est préparé sur un match déterministe avec le vrai moteur. Manette et tactile : non testés sur appareil réel.
+- Limite connue : la trajectoire et la réaction du gardien après la résolution ne sont pas encore animées (seul le départ du ballon vers le point visé l'est).
 
 ## Gestes du joueur de champ (FOO-7)
 Trois familles gestuelles remplacent la séquence de flèches du dribble et la jauge abstraite de la passe, et donnent un geste à « Conserver ». Le moteur génère un **indice** (`GestureCue`) que l'interface met en scène ; l'interface ne renvoie que des mesures brutes, exprimées en temps moteur (le mode sans contrainte de temps ralentit la scène ×2,5 sans changer la mesure).
@@ -110,6 +122,9 @@ Résolution (`defending.rs`) : faute imposée → faute comptée, carton éventu
 
 Fin de l'action : le résultat (`InterventionResult.finish`) renvoie l'indice joué, le verdict, le point d'arrivée du ballon et la position du geste ; l'UI les met en scène (`defence-outcome.ts`) : balle récupérée = ballon aux pieds du défenseur, arrêt = gardien sur le ballon, but = ballon au point visé et gardien battu, faute = coup de sifflet.
 Le remappage des touches existe dans le code (`KeyMap`) ; l'écran de remappage est au backlog (US-015).
+
+## Accessibilité
+Clavier (Espace/Entrée, flèches, ZQSD, WASD), souris et tactile (le pointeur vise, l'appui maintenu dose, le relâchement frappe), manette (A + croix), assistance (fenêtres ×1,4), mode sans contrainte de temps, « laisser mon joueur exécuter », résolution automatique de tous les QTE (paramètre), réduction des animations. Les délais dépassés résolvent l'action : aucun blocage possible, même une charge maintenue. Pour les QTE classiques et les gestes de tir (frappe, contact, penalty), `deadlineMs` est l'unique source des échéances et des barres de temps ; le dribble, la passe et le contrôle gardent leurs propres échéances (`duration_ms` de l'indice) et leurs propres barres, et les gestes défensifs et de gardien ont leur propre scène. Un relâchement hors du canvas termine la charge. Pour la frappe et le penalty, la réduction des animations ne modifie pas la mesure. Le QTE directionnel (plus proposé, voir plus haut) réduisait la dérive du viseur.
 
 ## Lisibilité (FOO-30)
 Les QTE se lisent sans dépendre de la couleur du club ni de la perception des couleurs (WCAG 1.4.1 et 1.4.11, contraste non textuel ≥ 3:1).

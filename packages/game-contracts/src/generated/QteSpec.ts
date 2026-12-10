@@ -40,6 +40,11 @@ target_power: number,
  */
 drift: number, untimed: boolean, 
 /**
+ * Strike/Penalty: time (ms) for the power to rise from 0 to 1 while
+ * held. 0 for QTE kinds without a charge.
+ */
+charge_ms: number, 
+/**
  * Defensive and goalkeeper gesture QTEs: what the player must read.
  */
 defence: DefenceCue | null, 

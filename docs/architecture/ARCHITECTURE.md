@@ -27,7 +27,7 @@ flowchart LR
 | `fl-persistence` | Sauvegardes SQLite | domain, simulation, rusqlite, sha2 |
 | `fl-game-api` | Couche applicative : route commandes de jeu / persistance, sauvegarde auto | les trois |
 | `fl-simulation-cli` | `football-legacy-sim` : simulation headless, équilibrage, pont HTTP | game-api, tiny_http |
-| `fl-desktop` | Shell Tauri 2 | game-api, tauri |
+| `fl-desktop` | Shell Tauri 2 desktop et Android ([ANDROID.md](ANDROID.md)) | game-api, tauri |
 | `@fl/game-contracts` | Types TS générés depuis Rust | — |
 | `@fl/qte` | Logique de mesure QTE (pure) + rendu Phaser | phaser |
 | `@fl/desktop` | Application React | les deux paquets |
