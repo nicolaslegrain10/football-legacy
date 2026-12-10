@@ -30,8 +30,9 @@
     "rate_normal": 1.0,
     "rate_high": 1.45,
     "attack_share_striker": 0.36,
-    "max_per_match": 7,
-    "defensive_trigger_rate": 0.012
+    "max_per_match": 24,
+    "defensive_trigger_rate": 0.012,
+    "qte_per_90": 10.0
   },
   "training": {
     "base_gain": 0.55,

@@ -593,20 +593,58 @@ fn ratings_are_clamped() {
 }
 
 #[test]
-fn a_substitute_can_finish_without_intervening() {
-    // Over many seeds, the character sometimes plays few or no minutes: the
-    // engine never forces involvement.
-    let mut zero_intervention_matches = 0;
-    for seed in 0..40 {
-        let mut e = engine(seed);
-        play_season(&mut e, seed as u64, 5000);
-        if let Some(r) = &e.state.as_ref().unwrap().last_report {
-            if r.interventions.is_empty() {
-                zero_intervention_matches += 1;
-            }
+fn a_substitute_who_comes_on_gets_a_qte_when_his_target_is_at_least_one() {
+    // Since FOO-5 the engine plans about one QTE per 9 minutes on the pitch:
+    // a match without QTE means the character stayed on the bench or came on
+    // for the last few minutes (target 0). Never while he plays for longer.
+    let e = engine(7);
+    let mut s = e.state.unwrap();
+    let me = s.career.player;
+    {
+        let p = s.players.get_mut(&me).unwrap();
+        p.state.form = 5.0;
+        p.state.coach_confidence = 5.0;
+    }
+    let mut settings = s.career.settings.clone();
+    settings.auto_qte = true;
+    let f = s
+        .competition
+        .fixtures
+        .iter()
+        .find(|f| f.home == s.club || f.away == s.club)
+        .unwrap()
+        .clone();
+    let home = s.club_by_id(f.home).clone();
+    let away = s.club_by_id(f.away).clone();
+    let (mut appearances, mut with_target, mut benched) = (0, 0, 0);
+    for seed in 0..40u64 {
+        let mut m = MatchSession::new(seed, &f, &home, &away, &s.players, Some(me), &settings, 35);
+        m.run(&s.players);
+        let minutes = m
+            .report()
+            .lines
+            .iter()
+            .find(|l| l.player == me)
+            .map(|l| l.minutes)
+            .unwrap_or(0);
+        if minutes == 0 {
+            benched += 1;
+            assert_eq!(m.qte_played, 0);
+            continue;
+        }
+        appearances += 1;
+        if m.qte_target() >= 1 {
+            with_target += 1;
+            assert!(
+                m.qte_played >= 1,
+                "seed {seed}: {minutes} min on the pitch, target {}, no QTE",
+                m.qte_target()
+            );
         }
     }
-    assert!(zero_intervention_matches > 0);
+    assert!(benched > 0, "no match from the bench sampled");
+    assert!(appearances > 0, "no appearance sampled");
+    assert!(with_target > 0, "no appearance with a target sampled");
 }
 
 proptest! {

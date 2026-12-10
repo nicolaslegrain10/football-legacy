@@ -592,6 +592,11 @@ body[data-busy='true'] {
   font: 500 var(--fs-l) / 1 var(--font-display);
   color: var(--flood);
 }
+.scorebar .qte-count {
+  margin-left: 12px;
+  font-size: var(--fs-s);
+  color: var(--chalk-dim);
+}
 .match-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 360px;

@@ -5,7 +5,9 @@ Moteur **événementiel et probabiliste** (`crates/simulation/src/match_engine.r
 ```mermaid
 flowchart TD
     P[Possession] --> S{Équipe en possession\n(milieu^3 + domicile + style)}
-    S --> X{Intervention défensive\ndu personnage ?}
+    S --> Q{Temps fort planifié\ndu personnage ?}
+    Q -- oui --> I
+    Q -- non --> X{Intervention défensive\ndu personnage ?}
     X -- oui --> I[Intervention]
     X -- non --> B[Passes 2-7\nréussite selon passe vs pressing]
     B -- perte 55% des échecs --> E[Fin]
@@ -18,6 +20,8 @@ flowchart TD
     K -- non --> O[Tir 44% · corner 12% · hors-jeu 5%\nfaute 7% · penalty 0,9%]
     O --> R[Résolution du tir : xG, finition vs gardien,\nbut / contré / arrêt / à côté]
 ```
+
+Le personnage vit environ **10 QTE par 90 minutes jouées** : les interventions naturelles sont plafonnées par un quota cumulé et complétées par des temps forts planifiés (voir [QTE_DESIGN.md](QTE_DESIGN.md#cadence--10-qte-par-match-complet-foo-5)).
 
 ## Forces
 Pour chaque ligne (attaque, milieu, défense, passe), moyenne pondérée de la capacité au poste des joueurs sur le terrain, modulée par la forme, le moral, la fatigue en match, la qualité du coach et le nombre de joueurs (cartons rouges).
