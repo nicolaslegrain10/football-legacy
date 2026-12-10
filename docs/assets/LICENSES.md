@@ -9,6 +9,7 @@
 | Terrain et QTE | Dessinés par code (CSS, Phaser Graphics) | Projet | Interface |
 | Effets sonores (`apps/desktop/src/audio/sound.ts`) | Générés par Web Audio à l'exécution ; aucun fichier audio | Projet | Match, QTE, événements, titres |
 | Illustrations animées « manga sportif » (`apps/desktop/src/ui/Illustration.tsx`) | Création originale, SVG procédural ; aucun personnage, logo ni motif repris d'une œuvre existante | Projet | Titre, événements, avant-match, actions de match, résultats, bilan |
+| Illustrations raster « manga sportif » (`apps/desktop/src/assets/art/`, déclarées dans `game-data/art/manifest.json`) | **Aucune pour l'instant** (FOO-11, incrément pipeline). Chaque fichier devra être listé ici avec auteur, outil, licence, date et la mention « aucun personnage ni élément distinctif repris » ; un test (`artManifest.test.ts`) refuse tout fichier absent de ce registre ou sans provenance. Les maquettes du dépôt documentaire ne sont pas intégrées sans feu vert distinct. | À confirmer par fichier | Remplaceront le SVG ci-dessus scène par scène ; sans fichier, le SVG s'affiche |
 | Noms de clubs, joueurs, entraîneurs | Fictifs, combinaisons de prénoms et noms courants | Projet | Données |
 
 ## Bibliothèques principales

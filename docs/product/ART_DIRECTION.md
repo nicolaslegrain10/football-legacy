@@ -49,3 +49,13 @@ Aucun personnage, logo ni motif emprunté à une œuvre existante. Les animation
 - Sons générés par Web Audio : sifflet, clameur du public (bruit filtré), arpèges courts pour les réussites, fanfare des titres. Volume par défaut 60 %, coupure en un clic.
 - Mouvement : une seule réaction courte par changement (page, score, action du fil) ; rien ne bloque la lecture ; tout s'arrête avec « Réduire les animations ».
 - Lisibilité : texte discret à 4,5:1 minimum ; le texte posé sur la couleur d'un club passe en noir ou blanc si la couleur secondaire n'est pas assez contrastée ; thème à contraste élevé ; texte jusqu'à 130 %.
+
+## Pipeline d'illustrations raster (FOO-11, incrément partiel)
+Direction artistique validée ; **aucune image n'est encore livrée** : le jeu affiche le SVG ci-dessus. Les maquettes du dépôt documentaire ne sont pas intégrées sans feu vert distinct.
+- **Manifest** : `game-data/art/manifest.json` : 11 scènes, 10 variantes de résultat (`strike`/`penalty`/`header` : `goal`, `miss` ou `saved` ; `dive` : `save`, `beaten` ; `tackle` : `won`, `lost`), 4 calques par scène (`bg`, `fx`, `figure`, `shirt_mask`) et provenance de chaque fichier. Un calque `null` n'existe pas encore.
+- **Format** : WebP ou PNG 1600×960 (5:3, découpe bannière 8:3), alpha sur `figure` et `fx`, 250 Ko maximum par calque. `bg` et `figure` sont obligatoires ; `fx` et `shirt_mask` optionnels.
+- **Chargement hors ligne** : fichiers placés dans `apps/desktop/src/assets/art/`, embarqués par Vite ; aucune requête réseau. Si un calque obligatoire manque ou ne se charge pas, `Illustration` affiche le SVG (`data-render="svg"` ; `data-render="art"` pour le raster).
+- **Maillots** : `shirt_mask` (gris, blanc = maillot) multiplie la couleur du club sur `figure` à l'exécution (`tint.ts`).
+- **Parallaxe et particules** : suivent le pointeur et montent doucement ; désactivées par « Réduire les animations » et `prefers-reduced-motion`.
+- **Budget mémoire** : 96 Mo d'images décodées (largeur × hauteur × 4 par calque), 3 scènes gardées en cache (LRU). Une scène complète pèse environ 24,6 Mo décodée. La galerie `/?gallery` affiche la mesure réelle.
+- **Ajouter un asset** : 1) l'inscrire dans `docs/assets/LICENSES.md`, 2) le placer dans `src/assets/art/`, 3) renseigner le manifest avec sa provenance, 4) `pnpm -r test` valide le tout.

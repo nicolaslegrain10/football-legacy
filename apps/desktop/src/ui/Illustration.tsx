@@ -2,6 +2,7 @@
 // Vocabulary: focus lines, ink outlines, halftone, impact bursts, motion trails.
 // Figures are built from a small joint skeleton and wear the club colours.
 import { useId, type ReactNode } from 'react';
+import { ArtScene, useSceneArt } from './ArtScene';
 
 export type Scene =
   | 'strike'
@@ -697,7 +698,7 @@ function sceneBody(scene: Scene, shirt: string, rival: string, uid: string): { f
   }
 }
 
-export function Illustration({
+function SvgIllustration({
   scene,
   shirt,
   rival = '#1f2937',
@@ -727,6 +728,7 @@ export function Illustration({
       aria-label={label}
       style={{ width: '100%', maxWidth, aspectRatio: banner ? '8 / 3' : '5 / 3' }}
       data-scene={scene}
+      data-render="svg"
     >
       <defs>
         <radialGradient id={ids.bg} cx={focus[0] / 400} cy={focus[1] / 240} r="0.85">
@@ -773,6 +775,41 @@ export function Illustration({
       <polygon points="2,2 398,2 398,238 2,238" fill="none" stroke="#050d14" strokeWidth="6" />
     </svg>
   );
+}
+
+/**
+ * Raster art from the manifest when every required layer is bundled and loaded;
+ * otherwise (no asset, loading, or load error) the procedural SVG scene.
+ */
+export function Illustration(props: {
+  scene: Scene;
+  shirt: string;
+  rival?: string;
+  label: string;
+  maxWidth?: number;
+  banner?: boolean;
+  className?: string;
+  /** Result variant (e.g. `save`, `beaten`), see game-data/art/manifest.json. */
+  variant?: string;
+  /** Force the SVG (gallery comparison). */
+  forceSvg?: boolean;
+}) {
+  const { variant, forceSvg, ...svg } = props;
+  const art = useSceneArt(props.scene, variant);
+  if (art && !forceSvg) {
+    return (
+      <ArtScene
+        art={art}
+        scene={props.scene}
+        shirt={props.shirt}
+        label={props.label}
+        maxWidth={props.maxWidth ?? 460}
+        banner={props.banner ?? false}
+        className={props.className ?? ''}
+      />
+    );
+  }
+  return <SvgIllustration {...svg} />;
 }
 
 /** Which scene illustrates a match situation / outcome. */
