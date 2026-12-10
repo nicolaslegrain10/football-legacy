@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ArtCache, loadSceneArt, resolveUrls } from './artLoader';
+import { ArtBudget, ArtCache, loadSceneArt, resolveUrls } from './artLoader';
 import { manifest, type ArtManifest } from './artManifest';
 
 const prov = { author: 'a', tool: 't', license: 'l', date: '2026-12-10', no_distinctive_elements: true };
@@ -42,7 +42,8 @@ describe('art loader', () => {
     const c = new ArtCache(1e9, 3);
     const art = await loadSceneArt('strike', undefined, { m, urls, probe, cache: c });
     expect(Object.keys(art!.layers).sort()).toEqual(['bg', 'figure', 'shirt_mask']);
-    expect(art!.bytes).toBe(3 * 100 * 60 * 4);
+    // 3 layers + the canvas that holds the tinted figure
+    expect(art!.bytes).toBe(4 * 100 * 60 * 4);
     expect(resolveUrls(m, urls, 'strike')).not.toBeNull();
   });
 
@@ -53,10 +54,35 @@ describe('art loader', () => {
       await loadSceneArt(s, undefined, { m, urls, probe, cache: c });
     expect(c.size).toBe(2);
     expect(c.get('strike:')).toBeUndefined();
-    const tiny = new ArtCache(3 * 100 * 60 * 4 + 1, 10);
+    const tiny = new ArtCache(4 * 100 * 60 * 4 + 1, 10);
     await loadSceneArt('strike', undefined, { m, urls, probe, cache: tiny });
     await loadSceneArt('press', undefined, { m, urls, probe, cache: tiny });
     expect(tiny.size).toBe(1);
-    expect(tiny.bytes).toBeLessThanOrEqual(3 * 100 * 60 * 4 + 1);
+    expect(tiny.bytes).toBeLessThanOrEqual(4 * 100 * 60 * 4 + 1);
+  });
+
+  it('counts a rival mask as one more decoded layer, still with a single tint canvas', async () => {
+    const { m, urls } = withArt(['strike']);
+    m.scenes.find((x) => x.id === 'strike')!.layers.rival_mask = {
+      file: 'strike/rival_mask.webp',
+      provenance: prov,
+    };
+    urls['strike/rival_mask.webp'] = '/assets/strike-rival.webp';
+    const art = await loadSceneArt('strike', undefined, { m, urls, probe, cache: new ArtCache(1e9, 3) });
+    expect(Object.keys(art!.layers)).toContain('rival_mask');
+    expect(art!.bytes).toBe(5 * 100 * 60 * 4);
+  });
+});
+
+describe('art memory budget', () => {
+  it('refuses a scene that would exceed the budget and frees it on release', () => {
+    const b = new ArtBudget(100);
+    expect(b.acquire('a', 60)).toBe(true);
+    expect(b.acquire('b', 60)).toBe(false);
+    expect(b.rejected).toBe(1);
+    expect(b.bytes).toBe(60);
+    b.release('a');
+    expect(b.acquire('b', 60)).toBe(true);
+    expect(b.scenes).toBe(1);
   });
 });

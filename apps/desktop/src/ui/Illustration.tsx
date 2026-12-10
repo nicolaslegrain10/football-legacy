@@ -791,17 +791,20 @@ export function Illustration(props: {
   className?: string;
   /** Result variant (e.g. `save`, `beaten`), see game-data/art/manifest.json. */
   variant?: string;
+  /** Scene to use for the raster art when it differs from the SVG `scene` (see `artForResult`). */
+  artScene?: Scene;
   /** Force the SVG (gallery comparison). */
   forceSvg?: boolean;
 }) {
-  const { variant, forceSvg, ...svg } = props;
-  const art = useSceneArt(props.scene, variant);
+  const { variant, forceSvg, artScene, ...svg } = props;
+  const art = useSceneArt(artScene ?? props.scene, variant);
   if (art && !forceSvg) {
     return (
       <ArtScene
         art={art}
-        scene={props.scene}
+        scene={artScene ?? props.scene}
         shirt={props.shirt}
+        rival={props.rival ?? '#1f2937'}
         label={props.label}
         maxWidth={props.maxWidth ?? 460}
         banner={props.banner ?? false}
@@ -858,4 +861,33 @@ export function sceneForOutcome(outcome: string): Scene | null {
     default:
       return null;
   }
+}
+
+/**
+ * Result variant of a scene for an outcome (names in game-data/art/manifest.json), or null when
+ * the scene has no variant for it.
+ */
+export function variantForOutcome(scene: Scene, outcome: string): string | null {
+  const shot = ['saved', 'blocked', 'wide'].includes(outcome);
+  switch (scene) {
+    case 'strike':
+    case 'header':
+      return outcome === 'goal' ? 'goal' : shot ? 'miss' : null;
+    case 'penalty':
+      return outcome === 'goal' ? 'goal' : outcome === 'saved' ? 'saved' : null;
+    case 'dive':
+      return outcome === 'keeper_save' ? 'save' : outcome === 'goal_conceded' ? 'beaten' : null;
+    case 'tackle':
+      if (['ball_won', 'cleared'].includes(outcome)) return 'won';
+      return ['lost_ball', 'foul_conceded', 'shot_conceded'].includes(outcome) ? 'lost' : null;
+    default:
+      return null;
+  }
+}
+
+/** Raster scene and variant illustrating the result of an intervention, if the scene has one. */
+export function artForResult(situation: string, outcome: string): { scene: Scene; variant: string } | null {
+  const scene = sceneForSituation(situation);
+  const variant = variantForOutcome(scene, outcome);
+  return variant ? { scene, variant } : null;
 }

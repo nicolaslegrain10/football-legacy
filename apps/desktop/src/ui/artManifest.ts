@@ -2,7 +2,7 @@
 import raw from '../../../../game-data/art/manifest.json';
 import type { Scene } from './Illustration';
 
-export const LAYERS = ['bg', 'fx', 'figure', 'shirt_mask'] as const;
+export const LAYERS = ['bg', 'fx', 'figure', 'shirt_mask', 'rival_mask'] as const;
 export type LayerName = (typeof LAYERS)[number];
 
 export interface Provenance {

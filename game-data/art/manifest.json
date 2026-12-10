@@ -2,7 +2,10 @@
   "version": 1,
   "_comment": "A layer stays null until a validated asset is added. Without bg and figure, the SVG fallback (Illustration.tsx) is displayed. Files live in apps/desktop/src/assets/art/ and must be registered in docs/assets/LICENSES.md first.",
   "spec": {
-    "formats": ["webp", "png"],
+    "formats": [
+      "webp",
+      "png"
+    ],
     "width": 1600,
     "height": 960,
     "banner_crop": "8:3",
@@ -23,12 +26,22 @@
       "shirt_mask": {
         "required": false,
         "alpha": false
+      },
+      "rival_mask": {
+        "required": false,
+        "alpha": false
       }
     },
     "memory_budget_bytes": 100663296,
     "cache_scenes": 3
   },
-  "provenance_fields": ["author", "tool", "license", "date", "no_distinctive_elements"],
+  "provenance_fields": [
+    "author",
+    "tool",
+    "license",
+    "date",
+    "no_distinctive_elements"
+  ],
   "scenes": [
     {
       "id": "strike",
@@ -36,7 +49,8 @@
         "bg": null,
         "fx": null,
         "figure": null,
-        "shirt_mask": null
+        "shirt_mask": null,
+        "rival_mask": null
       },
       "variants": [
         {
@@ -45,7 +59,8 @@
             "bg": null,
             "fx": null,
             "figure": null,
-            "shirt_mask": null
+            "shirt_mask": null,
+            "rival_mask": null
           }
         },
         {
@@ -54,7 +69,8 @@
             "bg": null,
             "fx": null,
             "figure": null,
-            "shirt_mask": null
+            "shirt_mask": null,
+            "rival_mask": null
           }
         }
       ]
@@ -65,7 +81,8 @@
         "bg": null,
         "fx": null,
         "figure": null,
-        "shirt_mask": null
+        "shirt_mask": null,
+        "rival_mask": null
       },
       "variants": []
     },
@@ -75,7 +92,8 @@
         "bg": null,
         "fx": null,
         "figure": null,
-        "shirt_mask": null
+        "shirt_mask": null,
+        "rival_mask": null
       },
       "variants": [
         {
@@ -84,7 +102,8 @@
             "bg": null,
             "fx": null,
             "figure": null,
-            "shirt_mask": null
+            "shirt_mask": null,
+            "rival_mask": null
           }
         },
         {
@@ -93,7 +112,8 @@
             "bg": null,
             "fx": null,
             "figure": null,
-            "shirt_mask": null
+            "shirt_mask": null,
+            "rival_mask": null
           }
         }
       ]
@@ -104,7 +124,8 @@
         "bg": null,
         "fx": null,
         "figure": null,
-        "shirt_mask": null
+        "shirt_mask": null,
+        "rival_mask": null
       },
       "variants": [
         {
@@ -113,7 +134,8 @@
             "bg": null,
             "fx": null,
             "figure": null,
-            "shirt_mask": null
+            "shirt_mask": null,
+            "rival_mask": null
           }
         },
         {
@@ -122,7 +144,8 @@
             "bg": null,
             "fx": null,
             "figure": null,
-            "shirt_mask": null
+            "shirt_mask": null,
+            "rival_mask": null
           }
         }
       ]
@@ -133,7 +156,8 @@
         "bg": null,
         "fx": null,
         "figure": null,
-        "shirt_mask": null
+        "shirt_mask": null,
+        "rival_mask": null
       },
       "variants": []
     },
@@ -143,7 +167,8 @@
         "bg": null,
         "fx": null,
         "figure": null,
-        "shirt_mask": null
+        "shirt_mask": null,
+        "rival_mask": null
       },
       "variants": [
         {
@@ -152,7 +177,8 @@
             "bg": null,
             "fx": null,
             "figure": null,
-            "shirt_mask": null
+            "shirt_mask": null,
+            "rival_mask": null
           }
         },
         {
@@ -161,7 +187,8 @@
             "bg": null,
             "fx": null,
             "figure": null,
-            "shirt_mask": null
+            "shirt_mask": null,
+            "rival_mask": null
           }
         }
       ]
@@ -172,7 +199,8 @@
         "bg": null,
         "fx": null,
         "figure": null,
-        "shirt_mask": null
+        "shirt_mask": null,
+        "rival_mask": null
       },
       "variants": [
         {
@@ -181,7 +209,8 @@
             "bg": null,
             "fx": null,
             "figure": null,
-            "shirt_mask": null
+            "shirt_mask": null,
+            "rival_mask": null
           }
         },
         {
@@ -190,7 +219,8 @@
             "bg": null,
             "fx": null,
             "figure": null,
-            "shirt_mask": null
+            "shirt_mask": null,
+            "rival_mask": null
           }
         }
       ]
@@ -201,7 +231,8 @@
         "bg": null,
         "fx": null,
         "figure": null,
-        "shirt_mask": null
+        "shirt_mask": null,
+        "rival_mask": null
       },
       "variants": []
     },
@@ -211,7 +242,8 @@
         "bg": null,
         "fx": null,
         "figure": null,
-        "shirt_mask": null
+        "shirt_mask": null,
+        "rival_mask": null
       },
       "variants": []
     },
@@ -221,7 +253,8 @@
         "bg": null,
         "fx": null,
         "figure": null,
-        "shirt_mask": null
+        "shirt_mask": null,
+        "rival_mask": null
       },
       "variants": []
     },
@@ -231,7 +264,8 @@
         "bg": null,
         "fx": null,
         "figure": null,
-        "shirt_mask": null
+        "shirt_mask": null,
+        "rival_mask": null
       },
       "variants": []
     }

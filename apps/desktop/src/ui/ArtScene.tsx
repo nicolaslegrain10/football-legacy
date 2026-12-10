@@ -1,7 +1,7 @@
 // Layered raster scene: bg (parallax back), figure (shirt tinted by mask), fx (parallax front + particles).
 // Parallax and particles are off under reduced motion.
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { loadSceneArt, hasArt, type SceneArt } from './artLoader';
+import { useEffect, useId, useRef, useState, type PointerEvent } from 'react';
+import { budget, loadSceneArt, hasArt, type SceneArt } from './artLoader';
 import { tintInto } from './tint';
 import type { Scene } from './Illustration';
 
@@ -12,18 +12,26 @@ export function prefersReducedMotion(): boolean {
   return typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-/** null while loading or when there is no art for the scene (the caller shows the SVG). */
+/**
+ * null while loading, when there is no art for the scene, or when mounting it would exceed the
+ * decoded-memory budget (the caller then shows the SVG). The memory is held while mounted.
+ */
 export function useSceneArt(scene: Scene, variant?: string): SceneArt | null {
   const [state, setState] = useState<{ key: string; art: SceneArt | null }>({ key: '', art: null });
+  const id = useId();
   const key = `${scene}:${variant ?? ''}`;
   useEffect(() => {
     if (!hasArt(scene, variant)) return;
     let live = true;
-    void loadSceneArt(scene, variant).then((art) => live && setState({ key, art }));
+    void loadSceneArt(scene, variant).then((art) => {
+      if (!live) return;
+      setState({ key, art: art && budget.acquire(id, art.bytes) ? art : null });
+    });
     return () => {
       live = false;
+      budget.release(id);
     };
-  }, [scene, variant, key]);
+  }, [scene, variant, key, id]);
   return state.key === key ? state.art : null;
 }
 
@@ -39,6 +47,7 @@ export function ArtScene({
   art,
   scene,
   shirt,
+  rival,
   label,
   maxWidth,
   banner,
@@ -48,6 +57,7 @@ export function ArtScene({
   art: SceneArt;
   scene: Scene;
   shirt: string;
+  rival: string;
   label: string;
   maxWidth: number;
   banner: boolean;
@@ -57,11 +67,11 @@ export function ArtScene({
   const canvas = useRef<HTMLCanvasElement>(null);
   const [tinted, setTinted] = useState(false);
   const [shift, setShift] = useState<[number, number]>([0, 0]);
-  const { bg, fx, figure, shirt_mask: mask } = art.layers;
+  const { bg, fx, figure, shirt_mask: mask, rival_mask: rivalMask } = art.layers;
 
   useEffect(() => {
     setTinted(false);
-    if (!figure || !mask || !canvas.current) return;
+    if (!figure || (!mask && !rivalMask) || !canvas.current) return;
     const c = canvas.current;
     const load = (url: string) =>
       new Promise<HTMLImageElement>((ok, ko) => {
@@ -71,13 +81,13 @@ export function ArtScene({
         img.src = url;
       });
     let live = true;
-    void Promise.all([load(figure.url), load(mask.url)])
-      .then(([f, m]) => live && setTinted(tintInto(c, f, m, shirt)))
+    void Promise.all([load(figure.url), mask ? load(mask.url) : null, rivalMask ? load(rivalMask.url) : null])
+      .then(([f, m, rm]) => live && setTinted(tintInto(c, f, m, shirt, rm, rival)))
       .catch(() => undefined);
     return () => {
       live = false;
     };
-  }, [figure, mask, shirt]);
+  }, [figure, mask, rivalMask, shirt, rival]);
 
   const move = (e: PointerEvent<HTMLDivElement>) => {
     if (reducedMotion) return;

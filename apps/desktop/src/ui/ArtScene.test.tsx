@@ -16,6 +16,7 @@ const props = {
   art,
   scene: 'strike' as const,
   shirt: '#2563eb',
+  rival: '#b91c1c',
   label: 'strike',
   maxWidth: 460,
   banner: false,

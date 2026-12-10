@@ -26,18 +26,33 @@ test('the gallery falls back to the SVG scenes without any external request', as
   await expect(page.getByTestId('gallery-strike')).toBeVisible();
   for (const s of SCENES) {
     const fig = page.getByTestId(`gallery-${s}`);
+    // Scenes are mounted only while visible (memory budget).
+    await fig.scrollIntoViewIfNeeded();
     await expect(fig.locator('[data-render="svg"]')).toHaveCount(1);
     await expect(fig.locator('[data-render="art"]')).toHaveCount(0);
     await expect(fig).toContainText('svg fallback');
   }
   await expect(page.getByTestId('gallery-memory')).toContainText('art scenes: 0/11');
-  await expect(page.getByTestId('gallery-memory')).toContainText('decoded: 0.0 MB');
+  await expect(page.getByTestId('gallery-memory')).toContainText('(w×h×4): 0.0 MB');
   expect(external).toEqual([]);
 });
 
-test('reduced motion keeps the fallback and shows no particles', async ({ page }) => {
+test('the SVG fallback holds under reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/?gallery');
-  await expect(page.getByTestId('gallery-dive').locator('svg')).toBeVisible();
+  await expect(page.getByTestId('gallery-dive').locator('[data-render="svg"]')).toBeVisible();
+});
+
+// The fixture scene is an in-memory raster scene (flat colours, not artwork): it makes the
+// motion settings observable even though no asset ships yet.
+test('a raster scene has parallax and particles, and loses them under reduced motion', async ({ page }) => {
+  await page.goto('/?gallery&fixture');
+  const scene = page.getByTestId('gallery-fixture').locator('[data-render="art"]');
+  await expect(scene).toHaveAttribute('data-parallax', 'on');
+  expect(await page.getByTestId('art-particles').locator('span').count()).toBeGreaterThan(0);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/?gallery&fixture');
+  await expect(scene).toHaveAttribute('data-parallax', 'off');
   await expect(page.getByTestId('art-particles')).toHaveCount(0);
 });
