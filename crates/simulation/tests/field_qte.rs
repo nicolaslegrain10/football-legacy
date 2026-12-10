@@ -513,6 +513,7 @@ fn cue_for(
         &mut m,
         &mut spec,
         situation,
+        tags,
         &fl_simulation::tactical_state::TacticalState::with_tags(tags),
         foot,
         pressure,
@@ -547,6 +548,7 @@ fn control_pressure_side(s: &GameState, seed: u64, tags: &[ContextTag]) -> i8 {
         &mut m,
         &mut spec,
         OPEN,
+        tags,
         &fl_simulation::tactical_state::TacticalState::with_tags(tags),
         Foot::Right,
         0.5,
@@ -559,14 +561,24 @@ fn control_pressure_side(s: &GameState, seed: u64, tags: &[ContextTag]) -> i8 {
 
 #[test]
 fn pressure_makes_the_defender_commit_earlier_and_press_at_control() {
+    // A closing defender commits exactly 200 ms earlier, whatever the match:
+    // the draws do not depend on the state, so the same stream gives the
+    // same base commit time.
+    for career in [5u32, 6, 7, 8] {
+        let s = state(career);
+        let commit =
+            |tags: &[ContextTag]| match cue_for(&s, QteKind::Dribble, OPEN, tags, Foot::Right, 0.0)
+            {
+                GestureCue::Dribble { commit_ms, .. } => commit_ms,
+                c => panic!("{c:?}"),
+            };
+        assert_eq!(
+            commit(&[]),
+            commit(&[ContextTag::DefenderClosing]) + 200,
+            "career {career}"
+        );
+    }
     let s = state(5);
-    let commit =
-        |tags: &[ContextTag]| match cue_for(&s, QteKind::Dribble, OPEN, tags, Foot::Right, 0.0) {
-            GestureCue::Dribble { commit_ms, .. } => commit_ms,
-            c => panic!("{c:?}"),
-        };
-    // The more he presses, the earlier the defender commits.
-    assert!(commit(&[ContextTag::DefenderClosing]) + 100 < commit(&[]));
     // A closing defender always presses at control, from one side.
     for seed in 0..20u64 {
         assert_ne!(
@@ -860,6 +872,7 @@ fn built_specs_are_complete_and_incoherent_ones_are_detected() {
             0.5,
             0.5,
             OPEN,
+            &[],
             &fl_simulation::tactical_state::TacticalState::with_tags(&[]),
             Foot::Right,
         );
@@ -906,6 +919,7 @@ fn ui_kinematics_fixture_matches_the_engine() {
             0.5,
             0.5,
             OPEN,
+            &[ContextTag::TeammateRunning],
             &fl_simulation::tactical_state::TacticalState::with_tags(&[
                 ContextTag::TeammateRunning,
             ]),

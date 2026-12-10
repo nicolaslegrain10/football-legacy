@@ -3,15 +3,18 @@
 //! One abstract snapshot of the move the character is about to take part in:
 //! who has the ball, in which zone, how hard he is pressed, which teammates
 //! call for it and how the opposition is set. No physics: positions are
-//! zones and a few scalars. `build` derives the context tags, the QTE cues
-//! (`gesture_cue`, `defensive_qte::stage`) and the chance quality used by
-//! `resolve` from this single state, so what the player is shown is what the
-//! engine resolves.
+//! zones and a few levels in 0..1.
+//!
+//! `build` turns the facts into the context tags the player sees
+//! (`tags(situation)`); the QTE staging reads those same tags, plus the side
+//! the presser comes from, and `resolve` reads the chance quality
+//! (`xg_multiplier`). A tag is always "level above 0.5", so the frequency of
+//! each tag in a situation is the one given to `level`, shifted a little by
+//! the strength gap between the two units.
 //!
 //! Determinism: the state is drawn from its own stream
 //! (`Rng::stream(cadence_seed, "tactical", [fixture, phase, intervention])`),
-//! never from the match stream, and its inputs are the strengths of both
-//! units, the score and the situation.
+//! never from the match stream.
 
 use crate::match_engine::{MatchSession, Players, Unit};
 use crate::rng::Rng;
@@ -29,7 +32,8 @@ pub enum BallZone {
     Box,
 }
 
-/// Abstract snapshot of the possession around an intervention.
+/// Abstract snapshot of the possession around an intervention. Levels are in
+/// 0..1 and a tag shows when its level is above [`TAG_LEVEL`].
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TacticalState {
     /// Side with the ball.
@@ -41,24 +45,24 @@ pub struct TacticalState {
     pub pressure_side: i8,
     /// Teammates calling for the ball (0..3).
     pub mate_calls: u8,
-    /// Height of the opposition defensive line (0 deep .. 1 high).
+    /// Height of the opposition defensive line.
     pub line_height: f32,
-    /// Defenders covering behind the first one (0..2).
+    /// Defenders covering behind the first one (0 none, 1, 2 covered).
     pub cover: u8,
-    /// Players in the box (0..8).
-    pub box_crowd: u8,
-    /// Free space ahead of the ball carrier (0..1).
+    /// How crowded the box is.
+    pub crowd: f32,
+    /// Free space ahead of the ball carrier.
     pub space: f32,
     /// Shooting angle (0 byline .. 1 central).
     pub angle: f32,
-    /// Pace of the runner against the character (0..1).
+    /// Pace of the runner against the character.
     pub runner_pace: f32,
     /// The opposition keeper is off his line.
     pub keeper_off_line: bool,
-    /// The shot (or the shooter) is close to goal.
+    /// The shooter is close to goal.
     pub close_range: bool,
-    /// Roll deciding a weak-foot situation (kept in the state so it is drawn
-    /// with the rest of the facts).
+    /// Roll of a weak-foot moment (applied by `build` only to a one-footed
+    /// character in a shooting situation).
     pub weak_foot_roll: bool,
 }
 
@@ -67,15 +71,15 @@ impl Default for TacticalState {
         Self {
             attacking: Side::Home,
             zone: BallZone::Midfield,
-            pressure: 0.4,
+            pressure: 0.3,
             pressure_side: 0,
             mate_calls: 0,
-            line_height: 0.5,
+            line_height: 0.4,
             cover: 1,
-            box_crowd: 4,
-            space: 0.5,
-            angle: 0.6,
-            runner_pace: 0.5,
+            crowd: 0.3,
+            space: 0.3,
+            angle: 0.7,
+            runner_pace: 0.4,
             keeper_off_line: false,
             close_range: false,
             weak_foot_roll: false,
@@ -83,24 +87,26 @@ impl Default for TacticalState {
     }
 }
 
-const PRESSED: f32 = 0.55;
-const FREE_SPACE: f32 = 0.62;
-const TIGHT_ANGLE: f32 = 0.35;
-const HIGH_LINE: f32 = 0.62;
-const FAST_RUNNER: f32 = 0.65;
+/// A level above this shows its tag.
+pub const TAG_LEVEL: f32 = 0.5;
 
-fn side_of(r: &mut Rng) -> i8 {
-    if r.chance(0.5) {
-        -1
+/// Maps a uniform draw `u` to a level: above [`TAG_LEVEL`] with probability
+/// `p`, and the closer to 0 the draw the higher the level.
+fn level(u: f32, p: f32) -> f32 {
+    let p = p.clamp(0.01, 0.99);
+    let u = u.clamp(0.0, 0.9999);
+    if u < p {
+        1.0 - 0.5 * u / p
     } else {
-        1
+        0.5 * (1.0 - u) / (1.0 - p)
     }
 }
 
 impl TacticalState {
     /// Builds the state of the move: which side attacks follows from the
-    /// situation, the pressure from the strength of the defence against the
-    /// passing of the attack, the rest from the situation and the stream.
+    /// situation; each fact is drawn with the frequency the situation calls
+    /// for, moved a few points by the strength of the units (a strong defence
+    /// presses more, a strong attack finds more runners).
     pub fn derive(
         s: &MatchSession,
         id: u32,
@@ -123,8 +129,10 @@ impl TacticalState {
         let passing = s.unit(attacking, players, Unit::Passing);
         let defence = s.unit(defending, players, Unit::Defense);
         let attack = s.unit(attacking, players, Unit::Attack);
-        // Strength gap, about -0.2..0.2 between two real teams.
-        let edge = (attack - defence).clamp(-0.3, 0.3);
+        // Positive when the attack is the stronger side. Two real teams are
+        // within about 0.2 of each other; a draw shifts by at most 0.12.
+        let edge = (attack - defence).clamp(-0.2, 0.2);
+        let press_gap = (defence - passing).clamp(-0.2, 0.2);
         let zone = match situation {
             InBoxChance | AerialDuel | KeeperCross | KeeperOneOnOne | Penalty | PenaltyAgainst
             | KeeperShot | CrossIncoming => BallZone::Box,
@@ -132,99 +140,109 @@ impl TacticalState {
             AttackerDribbling => BallZone::Midfield,
             PressingTrigger | KeeperDistribution => BallZone::OwnHalf,
         };
-        let pressure_base = match situation {
-            Counterattack => 0.22,
-            InBoxChance => 0.58,
-            EdgeOfBox => 0.5,
-            PressingTrigger => 0.45,
-            _ => 0.42,
+        // Draws, always in the same order whatever the situation.
+        let u_pressure = r.f32();
+        let u_space_free = r.f32();
+        let u_space_mirror = r.chance(0.3);
+        let u_mates = r.f32();
+        let u_line = r.f32();
+        let u_cover = r.f32();
+        let u_pace = r.f32();
+        let u_crowd = r.f32();
+        let u_tight = r.f32();
+        let keeper_roll = r.f32();
+        let close_roll = r.f32();
+        let weak_foot_roll = r.chance(0.2);
+        let side = if r.chance(0.5) { -1 } else { 1 };
+
+        let p_closing = match situation {
+            InBoxChance => 0.55,
+            EdgeOfBox | CrossIncoming => 0.5,
+            _ => 0.45,
         };
-        let pressure =
-            (pressure_base + (defence - passing) * 0.8 + r.range_f32(-0.22, 0.22)).clamp(0.0, 1.0);
-        let space = (1.0 - pressure
-            + if situation == Counterattack {
-                0.25
-            } else {
-                0.0
-            }
-            + r.range_f32(-0.2, 0.2))
-        .clamp(0.0, 1.0);
-        let mate_calls = {
-            let base = match situation {
-                Counterattack => 1.7,
-                InBoxChance => 1.2,
-                EdgeOfBox => 1.0,
-                _ => 0.8,
-            };
-            // A pressed carrier finds fewer free teammates.
-            (base - pressure * 0.8 + edge + r.range_f32(-0.8, 0.9))
-                .round()
-                .clamp(0.0, 3.0) as u8
+        let pressure = level(u_pressure - 0.6 * press_gap, p_closing);
+        // Space and pressure are linked (a smothered carrier has no room)
+        // without changing how often each tag shows.
+        let u_space = if u_space_mirror {
+            1.0 - u_pressure
+        } else {
+            u_space_free
         };
-        let line_height = ((0.5 + edge * 0.6 - (defence - attack).max(0.0) * 0.2)
-            + if situation == Counterattack {
-                0.15
-            } else {
-                0.0
-            }
-            + r.range_f32(-0.3, 0.3))
-        .clamp(0.0, 1.0);
-        let cover = if r.chance(0.45 - edge * 0.5) {
-            2
-        } else if r.chance(0.5) {
-            1
+        let p_open = match situation {
+            Counterattack => 0.7,
+            EdgeOfBox => 0.25,
+            _ => 0.4,
+        };
+        let space = level(u_space + 0.4 * press_gap, p_open);
+        let p_mates = match situation {
+            Counterattack => 0.5,
+            EdgeOfBox => 0.45,
+            InBoxChance => 0.4,
+            _ => 0.35,
+        };
+        let mates = level(u_mates - 0.6 * edge, p_mates);
+        let mate_calls = if mates > TAG_LEVEL {
+            1 + (((mates - TAG_LEVEL) * 4.0).floor() as u8).min(2)
         } else {
             0
         };
-        let box_crowd =
-            (4.0 + if zone == BallZone::Box { 2.0 } else { 0.0 } + r.range_f32(-2.5, 2.5))
-                .round()
-                .clamp(0.0, 8.0) as u8;
-        let angle = match situation {
-            InBoxChance => r.range_f32(0.1, 1.0),
-            _ => r.range_f32(0.4, 1.0),
+        let line_height = level(u_line - 0.6 * edge, 0.5);
+        let cover = {
+            let c = u_cover + 0.6 * edge;
+            if c < 0.4 {
+                2
+            } else if c < 0.64 {
+                0
+            } else {
+                1
+            }
         };
-        let runner_pace =
-            (0.35 + (attack - defence) * 0.5 + r.range_f32(-0.2, 0.45)).clamp(0.0, 1.0);
-        let keeper_chance = match situation {
+        let p_fast = if situation == KeeperOneOnOne {
+            0.4
+        } else {
+            0.35
+        };
+        let runner_pace = level(u_pace - 0.6 * edge, p_fast);
+        let crowd = level(u_crowd, 0.5);
+        let p_tight = if situation == InBoxChance { 0.25 } else { 0.15 };
+        let angle = 1.0 - level(u_tight, p_tight);
+        let p_keeper = match situation {
             Counterattack => 0.15,
             InBoxChance => 0.2,
             EdgeOfBox => 0.12,
             _ => 0.1,
         };
-        let keeper_off_line = r.chance(keeper_chance);
         let close_range = match situation {
             KeeperOneOnOne => true,
-            ShotToBlock | KeeperShot => r.chance(0.35),
-            _ => zone == BallZone::Box,
+            ShotToBlock | KeeperShot => close_roll < 0.35,
+            _ => false,
         };
-        let weak_foot_roll = r.chance(0.2);
-        let pressure_side = if pressure > 0.3 { side_of(&mut r) } else { 0 };
         Self {
             attacking,
             zone,
             pressure,
-            pressure_side,
+            pressure_side: if pressure > 0.3 { side } else { 0 },
             mate_calls,
             line_height,
             cover,
-            box_crowd,
+            crowd,
             space,
             angle,
             runner_pace,
-            keeper_off_line,
+            keeper_off_line: keeper_roll < p_keeper,
             close_range,
             weak_foot_roll,
         }
     }
 
-    /// Spatial and tactical context tags this state implies for `situation`.
-    /// Only tags the situation makes use of are returned, as before.
+    /// Spatial and tactical context tags this state shows for `situation`.
+    /// These are the tags of the view and the ones the QTE staging reads.
     pub fn tags(&self, situation: SituationKind) -> Vec<ContextTag> {
         use ContextTag::*;
         use SituationKind::*;
         let mut t = Vec::new();
-        let closing = self.pressure >= PRESSED;
+        let closing = self.pressure > TAG_LEVEL;
+        let fast = self.runner_pace > TAG_LEVEL;
         match situation {
             EdgeOfBox => {
                 if closing {
@@ -236,7 +254,7 @@ impl TacticalState {
                 if self.keeper_off_line {
                     t.push(KeeperOffLine);
                 }
-                if self.space >= FREE_SPACE {
+                if self.space > TAG_LEVEL {
                     t.push(OpenSpace);
                 }
             }
@@ -247,7 +265,7 @@ impl TacticalState {
                 if self.mate_calls > 0 {
                     t.push(TeammateRunning);
                 }
-                if self.angle <= TIGHT_ANGLE {
+                if self.angle < TAG_LEVEL {
                     t.push(TightAngle);
                 }
                 if self.keeper_off_line {
@@ -255,13 +273,13 @@ impl TacticalState {
                 }
             }
             Counterattack => {
-                if self.space >= FREE_SPACE {
+                if self.space > TAG_LEVEL {
                     t.push(OpenSpace);
                 }
                 if self.mate_calls > 0 {
                     t.push(TeammateRunning);
                 }
-                if self.line_height >= HIGH_LINE {
+                if self.line_height > TAG_LEVEL {
                     t.push(HighDefensiveLine);
                 }
                 if self.keeper_off_line {
@@ -274,7 +292,7 @@ impl TacticalState {
                 }
             }
             AttackerDribbling | ThroughBallDefence => {
-                if self.runner_pace >= FAST_RUNNER {
+                if fast {
                     t.push(AttackerFast);
                 }
                 match self.cover {
@@ -284,7 +302,7 @@ impl TacticalState {
                 }
             }
             AerialDuel | KeeperCross => {
-                if self.box_crowd >= 6 {
+                if self.crowd > TAG_LEVEL {
                     t.push(CrowdedBox);
                 }
             }
@@ -295,7 +313,7 @@ impl TacticalState {
             }
             KeeperOneOnOne => {
                 t.push(ShooterCloseRange);
-                if self.runner_pace >= FAST_RUNNER {
+                if fast {
                     t.push(AttackerFast);
                 }
             }
@@ -304,66 +322,17 @@ impl TacticalState {
         t
     }
 
-    /// Every spatial tag the facts imply, whatever the situation: what the
-    /// QTE staging reads (`tags` filters them to the ones a situation shows).
-    pub fn tags_any(&self) -> Vec<ContextTag> {
-        use ContextTag::*;
-        let mut t = Vec::new();
-        if self.pressure >= PRESSED {
-            t.push(DefenderClosing);
-        }
-        if self.mate_calls > 0 {
-            t.push(TeammateRunning);
-        }
-        if self.keeper_off_line {
-            t.push(KeeperOffLine);
-        }
-        if self.angle <= TIGHT_ANGLE {
-            t.push(TightAngle);
-        }
-        if self.space >= FREE_SPACE {
-            t.push(OpenSpace);
-        }
-        if self.line_height >= HIGH_LINE {
-            t.push(HighDefensiveLine);
-        }
-        if self.runner_pace >= FAST_RUNNER {
-            t.push(AttackerFast);
-        }
-        match self.cover {
-            2.. => t.push(CoverBehind),
-            0 => t.push(NoCover),
-            _ => {}
-        }
-        if self.box_crowd >= 6 {
-            t.push(CrowdedBox);
-        }
-        if self.close_range {
-            t.push(ShooterCloseRange);
-        }
-        if self.weak_foot_roll {
-            t.push(WeakFoot);
-        }
-        t
-    }
-
-    /// Chance-quality multiplier a shot takes from the state: a keeper off
-    /// his line and a clear angle help, a smothering defender hurts.
+    /// Chance-quality multiplier a shot takes from the state. A keeper off
+    /// his line is worth 50 %; the angle and the pressure move it by a few
+    /// points around 1, so that on average it matches the flat 1.5 factor
+    /// the engine used before the shared state.
     pub fn xg_multiplier(&self) -> f32 {
         let keeper = if self.keeper_off_line { 1.5 } else { 1.0 };
-        // Calibrated with the balance report: the character's goals per season
-        // stay at the level of the independent tags (1.125 on `main`).
-        keeper * (1.0 + 0.3 * self.angle) * (1.2 - 0.2 * self.pressure)
+        keeper * (1.0 + 0.15 * (0.5 - self.pressure)) * (1.0 + 0.2 * (self.angle - 0.5))
     }
 
-    /// Defensive-line time pressure (ms) cutting the time a defender takes to
-    /// commit: a closer presser commits earlier.
-    pub fn commit_shift_ms(&self) -> f32 {
-        -250.0 * (self.pressure - 0.4)
-    }
-
-    /// Fixture for staging code and tests: the state whose tags are exactly
-    /// `tags` (spatial ones), with neutral values elsewhere.
+    /// State of a pending intervention saved before the state existed: the
+    /// facts the player was shown (its tags) are kept, the others are neutral.
     pub fn with_tags(tags: &[ContextTag]) -> Self {
         use ContextTag::*;
         let has = |t: ContextTag| tags.contains(&t);
@@ -383,7 +352,7 @@ impl TacticalState {
             } else {
                 1
             },
-            box_crowd: if has(CrowdedBox) { 7 } else { 3 },
+            crowd: if has(CrowdedBox) { 0.8 } else { 0.3 },
             close_range: has(ShooterCloseRange),
             weak_foot_roll: has(WeakFoot),
             ..Self::default()

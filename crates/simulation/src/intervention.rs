@@ -30,8 +30,20 @@ pub struct PendingIntervention {
     #[serde(default)]
     pub defence: Option<crate::defensive_qte::DefenceReading>,
     /// Shared tactical state of the move (FOO-9).
-    #[serde(default)]
-    pub tactical: TacticalState,
+    /// Absent in pending interventions saved before the state existed: read
+    /// it through [`PendingIntervention::state`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tactical: Option<TacticalState>,
+}
+
+impl PendingIntervention {
+    /// The tactical state of the move; for a save that predates it, rebuilt
+    /// from the tags the player was shown.
+    pub fn state(&self) -> TacticalState {
+        self.tactical
+            .clone()
+            .unwrap_or_else(|| TacticalState::with_tags(&self.view.tags))
+    }
 }
 
 pub fn qte_for(action: ActionKind) -> Option<QteKind> {
@@ -526,7 +538,7 @@ pub fn build(
         fitness: fit,
         natural_shot_xg: None,
         defence: None,
-        tactical,
+        tactical: Some(tactical),
     }
 }
 
@@ -635,17 +647,19 @@ fn rand_side(s: &mut MatchSession) -> i8 {
 /// The complete QTE of an action: base spec, then the cue and the time limit
 /// it sets. The only way the engine builds a spec, so a gesture kind always
 /// leaves with its cue (checked by `choose` through `spec_is_complete`).
+#[allow(clippy::too_many_arguments)]
 pub fn build_qte(
     s: &mut MatchSession,
     kind: QteKind,
     skill: f32,
     pressure: f32,
     situation: SituationKind,
+    tags: &[ContextTag],
     ts: &TacticalState,
     foot: Foot,
 ) -> QteSpec {
     let mut spec = make_qte(s, kind, skill, pressure);
-    gesture_cue(s, &mut spec, situation, ts, foot, pressure);
+    gesture_cue(s, &mut spec, situation, tags, ts, foot, pressure);
     spec
 }
 
@@ -682,19 +696,21 @@ pub fn gesture_cue(
     s: &mut MatchSession,
     spec: &mut QteSpec,
     situation: SituationKind,
+    tags: &[ContextTag],
     ts: &TacticalState,
     foot: Foot,
     pressure: f32,
 ) {
-    let tags = ts.tags_any();
     let has = |t: ContextTag| tags.contains(&t);
     let in_box = situation == SituationKind::InBoxChance;
     spec.cue = match spec.kind {
         QteKind::Dribble => {
+            // Drawn in every case so the stream does not depend on the state.
+            let drawn_side = rand_side(s);
             let defender_side = if ts.pressure_side != 0 {
                 ts.pressure_side
             } else {
-                rand_side(s)
+                drawn_side
             };
             // In the box defenders wait longer (a foul is a penalty); a
             // closing defender commits early.
@@ -702,7 +718,9 @@ pub fn gesture_cue(
             if in_box {
                 commit += 250.0;
             }
-            commit += ts.commit_shift_ms();
+            if has(ContextTag::DefenderClosing) {
+                commit -= 200.0;
+            }
             let commit_ms = commit.max(400.0) as u32;
             spec.duration_ms = commit_ms + 1300;
             Some(GestureCue::Dribble {
@@ -745,13 +763,17 @@ pub fn gesture_cue(
                 ball_pace = (ball_pace + 0.1).min(1.0);
             }
             let arrival_ms = s.rng.range_f32(900.0, 1500.0) as u32;
-            let side = rand_side(s);
-            let pressure_side = if ts.pressure_side != 0 {
+            let drawn_side = rand_side(s);
+            let presser = if ts.pressure_side != 0 {
                 ts.pressure_side
+            } else {
+                drawn_side
+            };
+            let pressure_side = if has(ContextTag::DefenderClosing) || s.rng.chance(0.5) {
+                presser
             } else {
                 0
             };
-            let _ = side;
             spec.duration_ms = arrival_ms + 1200;
             Some(GestureCue::Control {
                 ball_height,
@@ -1210,12 +1232,13 @@ pub fn choose(s: &mut MatchSession, action: ActionKind, players: &Players) -> Re
     let skill = action_skill(&players[&me], action, pending.view.situation);
     let pr = pressure(pending);
     let situation = pending.view.situation;
-    let ts = pending.tactical.clone();
+    let ts = pending.state();
+    let tags = pending.view.tags.clone();
     match qte_for(action) {
         Some(kind) => {
-            let mut spec = build_qte(s, kind, skill, pr, situation, &ts, players[&me].foot);
+            let mut spec = build_qte(s, kind, skill, pr, situation, &tags, &ts, players[&me].foot);
             contextualise(&mut spec, action);
-            crate::defensive_qte::stage(s, &mut spec, action, situation, &ts);
+            crate::defensive_qte::stage(s, &mut spec, action, situation, &tags, &ts);
             if !spec_is_complete(&spec) {
                 return Err("QTE kind and cue disagree".into());
             }
@@ -1413,7 +1436,7 @@ fn resolve(
             };
             let base = p
                 .natural_shot_xg
-                .unwrap_or_else(|| base * p.tactical.xg_multiplier());
+                .unwrap_or_else(|| base * p.state().xg_multiplier());
             let zone_mult = match (m.placement, zone) {
                 (Some(pl), _) => 0.8 + 0.4 * pl,
                 (None, Some(0) | Some(2) | Some(3) | Some(5)) => 1.15,
