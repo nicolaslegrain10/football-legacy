@@ -80,6 +80,12 @@ fi
 BACKGROUND_MARK="[fl-lifecycle] background"
 BACK_MARK="[fl-lifecycle] back handled"
 ui_has() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > "$OUT/ui.xml" 2>/dev/null; grep -qE "$1" "$OUT/ui.xml"; }
+# Prints what the UI tree shows (visible in the CI log) to diagnose a failed step.
+ui_texts() {
+  echo "--- $1 ---"
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb shell cat /sdcard/ui.xml 2>/dev/null | grep -o 'text="[^"]\+"\|content-desc="[^"]\+"' | head -40
+}
 # Taps the centre of the first UI node whose text or content-desc matches the pattern.
 # The dump can fail right after a screen change (null root node): retry a few times.
 tap_text() {
@@ -100,11 +106,11 @@ for m in re.finditer(r'<node [^>]*>', xml):
         break
 PY
 )
-    if [ -n "$xy" ]; then adb shell input tap $xy; return 0; fi
+    if [ -n "$xy" ]; then echo "tap '$1' at $xy"; adb shell input tap $xy; return 0; fi
     sleep 2
   done
   # Keep what the UI tree showed, to diagnose from the CI artifact.
-  { echo "--- UI tree when '$1' was not found ---"; grep -o 'text="[^"]\+"\|content-desc="[^"]\+"' "$OUT/ui.xml" | head -40; } >> "$OUT/summary.txt"
+  ui_texts "UI tree when '$1' was not found"
   return 1
 }
 wait_for() { for _ in $(seq 1 "$2"); do ui_has "$1" && return 0; sleep 2; done; return 1; }
@@ -124,6 +130,7 @@ if tap_text "Paramètres|Settings" && sleep 2 && ! ui_has "Nouvelle carrière|Ne
     note "FAIL: Back from a sub-screen did not return to the title screen"; fail=1
   fi
 else
+  ui_texts "UI tree after tapping Settings"
   note "FAIL: could not open the Settings screen to test the Back button"; fail=1
 fi
 
