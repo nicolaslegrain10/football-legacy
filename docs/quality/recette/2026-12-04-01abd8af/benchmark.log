@@ -1,0 +1,9 @@
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:25:1
+   |
+25 | rust-version = "1.80"
+   | ^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.rust-version`
+200 seasons in 0.99s — 5.0 ms/season, 0.45 ms/week

@@ -959,21 +959,17 @@ impl MatchSession {
         self.record_shot(att, shooter, assisted, xg, p_goal, origin, false)
     }
 
-    /// Shared resolution for every shot (NPC or character). Returns true on goal.
-    #[allow(clippy::too_many_arguments)]
-    pub fn record_shot(
+    /// Shot counters shared by every attempt (shots, xG, key pass, big chance).
+    fn count_shot(
         &mut self,
         att: Side,
         shooter: PlayerId,
         assisted: Option<PlayerId>,
         xg: f32,
-        p_goal: f32,
         origin: ShotOrigin,
         by_me: bool,
-    ) -> bool {
-        let mb = &GameData::embedded().balancing.match_;
+    ) {
         let minute = self.minute();
-        let def = att.other();
         self.sides[att.idx()].stats.shots += 1;
         self.sides[att.idx()].stats.xg += xg;
         {
@@ -998,7 +994,72 @@ impl MatchSession {
                 by_me,
             );
         }
-        if self.rng.chance(p_goal) {
+    }
+
+    /// A shot the character's execution sent off target: always recorded as
+    /// wide (or as a missed penalty without a save), never as a goal.
+    pub fn record_off_target(
+        &mut self,
+        att: Side,
+        shooter: PlayerId,
+        assisted: Option<PlayerId>,
+        xg: f32,
+        origin: ShotOrigin,
+        by_me: bool,
+    ) {
+        let minute = self.minute();
+        self.count_shot(att, shooter, assisted, xg, origin, by_me);
+        let kind = if origin == ShotOrigin::Penalty {
+            MatchEventKind::PenaltyMissed
+        } else {
+            MatchEventKind::ShotWide
+        };
+        self.push_event(minute, att, kind, Some(shooter), assisted, Some(xg), by_me);
+    }
+
+    /// Shared resolution for every shot (NPC or character). Returns true on goal.
+    #[allow(clippy::too_many_arguments)]
+    pub fn record_shot(
+        &mut self,
+        att: Side,
+        shooter: PlayerId,
+        assisted: Option<PlayerId>,
+        xg: f32,
+        p_goal: f32,
+        origin: ShotOrigin,
+        by_me: bool,
+    ) -> bool {
+        self.record_shot_as(
+            att,
+            shooter,
+            assisted,
+            xg,
+            p_goal,
+            origin,
+            by_me,
+            ShotFate::Open,
+        )
+    }
+
+    /// Like `record_shot`, with the fate of a shot that does not score fixed
+    /// by what the player was shown (see `ShotFate`).
+    #[allow(clippy::too_many_arguments)]
+    pub fn record_shot_as(
+        &mut self,
+        att: Side,
+        shooter: PlayerId,
+        assisted: Option<PlayerId>,
+        xg: f32,
+        p_goal: f32,
+        origin: ShotOrigin,
+        by_me: bool,
+        fate: ShotFate,
+    ) -> bool {
+        let mb = &GameData::embedded().balancing.match_;
+        let minute = self.minute();
+        let def = att.other();
+        self.count_shot(att, shooter, assisted, xg, origin, by_me);
+        if fate != ShotFate::Missed && self.rng.chance(p_goal) {
             self.goals[att.idx()] += 1;
             self.sides[att.idx()].stats.shots_on_target += 1;
             let l = self.line(shooter);
@@ -1023,7 +1084,12 @@ impl MatchSession {
             );
             return true;
         }
-        let r = self.rng.f32();
+        // Only a free shot can still be blocked or saved by chance.
+        let r = if fate == ShotFate::Open {
+            self.rng.f32()
+        } else {
+            1.0
+        };
         if origin != ShotOrigin::Penalty && r < mb.block_share {
             self.push_event(
                 minute,
@@ -1041,7 +1107,9 @@ impl MatchSession {
                 self.sides[att.idx()].stats.corners += 1;
                 self.push_event(minute, att, MatchEventKind::Corner, None, None, None, false);
             }
-        } else if self.rng.chance(mb.save_share_of_on_target) {
+        } else if fate == ShotFate::OnTarget
+            || (fate == ShotFate::Open && self.rng.chance(mb.save_share_of_on_target))
+        {
             self.sides[att.idx()].stats.shots_on_target += 1;
             self.sides[def.idx()].stats.saves += 1;
             self.line(shooter).shots_on_target += 1;
@@ -1313,6 +1381,17 @@ impl MatchSession {
             interventions: self.results.clone(),
         }
     }
+}
+
+/// What becomes of a shot that does not score.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ShotFate {
+    /// Left to chance: blocked, saved or wide (automatic play).
+    Open,
+    /// The shot was shown on target to the player: the keeper stops it.
+    OnTarget,
+    /// The shot beat the keeper but misses the frame.
+    Missed,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

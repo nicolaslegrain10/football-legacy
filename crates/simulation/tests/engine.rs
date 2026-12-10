@@ -293,6 +293,23 @@ fn intervention_flow_choose_qte_resolve() {
             QteKind::Power => QteInput::Power {
                 power: spec.target_power,
             },
+            QteKind::Strike => QteInput::Strike {
+                aim_x: 0.12,
+                aim_y: 0.7,
+                power: spec.target_power,
+            },
+            QteKind::Contact => QteInput::Contact {
+                error_ms: 10,
+                aim_x: 0.15,
+            },
+            QteKind::Penalty => QteInput::Penalty {
+                aim_x: 0.12,
+                aim_y: 0.3,
+                power: spec.target_power,
+                still_ms: 0,
+            },
+            QteKind::Dribble | QteKind::Pass | QteKind::Control => field_qte_perfect_input(&spec),
+            _ => fl_simulation::defensive_qte::ideal_input(&spec).expect("gesture cue"),
         };
         e.apply(&Command::MatchSubmitQte { input }).unwrap();
         let m = e.view().unwrap().live_match.unwrap();
@@ -307,6 +324,44 @@ fn intervention_flow_choose_qte_resolve() {
     assert!(found, "no intervention reached in 30 seeds");
 }
 
+/// Ideal raw measurement for a dribble, pass or control QTE.
+fn field_qte_perfect_input(spec: &QteSpec) -> QteInput {
+    match spec.cue.clone().expect("gesture QTE carries a cue") {
+        GestureCue::Dribble { defender_side, .. } => QteInput::Dribble {
+            side: -defender_side,
+            reaction_ms: 120,
+        },
+        GestureCue::Pass {
+            mate_from,
+            mate_speed,
+            ..
+        } => {
+            let power = spec.target_power;
+            let release_ms = 0;
+            let t = (release_ms as f32 + intervention::pass_travel_ms(power)) / 1000.0;
+            QteInput::Pass {
+                aim: (mate_from + mate_speed * t).min(1.0),
+                power,
+                release_ms,
+            }
+        }
+        GestureCue::Control {
+            ball_height,
+            ball_pace,
+            pressure_side,
+            ..
+        } => QteInput::Control {
+            error_ms: 10,
+            cushion: intervention::ideal_cushion(ball_height, ball_pace),
+            turn: if pressure_side == 0 {
+                1
+            } else {
+                -pressure_side
+            },
+        },
+    }
+}
+
 #[test]
 fn qte_quality_is_monotonic_and_bounded() {
     let spec = QteSpec {
@@ -318,6 +373,9 @@ fn qte_quality_is_monotonic_and_bounded() {
         target_power: 0.6,
         drift: 0.2,
         untimed: false,
+        charge_ms: 0,
+        defence: None,
+        cue: None,
     };
     let mut last = 2.0;
     for err in [0, 40, 80, 120, 200, 400, 2000] {
@@ -381,7 +439,8 @@ fn qte_outcomes_are_nuanced() {
     let mut perfect_total = 0;
     let mut missed_goals = 0;
     let mut missed_total = 0;
-    for i in 0..600u64 {
+    let mut wide_total = 0;
+    for i in 0..900u64 {
         let mut m = MatchSession::new(
             i,
             &f,
@@ -405,8 +464,30 @@ fn qte_outcomes_are_nuanced() {
             &data.balancing,
         );
         intervention::choose(&mut m, ActionKind::FirstTimeShot, &s.players).unwrap();
-        let err = if i % 2 == 0 { 0 } else { 5000 };
-        intervention::submit(&mut m, &QteInput::Timing { error_ms: err }, &s.players).unwrap();
+        let window = m
+            .pending
+            .as_ref()
+            .and_then(|p| p.view.qte.as_ref())
+            .map(|q| q.window_ms as i32)
+            .unwrap();
+        // Three cases: a clean contact; a contact missed by ~3 windows that
+        // still ends in the frame (aim 0.5 drifts to 0.86); and a contact so
+        // late that the ball leaves the frame (aim 0.15 drifts to -0.57).
+        let (err, aim_x) = match i % 3 {
+            0 => (0, 0.15),
+            1 => (3 * window, 0.5),
+            _ => (5000, 0.15),
+        };
+        // FOO-6: the first-time shot is a contact QTE (timing + side aimed).
+        intervention::submit(
+            &mut m,
+            &QteInput::Contact {
+                error_ms: err,
+                aim_x,
+            },
+            &s.players,
+        )
+        .unwrap();
         let r = m.last_result.clone().unwrap();
         // Regression: the outcome shown to the player must match the recorded event.
         let ev = m
@@ -422,12 +503,24 @@ fn qte_outcomes_are_nuanced() {
             _ => OutcomeKind::Wide,
         };
         assert_eq!(r.outcome, expected, "outcome/event mismatch");
-        if err == 0 {
-            perfect_total += 1;
-            perfect_goals += (r.outcome == OutcomeKind::Goal) as u32;
-        } else {
-            missed_total += 1;
-            missed_goals += (r.outcome == OutcomeKind::Goal) as u32;
+        match i % 3 {
+            0 => {
+                perfect_total += 1;
+                perfect_goals += (r.outcome == OutcomeKind::Goal) as u32;
+            }
+            1 => {
+                missed_total += 1;
+                missed_goals += (r.outcome == OutcomeKind::Goal) as u32;
+            }
+            _ => {
+                // Off the frame: never a goal, never saved, always wide.
+                wide_total += 1;
+                assert_eq!(
+                    r.outcome,
+                    OutcomeKind::Wide,
+                    "off-frame contact must be wide"
+                );
+            }
         }
     }
     assert!(
@@ -437,6 +530,8 @@ fn qte_outcomes_are_nuanced() {
     let pr = perfect_goals as f32 / perfect_total as f32;
     let mr = missed_goals as f32 / missed_total.max(1) as f32;
     assert!(pr < 0.9, "perfect QTE converts {pr}");
+    assert!(wide_total > 200, "not enough off-frame samples");
+    assert!(missed_goals > 0, "an in-frame miss can still score");
     assert!(
         pr > mr * 1.5,
         "execution must matter: perfect {pr} vs missed {mr}"

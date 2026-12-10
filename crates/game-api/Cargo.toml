@@ -10,3 +10,6 @@ fl-domain.workspace = true
 fl-simulation.workspace = true
 fl-persistence.workspace = true
 serde_json.workspace = true
+
+[dev-dependencies]
+fl-simulation = { workspace = true, features = ["fault-injection"] }

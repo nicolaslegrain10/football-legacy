@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { BackStack, watchBackground } from './lifecycle';
+import { BACK_MARK, BACKGROUND_MARK, BackStack, watchBackground } from './lifecycle';
 
 function setVisibility(v: 'hidden' | 'visible') {
   Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v });
@@ -28,6 +28,22 @@ describe('watchBackground', () => {
     expect(onHide).toHaveBeenCalledTimes(1);
     stop();
     setVisibility('visible');
+  });
+});
+
+describe('console markers read by the Android smoke test', () => {
+  it('logs the background and handled-back lines', () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const stop = watchBackground(() => {}, window, 0);
+    setVisibility('hidden');
+    stop();
+    setVisibility('visible');
+    const stack = new BackStack({ pushState: vi.fn() });
+    stack.push(() => true);
+    stack.onPop();
+    expect(info).toHaveBeenCalledWith(BACKGROUND_MARK);
+    expect(info).toHaveBeenCalledWith(BACK_MARK);
+    info.mockRestore();
   });
 });
 

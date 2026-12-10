@@ -13,8 +13,16 @@ const BASE: QteSpec = {
   target_power: 0.6,
   drift: 0.1,
   untimed: false,
+  charge_ms: 0,
+  defence: null,
+  cue: null,
 };
-const DURATION: Record<QteKind, number> = { timing: 1400, direction: 3200, sequence: 6000, power: 1500 };
+const DURATION: Partial<Record<QteKind, number>> = {
+  timing: 1400,
+  direction: 3200,
+  sequence: 6000,
+  power: 1500,
+};
 
 export function QteLab({ kind }: { kind: QteKind }) {
   const host = useRef<HTMLDivElement>(null);
@@ -27,7 +35,7 @@ export function QteLab({ kind }: { kind: QteKind }) {
     void import('@fl/qte/scene').then(({ mountQte }) => {
       if (cancelled) return;
       dispose = mountQte(el, {
-        spec: { ...BASE, kind, duration_ms: DURATION[kind] },
+        spec: { ...BASE, kind, duration_ms: DURATION[kind] ?? BASE.duration_ms },
         reducedMotion: true,
         onDone: setResult,
       });

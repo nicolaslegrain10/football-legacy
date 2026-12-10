@@ -3,6 +3,10 @@
 // Android WebView alike. No game rule here: the engine decides what to save.
 import { useEffect, useRef } from 'react';
 
+/** Console lines read back from logcat by tools/android-smoke.sh: keep them in sync. */
+export const BACKGROUND_MARK = '[fl-lifecycle] background';
+export const BACK_MARK = '[fl-lifecycle] back handled';
+
 /**
  * Calls `onHide` when the app leaves the screen: tab hidden, Android home or
  * recent-apps button, incoming call, window closed. `visibilitychange` is the
@@ -16,6 +20,9 @@ export function watchBackground(onHide: () => void, target: Window = window, ded
     const now = Date.now();
     if (now - last < dedupeMs) return;
     last = now;
+    // Observable from outside: the Android emulator smoke test (tools/android-smoke.sh)
+    // reads this line from logcat, where the WebView console is relayed.
+    console.info(BACKGROUND_MARK);
     onHide();
   };
   const onVisibility = () => {
@@ -61,7 +68,10 @@ export class BackStack {
     this.armed = false;
     const top = this.handlers[this.handlers.length - 1];
     const handled = top ? top() : false;
-    if (handled) this.arm();
+    if (handled) {
+      console.info(BACK_MARK);
+      this.arm();
+    }
     return handled;
   }
 

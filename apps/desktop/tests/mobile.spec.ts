@@ -383,7 +383,7 @@ test('the Android back button navigates inside the app', async ({ page }) => {
 });
 
 // Deterministic bench (dev-only /?qte-lab=<kind>): every QTE kind by touch.
-const LAB: Record<QteSpec['kind'], QteSpec> = {
+const LAB: Partial<Record<QteSpec['kind'], QteSpec>> = {
   timing: {
     kind: 'timing',
     difficulty: 0.4,
@@ -393,6 +393,9 @@ const LAB: Record<QteSpec['kind'], QteSpec> = {
     target_power: 0.6,
     drift: 0.1,
     untimed: false,
+    charge_ms: 0,
+    defence: null,
+    cue: null,
   },
   direction: {
     kind: 'direction',
@@ -403,6 +406,9 @@ const LAB: Record<QteSpec['kind'], QteSpec> = {
     target_power: 0.6,
     drift: 0.1,
     untimed: false,
+    charge_ms: 0,
+    defence: null,
+    cue: null,
   },
   sequence: {
     kind: 'sequence',
@@ -413,6 +419,9 @@ const LAB: Record<QteSpec['kind'], QteSpec> = {
     target_power: 0.6,
     drift: 0.1,
     untimed: false,
+    charge_ms: 0,
+    defence: null,
+    cue: null,
   },
   power: {
     kind: 'power',
@@ -423,6 +432,9 @@ const LAB: Record<QteSpec['kind'], QteSpec> = {
     target_power: 0.6,
     drift: 0.1,
     untimed: false,
+    charge_ms: 0,
+    defence: null,
+    cue: null,
   },
 };
 
@@ -437,9 +449,9 @@ for (const kind of ['timing', 'direction', 'sequence', 'power'] as const) {
     await page.goto(`/?qte-lab=${kind}`);
     const finger = await Finger.on(page);
     const t0 = Date.now();
-    await playQteByTouch(page, finger, LAB[kind]);
+    await playQteByTouch(page, finger, LAB[kind]!);
     const input = await labResult(page);
-    const spec = LAB[kind];
+    const spec = LAB[kind]!;
     expect(input.kind).toBe(kind);
     // Resolved by the gesture, well before the QTE's own timeout.
     if (input.kind === 'timing') expect(Math.abs(input.error_ms)).toBeLessThan(spec.duration_ms);

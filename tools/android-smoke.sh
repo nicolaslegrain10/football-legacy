@@ -1,0 +1,151 @@
+#!/usr/bin/env bash
+# Android emulator smoke test (run inside android-emulator-runner, x86_64).
+# Installs the debug APK, goes offline (verified), launches the app and checks that:
+#  - the process is alive and the UI is rendered (webview window shown, screenshot not blank),
+#  - logcat has no crash or Rust panic,
+#  - the Rust setup ran (the SQLite save database exists in the app's data dir).
+# Writes target/android-smoke/{logcat.txt,screen.png,summary.txt}.
+# It also checks the Back button relay and visibilitychange on Home (FOO-13).
+# This is a launch check, NOT the full career -> match -> save -> relaunch path.
+set -uo pipefail
+APK="${1:?usage: android-smoke.sh <apk>}"
+PKG=dev.footballlegacy.app
+OUT=target/android-smoke
+mkdir -p "$OUT"
+fail=0
+note() { echo "$*" | tee -a "$OUT/summary.txt"; }
+
+adb install -r "$APK" || { note "FAIL: adb install"; exit 1; }
+# Go offline and verify it: no active network is left, or the test is void.
+adb shell svc wifi disable
+adb shell svc data disable
+adb shell cmd connectivity airplane-mode enable
+offline=0
+for _ in $(seq 1 15); do
+  if ! adb shell dumpsys connectivity | grep -q "NetworkAgentInfo.*CONNECTED"; then offline=1; break; fi
+  sleep 2
+done
+if [ "$offline" = 1 ]; then note "OK: device is offline"; else note "FAIL: device still has a network, offline mode not verified"; exit 1; fi
+
+adb logcat -c
+adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+
+# Require the running app to actually be foregrounded. Android versions
+# expose the current focus in different dumpsys sections, and the scoped
+# "window windows" output alone may omit it.
+pid=""
+shown=0
+for _ in $(seq 1 60); do
+  pid=$(adb shell pidof "$PKG" | tr -d '\r')
+  if [ -n "$pid" ]; then
+    adb shell dumpsys window > "$OUT/window.txt"
+    adb shell dumpsys activity activities > "$OUT/activities.txt"
+    if awk -v component="$PKG/" '
+      /mCurrentFocus=|topResumedActivity=|mResumedActivity[ =:]/ &&
+        index($0, " " component) { found=1 }
+      END { exit !found }
+    ' "$OUT/window.txt" "$OUT/activities.txt"; then
+      shown=1
+      break
+    fi
+  fi
+  sleep 2
+done
+if [ -n "$pid" ]; then note "OK: process alive (pid $pid), offline"; else note "FAIL: process not running"; fail=1; fi
+if [ "$shown" = 1 ]; then note "OK: app is in the foreground"; else note "FAIL: app never confirmed in the foreground within the launch polling window"; fail=1; fi
+
+# The UI must show the home screen. Poll (bounded) the accessibility tree for the
+# title-screen button text (fr/en, from game-data/localization: title.new).
+# If the webview does not expose its text, fall back to the pixels of the app
+# area only (status and navigation bars excluded): a blank page has one colour.
+ui_ok=0
+for _ in $(seq 1 30); do
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb shell cat /sdcard/ui.xml > "$OUT/ui.xml" 2>/dev/null
+  if grep -qE "Nouvelle carrière|New career" "$OUT/ui.xml"; then ui_ok=1; break; fi
+  sleep 2
+done
+adb exec-out screencap -p > "$OUT/screen.png"
+if [ "$ui_ok" = 1 ]; then
+  note "OK: home screen text found in the UI tree"
+elif python3 -I "$(dirname "$0")/png-content-check.py" "$OUT/screen.png"; then
+  note "OK: app area of the screenshot has content (UI text not exposed in the UI tree)"
+else
+  note "FAIL: home screen not rendered (no title-screen text, app area of the screenshot is flat)"; fail=1
+fi
+
+# --- Mobile life cycle (FOO-13) -------------------------------------------------
+# The app logs one console line per event (apps/desktop/src/engine/lifecycle.ts);
+# the WebView console is relayed to logcat. The lines below must match.
+BACKGROUND_MARK="[fl-lifecycle] background"
+BACK_MARK="[fl-lifecycle] back handled"
+ui_has() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > "$OUT/ui.xml" 2>/dev/null; grep -qE "$1" "$OUT/ui.xml"; }
+# Taps the centre of the first UI node whose text matches the pattern.
+tap_text() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb shell cat /sdcard/ui.xml > "$OUT/ui.xml" 2>/dev/null
+  xy=$(python3 -I - "$1" "$OUT/ui.xml" <<'PY'
+import re, sys
+pat, path = sys.argv[1], sys.argv[2]
+xml = open(path, encoding="utf-8", errors="replace").read()
+for m in re.finditer(r'<node [^>]*>', xml):
+    node = m.group(0)
+    t = re.search(r'(?:text|content-desc)="([^"]*)"', node)
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node)
+    if t and b and re.search(pat, t.group(1)):
+        x1, y1, x2, y2 = map(int, b.groups())
+        print((x1 + x2) // 2, (y1 + y2) // 2)
+        break
+PY
+)
+  [ -n "$xy" ] && adb shell input tap $xy
+}
+wait_for() { for _ in $(seq 1 "$2"); do ui_has "$1" && return 0; sleep 2; done; return 1; }
+
+# Back button: a sub-screen (Settings) consumes it and returns to the title screen;
+# the app must stay alive. Before that, the title screen has no handler by design.
+if tap_text "Paramètres|Settings" && sleep 2 && ! ui_has "Nouvelle carrière|New career"; then
+  adb shell input keyevent KEYCODE_BACK
+  if wait_for "Nouvelle carrière|New career" 10 && [ -n "$(adb shell pidof "$PKG" | tr -d '\r')" ]; then
+    note "OK: Back from a sub-screen returned to the title screen, app still alive"
+    if adb logcat -d | grep -qF "$BACK_MARK"; then
+      note "OK: the history guard relayed Back to the app handler"
+    else
+      note "FAIL: the back handler left no trace in logcat"; fail=1
+    fi
+  else
+    note "FAIL: Back from a sub-screen did not return to the title screen"; fail=1
+  fi
+else
+  note "FAIL: could not open the Settings screen to test the Back button"; fail=1
+fi
+
+# Background: Home (onPause/onStop) must reach the page as visibilitychange.
+adb logcat -c
+adb shell input keyevent KEYCODE_HOME
+sleep 5
+adb logcat -d > "$OUT/logcat-home.txt"
+if grep -qF "$BACKGROUND_MARK" "$OUT/logcat-home.txt"; then
+  note "OK: visibilitychange reached the page when the app went to the background"
+else
+  note "FAIL: no visibilitychange seen after Home (onPause did not reach the WebView page)"; fail=1
+fi
+# Resume: the app comes back with its UI.
+adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+if wait_for "Nouvelle carrière|New career" 15; then
+  note "OK: app resumed from the background with its UI"
+else
+  note "FAIL: app did not resume from the background"; fail=1
+fi
+
+adb logcat -d > "$OUT/logcat.txt"
+if grep -E "FATAL EXCEPTION|panicked at|SIGSEGV|SIGABRT|Fatal signal" "$OUT/logcat.txt" | head -20 | tee -a "$OUT/summary.txt" | grep -q .; then
+  note "FAIL: crash or panic in logcat"; fail=1
+else
+  note "OK: no crash or panic in logcat"
+fi
+
+db=$(adb shell run-as "$PKG" find . -name saves.sqlite 2>/dev/null | tr -d '\r')
+if [ -n "$db" ]; then note "OK: save database created: $db"; else note "FAIL: saves.sqlite not found in the app data dir"; fail=1; fi
+
+exit "$fail"

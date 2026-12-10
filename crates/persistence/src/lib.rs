@@ -5,6 +5,9 @@
 //! * Overwriting a slot first copies the previous save into `save_backups`.
 //! * Each state blob carries a SHA-256 checksum verified on load.
 //! * Incompatible saves are detected and never silently overwritten.
+//! * Imported and loaded states must pass `GameState::validate` (FOO-16):
+//!   an incoherent save is refused with `save_corrupted`, never handed to
+//!   the engine.
 
 use fl_domain::contracts::SaveSlotInfo;
 use fl_domain::employment::HallOfFameEntry;
@@ -16,6 +19,10 @@ use std::path::Path;
 pub const SCHEMA_VERSION: i64 = 2;
 pub const BACKUPS_PER_SLOT: i64 = 3;
 pub const AUTOSAVE_SLOT: &str = "autosave";
+/// Largest save file accepted by `import` (16 MiB). Real saves weigh about 1 MiB.
+pub const MAX_IMPORT_BYTES: usize = 16 * 1024 * 1024;
+/// Longest save label, in characters.
+pub const MAX_LABEL_CHARS: usize = 80;
 
 #[derive(Debug)]
 pub enum SaveError {
@@ -24,6 +31,7 @@ pub enum SaveError {
     Corrupted(String),
     Incompatible(String),
     Invalid(String),
+    TooLarge(String),
 }
 
 impl std::fmt::Display for SaveError {
@@ -34,6 +42,7 @@ impl std::fmt::Display for SaveError {
             SaveError::Corrupted(s) => write!(f, "save corrupted: {s}"),
             SaveError::Incompatible(s) => write!(f, "incompatible save: {s}"),
             SaveError::Invalid(s) => write!(f, "invalid: {s}"),
+            SaveError::TooLarge(s) => write!(f, "too large: {s}"),
         }
     }
 }
@@ -52,6 +61,7 @@ impl SaveError {
             SaveError::Corrupted(_) => "save_corrupted",
             SaveError::Incompatible(_) => "save_incompatible",
             SaveError::Invalid(_) => "invalid_slot",
+            SaveError::TooLarge(_) => "save_too_large",
         }
     }
 }
@@ -122,6 +132,23 @@ fn valid_slot(slot: &str) -> Result<()> {
     }
 }
 
+fn valid_label(label: &str) -> Result<()> {
+    let n = label.chars().count();
+    if n <= MAX_LABEL_CHARS {
+        Ok(())
+    } else {
+        Err(SaveError::Invalid(format!(
+            "label of {n} characters (max {MAX_LABEL_CHARS})"
+        )))
+    }
+}
+
+/// A state the engine can run safely (see `GameState::validate`).
+fn coherent(state: GameState) -> Result<GameState> {
+    state.validate().map_err(SaveError::Corrupted)?;
+    Ok(state)
+}
+
 pub struct SaveStore {
     conn: Connection,
 }
@@ -183,9 +210,13 @@ impl SaveStore {
 
     pub fn save(&mut self, slot: &str, label: &str, state: &GameState) -> Result<SaveSlotInfo> {
         valid_slot(slot)?;
+        valid_label(label)?;
+        let p = state
+            .players
+            .get(&state.career.player)
+            .ok_or_else(|| SaveError::Corrupted("protagonist missing".into()))?;
         let blob = serde_json::to_vec(state).map_err(|e| SaveError::Invalid(e.to_string()))?;
         let sum = checksum(&blob);
-        let p = state.protagonist();
         let tx = self.conn.transaction()?;
         // Backup the previous save of this slot (never lose a save silently).
         tx.execute(
@@ -271,6 +302,15 @@ impl SaveStore {
         decode(fmt, &sum, &blob)
     }
 
+    /// Number of backup copies kept for a slot (each overwrite adds one, up to the limit).
+    pub fn backup_count(&self, slot: &str) -> Result<i64> {
+        Ok(self.conn.query_row(
+            "SELECT COUNT(*) FROM save_backups WHERE slot=?1",
+            [slot],
+            |r| r.get(0),
+        )?)
+    }
+
     /// Restore the most recent backup of a slot (e.g. after a corrupted save).
     pub fn latest_backup(&self, slot: &str) -> Result<GameState> {
         let row: Option<(u32, String, Vec<u8>)> = self
@@ -308,7 +348,17 @@ impl SaveStore {
         serde_json::to_string(&s).map_err(|e| SaveError::Invalid(e.to_string()))
     }
 
+    /// Imports a save file. Nothing is written unless the file is small
+    /// enough, readable, of the current format and coherent.
     pub fn import(&mut self, slot: &str, label: &str, json: &str) -> Result<SaveSlotInfo> {
+        valid_slot(slot)?;
+        valid_label(label)?;
+        if json.len() > MAX_IMPORT_BYTES {
+            return Err(SaveError::TooLarge(format!(
+                "{} bytes (max {MAX_IMPORT_BYTES})",
+                json.len()
+            )));
+        }
         let s: GameState =
             serde_json::from_str(json).map_err(|e| SaveError::Corrupted(e.to_string()))?;
         if s.state_format != STATE_FORMAT {
@@ -317,6 +367,7 @@ impl SaveStore {
                 s.state_format
             )));
         }
+        let s = coherent(s)?;
         self.save(slot, label, &s)
     }
 
@@ -348,6 +399,18 @@ impl SaveStore {
         Ok(out)
     }
 
+    /// Test helper: stores a state blob as is, with a valid checksum, as an
+    /// older version of the game (without validation) could have done.
+    #[doc(hidden)]
+    pub fn store_unchecked_for_tests(&mut self, slot: &str, json: &str) -> Result<()> {
+        self.conn.execute(
+            "INSERT INTO saves (slot,label,player_name,season,week,age,engine_version,data_version,state_format,saved_at,checksum,state)
+             VALUES (?1,?1,'?',1,1,13,'0','0',?2,datetime('now'),?3,?4)",
+            params![slot, STATE_FORMAT, checksum(json.as_bytes()), json.as_bytes()],
+        )?;
+        Ok(())
+    }
+
     /// Test helper: tamper with a stored blob.
     #[doc(hidden)]
     pub fn corrupt_for_tests(&mut self, slot: &str) -> Result<()> {
@@ -368,7 +431,9 @@ fn decode(fmt: u32, sum: &str, blob: &[u8]) -> Result<GameState> {
             "state format {fmt}, engine expects {STATE_FORMAT}"
         )));
     }
-    serde_json::from_slice(blob).map_err(|e| SaveError::Corrupted(e.to_string()))
+    let state: GameState =
+        serde_json::from_slice(blob).map_err(|e| SaveError::Corrupted(e.to_string()))?;
+    coherent(state)
 }
 
 #[cfg(test)]
@@ -451,6 +516,135 @@ mod tests {
             store.import("imp", "x", &v.to_string()),
             Err(SaveError::Incompatible(_))
         ));
+    }
+
+    fn exported_with(f: impl FnOnce(&mut serde_json::Value)) -> String {
+        let mut v = serde_json::to_value(sample_state()).unwrap();
+        f(&mut v);
+        v.to_string()
+    }
+
+    fn slot_count(store: &SaveStore) -> usize {
+        store.list().unwrap().len()
+    }
+
+    #[test]
+    fn import_refuses_an_unknown_club_without_writing() {
+        // FOO-16: `club = 65000` used to be accepted, then panicked on load.
+        let mut store = SaveStore::open_in_memory().unwrap();
+        let json = exported_with(|v| v["club"] = serde_json::json!(65000));
+        let err = store.import("imp", "x", &json).unwrap_err();
+        assert!(matches!(err, SaveError::Corrupted(_)), "{err}");
+        assert_eq!(err.code(), "save_corrupted");
+        assert!(err.to_string().contains("65000"));
+        assert_eq!(slot_count(&store), 0);
+    }
+
+    #[test]
+    fn import_refuses_a_missing_protagonist_without_panicking() {
+        let mut store = SaveStore::open_in_memory().unwrap();
+        let s = sample_state();
+        let json = exported_with(|v| {
+            v["players"]
+                .as_object_mut()
+                .unwrap()
+                .remove(&s.career.player.to_string());
+        });
+        let err = store.import("imp", "x", &json).unwrap_err();
+        assert_eq!(err.code(), "save_corrupted");
+        assert_eq!(slot_count(&store), 0);
+    }
+
+    #[test]
+    fn import_refuses_an_oversized_file_before_parsing() {
+        let mut store = SaveStore::open_in_memory().unwrap();
+        // Not even JSON: the size is checked first.
+        let json = " ".repeat(MAX_IMPORT_BYTES + 1);
+        let err = store.import("imp", "x", &json).unwrap_err();
+        assert!(matches!(err, SaveError::TooLarge(_)), "{err}");
+        assert_eq!(err.code(), "save_too_large");
+        assert_eq!(slot_count(&store), 0);
+    }
+
+    #[test]
+    fn labels_are_limited_to_80_characters() {
+        let mut store = SaveStore::open_in_memory().unwrap();
+        let s = sample_state();
+        let json = serde_json::to_string(&s).unwrap();
+        let long = "é".repeat(MAX_LABEL_CHARS + 1);
+        assert!(matches!(
+            store.import("imp", &long, &json),
+            Err(SaveError::Invalid(_))
+        ));
+        assert!(matches!(
+            store.save("s", &long, &s),
+            Err(SaveError::Invalid(_))
+        ));
+        assert_eq!(slot_count(&store), 0);
+        // 80 multi-byte characters are fine.
+        let max = "é".repeat(MAX_LABEL_CHARS);
+        assert_eq!(store.import("imp", &max, &json).unwrap().label, max);
+    }
+
+    #[test]
+    fn a_valid_export_imports_and_loads_identically() {
+        let mut store = SaveStore::open_in_memory().unwrap();
+        let s = sample_state();
+        store.save("a", "a", &s).unwrap();
+        let json = store.export("a").unwrap();
+        store.import("b", "b", &json).unwrap();
+        assert_eq!(slot_count(&store), 2);
+        assert_eq!(store.load("b").unwrap(), s);
+    }
+
+    #[test]
+    fn loading_an_incoherent_stored_save_is_refused() {
+        // A save written by an older version, before validation existed.
+        let mut store = SaveStore::open_in_memory().unwrap();
+        let s = sample_state();
+        let mut v = serde_json::to_value(&s).unwrap();
+        v["players"]
+            .as_object_mut()
+            .unwrap()
+            .remove(&s.career.player.to_string());
+        store
+            .store_unchecked_for_tests("old", &v.to_string())
+            .unwrap();
+        let err = store.load("old").unwrap_err();
+        assert_eq!(err.code(), "save_corrupted");
+        assert!(err.to_string().contains("protagonist"));
+        assert!(matches!(store.export("old"), Err(SaveError::Corrupted(_))));
+    }
+
+    #[test]
+    fn corrupted_imports_never_panic() {
+        // Optional fuzz from the ticket: mutate identifiers, never panic.
+        let base = serde_json::to_value(sample_state()).unwrap();
+        type Mutation = Box<dyn Fn(&mut serde_json::Value)>;
+        let mutations: Vec<Mutation> = vec![
+            Box::new(|v| v["career"]["player"] = serde_json::json!(4_000_000)),
+            Box::new(|v| v["next_player_id"] = serde_json::json!(0)),
+            Box::new(|v| v["clubs"][0]["squad"][0] = serde_json::json!(4_000_000)),
+            Box::new(|v| v["competition"]["clubs"][0] = serde_json::json!(65000)),
+            Box::new(|v| v["competition"]["fixtures"][0]["home"] = serde_json::json!(65000)),
+            Box::new(|v| v["clubs"] = serde_json::json!([])),
+            Box::new(|v| v["players"] = serde_json::json!({})),
+            Box::new(|v| {
+                let c = v["clubs"][0].clone();
+                v["clubs"].as_array_mut().unwrap().push(c);
+            }),
+        ];
+        for (i, m) in mutations.iter().enumerate() {
+            let mut v = base.clone();
+            m(&mut v);
+            let mut store = SaveStore::open_in_memory().unwrap();
+            let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                store.import("imp", "x", &v.to_string())
+            }));
+            let r = r.unwrap_or_else(|_| panic!("mutation {i} panicked"));
+            assert_eq!(r.unwrap_err().code(), "save_corrupted", "mutation {i}");
+            assert_eq!(slot_count(&store), 0, "mutation {i}");
+        }
     }
 
     #[test]
