@@ -351,7 +351,9 @@ impl TacticalState {
     /// his line and a clear angle help, a smothering defender hurts.
     pub fn xg_multiplier(&self) -> f32 {
         let keeper = if self.keeper_off_line { 1.5 } else { 1.0 };
-        keeper * (0.85 + 0.3 * self.angle) * (1.1 - 0.2 * self.pressure)
+        // Calibrated with the balance report: the character's goals per season
+        // stay at the level of the independent tags (1.125 on `main`).
+        keeper * (1.0 + 0.3 * self.angle) * (1.2 - 0.2 * self.pressure)
     }
 
     /// Defensive-line time pressure (ms) cutting the time a defender takes to
