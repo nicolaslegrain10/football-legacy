@@ -4,6 +4,7 @@ use fl_domain::contracts::{Command, Phase};
 use fl_domain::player::Position;
 use fl_simulation::autoplay::{default_input, play_season};
 use fl_simulation::data::GameData;
+use fl_simulation::intervention::qte_for;
 use fl_simulation::match_engine::MatchSession;
 use fl_simulation::Engine;
 use std::collections::BTreeMap;
@@ -342,6 +343,24 @@ fn check(label: &str, v: f64, lo: f64, hi: f64) -> bool {
     ok
 }
 
+/// QTEs played by the character in a match and his minutes on the pitch,
+/// when he played at least 30 minutes.
+fn qte_and_minutes(
+    r: &fl_domain::matchday::MatchReport,
+    me: fl_domain::PlayerId,
+) -> Option<(f64, f64)> {
+    let minutes = r.lines.iter().find(|l| l.player == me)?.minutes as f64;
+    if minutes < 30.0 {
+        return None;
+    }
+    let qte = r
+        .interventions
+        .iter()
+        .filter(|i| qte_for(i.action).is_some())
+        .count() as f64;
+    Some((qte, minutes))
+}
+
 fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
     println!("# Balance report (seed {seed}, {matches} matches, {careers} careers)");
     println!("Targets are game-design hypotheses for 11-a-side U14 football (2x35 min), not verified data.\n");
@@ -475,6 +494,7 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
     let mut c_goals = Acc::default();
     let mut c_rating = Acc::default();
     let mut c_inter = Acc::default();
+    let mut c_qte90 = Acc::default();
     let mut ovr_gain = Acc::default();
     let mut events_seen = Acc::default();
     let mut distinct_events: BTreeMap<String, u32> = BTreeMap::new();
@@ -505,6 +525,9 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
         let _ = inter;
         if let Some(r) = &s.last_report {
             c_inter.add(r.interventions.len() as f64);
+            if let Some((q, min)) = qte_and_minutes(r, s.career.player) {
+                c_qte90.add(q * 90.0 / min);
+            }
         }
     }
     let dt = t0.elapsed();
@@ -512,7 +535,13 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
     ok &= check("character starts / 6", starts.mean(), 2.1, 4.8);
     ok &= check("character goals per season", c_goals.mean(), 1.0, 6.0);
     ok &= check("character average rating", c_rating.mean(), 6.1, 7.2);
-    ok &= check("interventions in last match", c_inter.mean(), 1.0, 6.0);
+    ok &= check("interventions in last match", c_inter.mean(), 1.0, 14.0);
+    ok &= check(
+        "QTE per 90 min (last match, >=30 min)",
+        c_qte90.mean(),
+        9.0,
+        11.0,
+    );
     ok &= check("overall gain over a season", ovr_gain.mean(), 1.5, 6.0);
     ok &= check("narrative events per season", events_seen.mean(), 3.0, 9.0);
     println!("  event frequency: {:?}", distinct_events);
@@ -538,6 +567,7 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
         let n = (careers / 2).max(20);
         let mut rating = Acc::default();
         let mut inter = Acc::default();
+        let mut qte90 = Acc::default();
         let mut apps = Acc::default();
         let mut def_actions = Acc::default();
         for i in 0..n {
@@ -557,6 +587,9 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
                 {
                     inter.add(r.interventions.len() as f64);
                 }
+                if let Some((q, min)) = qte_and_minutes(r, s.career.player) {
+                    qte90.add(q * 90.0 / min);
+                }
             }
         }
         let label = format!("{pos:?}");
@@ -566,7 +599,13 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
             &format!("{label}: interventions (last match, >=30 min)"),
             inter.mean(),
             1.0,
-            6.5,
+            14.0,
+        );
+        ok &= check(
+            &format!("{label}: QTE per 90 min (last match, >=30 min)"),
+            qte90.mean(),
+            9.0,
+            11.0,
         );
         println!(
             "  {label}: tackles+interceptions+saves per season {:.1}",

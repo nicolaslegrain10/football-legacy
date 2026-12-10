@@ -5,6 +5,7 @@
 //! No wall clock, no global RNG, no I/O.
 
 pub mod autoplay;
+pub mod cadence;
 pub mod calendar;
 pub mod career;
 pub mod data;

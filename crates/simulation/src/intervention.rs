@@ -22,6 +22,9 @@ pub struct PendingIntervention {
     pub def_strength: f32,
     pub keeper_strength: f32,
     pub fitness: Vec<(ActionKind, f32)>,
+    /// Chance quality already drawn for a natural shot before it opened a QTE.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub natural_shot_xg: Option<f32>,
     /// Reading of the defensive gesture once submitted (FOO-8).
     #[serde(default)]
     pub defence: Option<crate::defensive_qte::DefenceReading>,
@@ -594,6 +597,7 @@ pub fn build(
         def_strength,
         keeper_strength,
         fitness: fit,
+        natural_shot_xg: None,
         defence: None,
     }
 }
@@ -1347,9 +1351,13 @@ pub fn auto_quality(s: &mut MatchSession, skill: f32) -> f32 {
 pub fn auto_resolve(s: &mut MatchSession, players: &Players) {
     let Some(p) = s.pending.clone() else { return };
     let me = s.protagonist.expect("pending implies protagonist");
+    // After a declined opportunity, the character goes for an action with a
+    // QTE when there is one (see `crate::cadence`).
+    let only_qte = s.qte_overdue() && p.fitness.iter().any(|(a, _)| qte_for(*a).is_some());
     let action = p.view.chosen.unwrap_or_else(|| {
         p.fitness
             .iter()
+            .filter(|(a, _)| !only_qte || qte_for(*a).is_some())
             .map(|(a, f)| {
                 (
                     *a,
@@ -1392,6 +1400,7 @@ fn resolve(
     use ActionKind::*;
     let (q, zone, forced_failure) = (m.quality, m.zone, m.forced_failure);
     let p = s.pending.take().expect("resolve requires pending");
+    s.note_intervention_outcome(qte_for(action).is_some());
     let me = s.protagonist.expect("pending implies protagonist");
     let minute = p.view.minute;
     let me_p = &players[&me];
@@ -1483,11 +1492,13 @@ fn resolve(
                 (SituationKind::CrossIncoming, _) => 0.09,
                 _ => 0.065,
             };
-            let base = if p.view.tags.contains(&ContextTag::KeeperOffLine) {
-                base * 1.5
-            } else {
-                base
-            };
+            let base = p.natural_shot_xg.unwrap_or_else(|| {
+                if p.view.tags.contains(&ContextTag::KeeperOffLine) {
+                    base * 1.5
+                } else {
+                    base
+                }
+            });
             let zone_mult = match (m.placement, zone) {
                 (Some(pl), _) => 0.8 + 0.4 * pl,
                 (None, Some(0) | Some(2) | Some(3) | Some(5)) => 1.15,
@@ -1500,7 +1511,12 @@ fn resolve(
         }
         Header => {
             let zone_mult = m.placement.map_or(1.0, |pl| 0.8 + 0.4 * pl);
-            let (o, x) = shot(s, 0.13, ShotOrigin::Header, zone_mult);
+            let (o, x) = shot(
+                s,
+                p.natural_shot_xg.unwrap_or(0.13),
+                ShotOrigin::Header,
+                zone_mult,
+            );
             outcome = o;
             xg_rec = x;
         }
@@ -1635,10 +1651,16 @@ fn resolve(
                             None,
                             true,
                         );
-                        let taker = s.penalty_taker(side, players);
-                        if taker == me || me_p.state.coach_confidence > 55.0 {
+                        let mut taker = s.penalty_taker(side, players);
+                        if (taker == me || me_p.state.coach_confidence > 55.0)
+                            && s.can_chain_intervention()
+                        {
                             chain = Some(SituationKind::Penalty);
                         } else {
+                            if taker == me {
+                                // No QTE credit: a teammate takes it.
+                                taker = s.penalty_taker_excluding(side, players, Some(me));
+                            }
                             s.npc_shot_from(side, players, bal, taker, None, ShotOrigin::Penalty);
                         }
                     } else {
@@ -1777,8 +1799,8 @@ fn finish_resolution(
     s.results.push(result.clone());
     s.last_result = Some(result);
     if let Some(next) = chain {
-        let forced = matches!(next, SituationKind::Penalty | SituationKind::PenaltyAgainst);
-        if s.can_intervene() || forced {
+        // Follow-ups use the credit of the next QTE windows (see `crate::cadence`).
+        if s.can_chain_intervention() {
             let bal = &GameData::embedded().balancing;
             s.open_intervention(next, p.side, players, None, bal);
         }
