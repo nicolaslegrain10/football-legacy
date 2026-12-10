@@ -509,7 +509,14 @@ fn cue_for(
         ..dribble_spec(0)
     };
     spec.kind = kind;
-    intervention::gesture_cue(&mut m, &mut spec, situation, tags, foot, pressure);
+    intervention::gesture_cue(
+        &mut m,
+        &mut spec,
+        situation,
+        &fl_simulation::tactical_state::TacticalState::with_tags(tags),
+        foot,
+        pressure,
+    );
     spec.cue.expect("a gesture cue")
 }
 
@@ -536,7 +543,14 @@ fn control_pressure_side(s: &GameState, seed: u64, tags: &[ContextTag]) -> i8 {
         cue: None,
         ..control_spec(0, false)
     };
-    intervention::gesture_cue(&mut m, &mut spec, OPEN, tags, Foot::Right, 0.5);
+    intervention::gesture_cue(
+        &mut m,
+        &mut spec,
+        OPEN,
+        &fl_simulation::tactical_state::TacticalState::with_tags(tags),
+        Foot::Right,
+        0.5,
+    );
     match spec.cue {
         Some(GestureCue::Control { pressure_side, .. }) => pressure_side,
         c => panic!("{c:?}"),
@@ -551,7 +565,8 @@ fn pressure_makes_the_defender_commit_earlier_and_press_at_control() {
             GestureCue::Dribble { commit_ms, .. } => commit_ms,
             c => panic!("{c:?}"),
         };
-    assert_eq!(commit(&[]), commit(&[ContextTag::DefenderClosing]) + 200);
+    // The more he presses, the earlier the defender commits.
+    assert!(commit(&[ContextTag::DefenderClosing]) + 100 < commit(&[]));
     // A closing defender always presses at control, from one side.
     for seed in 0..20u64 {
         assert_ne!(
@@ -839,7 +854,15 @@ fn built_specs_are_complete_and_incoherent_ones_are_detected() {
     ];
     for kind in kinds {
         let mut m = fresh_session(&s, 3);
-        let spec = intervention::build_qte(&mut m, kind, 0.5, 0.5, OPEN, &[], Foot::Right);
+        let spec = intervention::build_qte(
+            &mut m,
+            kind,
+            0.5,
+            0.5,
+            OPEN,
+            &fl_simulation::tactical_state::TacticalState::with_tags(&[]),
+            Foot::Right,
+        );
         assert!(intervention::spec_is_complete(&spec), "{kind:?}");
         assert_eq!(
             spec.cue.is_some(),
@@ -883,7 +906,9 @@ fn ui_kinematics_fixture_matches_the_engine() {
             0.5,
             0.5,
             OPEN,
-            &[ContextTag::TeammateRunning],
+            &fl_simulation::tactical_state::TacticalState::with_tags(&[
+                ContextTag::TeammateRunning,
+            ]),
             Foot::Right,
         );
         let Some(GestureCue::Pass {

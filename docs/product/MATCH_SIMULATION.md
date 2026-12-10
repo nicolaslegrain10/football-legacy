@@ -34,6 +34,16 @@ Pour chaque ligne (attaque, milieu, défense, passe), moyenne pondérée de la c
 ## Cohérence
 Toutes les statistiques (équipe et individuelles) sont **incrémentées par les événements**. Tests : `proptest` (48 matchs aléatoires), invariants de saison, rapport d'équilibrage (0 incohérence buts/événements sur 3 000 matchs).
 
+## État tactique commun (FOO-9)
+
+Chaque intervention du personnage part d'un seul `TacticalState` (`crates/simulation/src/tactical_state.rs`) : camp en possession, zone du ballon (4 zones), pression et côté du presseur, appels des coéquipiers, hauteur de la ligne adverse, couverture, occupation de la surface, espace, angle de tir, vitesse du vis-à-vis, gardien avancé. Pas de moteur physique : des zones et quelques scalaires.
+
+- Il est tiré dans son propre flux `Rng::stream(cadence_seed, "tactical", [match, phase, intervention])` : le flux du match n'est pas consommé et le rejeu reste identique. La pression dépend de la force de la défense face à la passe de l'attaque.
+- Les `ContextTag` spatiaux, les cues des QTE de dribble, passe et contrôle (`gesture_cue`), ceux des QTE défensifs (`defensive_qte::stage`) et la qualité de la chance d'un tir (`resolve`, `xg_multiplier`) lisent ce même état.
+- Les tags de contexte de match (fatigue, fin de match, score, pied faible, enjeu) restent calculés par `build` à partir du match.
+- L'état est sauvegardé avec l'intervention en attente (`#[serde(default)]`, anciennes sauvegardes lisibles).
+- Limites : l'état est dérivé au moment de l'intervention, pas encore du déroulé des passes de `simulate_possession` ; les statistiques d'équipe et les tirs naturels des PNJ ne le lisent pas.
+
 ## Notes
 Note 3-10 dérivée des seules actions enregistrées (buts, passes décisives, tirs cadrés, xG/xA, dribbles, passes, tacles, duels, arrêts, cartons, résultat, buts encaissés pour les défenseurs). Les entrées courtes restent proches de 6.
 

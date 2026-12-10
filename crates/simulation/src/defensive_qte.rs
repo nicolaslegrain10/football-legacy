@@ -88,8 +88,9 @@ pub fn stage(
     spec: &mut QteSpec,
     action: ActionKind,
     situation: SituationKind,
-    tags: &[ContextTag],
+    ts: &crate::tactical_state::TacticalState,
 ) {
+    let tags = ts.tags_any();
     let has = |t: ContextTag| tags.contains(&t);
     let tol = spec.window_ms as f32 / 1000.0;
     let cue = match spec.kind {
@@ -102,7 +103,11 @@ pub fn stage(
             spec.duration_ms = exposed_ms + 1200;
             DefenceCue::Tackle {
                 exposed_ms,
-                attacker_side: rand_side(s),
+                attacker_side: if ts.pressure_side != 0 {
+                    ts.pressure_side
+                } else {
+                    rand_side(s)
+                },
                 sliding: action == ActionKind::SlidingTackle,
             }
         }
@@ -116,9 +121,9 @@ pub fn stage(
             let cross_ms = pass_ms + flight as u32;
             let start = 0.5;
             let lane = offset(s, start, 0.1, 0.3);
-            let mut reach = 0.05 + tol * 0.4;
+            let mut reach = 0.05 + tol * 0.4 + 0.005 * f32::from(ts.cover);
             if has(ContextTag::CoverBehind) {
-                reach += 0.015;
+                reach += 0.01;
             }
             // Reachable once the pass is played, with a margin to read it.
             let speed = ((lane - start).abs() / (flight / 1000.0) * 1.3).max(0.5);
