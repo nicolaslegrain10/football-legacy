@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import type { Command, GameView, NewCareerInput } from '@fl/game-contracts';
 
 async function idle(page: Page) {
   await page.waitForFunction(() => document.body.dataset.busy !== 'true');
@@ -22,6 +23,7 @@ async function resolveEvents(page: Page) {
 }
 
 test('create a career, train, play a match with a QTE, save and reload', async ({ page }) => {
+  test.setTimeout(180_000);
   if (process.env.E2E_TRACE)
     page.on('request', (r) => r.url().includes('/api/') && console.log('CMD', r.postData()?.slice(0, 80)));
   await page.goto('/');
@@ -49,10 +51,14 @@ test('create a career, train, play a match with a QTE, save and reload', async (
   await expect(page.getByTestId('kickoff')).toBeVisible();
   await click(page, 'kickoff');
 
-  // Play interventions with real QTEs until full time.
+  // Play interventions with real QTEs until full time (FOO-5: about one key
+  // moment every 9 minutes on the pitch, shown as played/target).
   let qtePlayed = 0;
   let timingChecked = 0;
-  for (let i = 0; i < 40; i++) {
+  let qteCount = '';
+  const counter = page.getByTestId('qtes-played');
+  for (let i = 0; i < 200; i++) {
+    if (await counter.isVisible()) qteCount = await counter.innerText();
     if (await page.getByTestId('see-report').isVisible()) break;
     const cont = page.getByTestId('result-continue');
     if (await cont.isVisible()) {
@@ -96,8 +102,14 @@ test('create a career, train, play a match with a QTE, save and reload', async (
   }
   if (await page.getByTestId('see-report').isVisible()) await page.getByTestId('see-report').click();
   await expect(page.getByRole('heading', { name: /Résumé du match/ })).toBeVisible();
-  test.info().annotations.push({ type: 'qte', description: String(qtePlayed) });
   test.info().annotations.push({ type: 'qte-timing-feedback', description: String(timingChecked) });
+  test.info().annotations.push({ type: 'qte', description: `${qtePlayed} (${qteCount})` });
+  // Every planned QTE was offered and played, none outside the time on the pitch.
+  const [played, target] = (qteCount.match(/(\d+)\/(\d+)/) ?? []).slice(1).map(Number);
+  expect(qteCount).toMatch(/\d+\/\d+/);
+  expect(played).toBe(target);
+  expect(qtePlayed).toBe(target);
+  expect(target).toBeGreaterThanOrEqual(1);
   await page.getByTestId('finish-match').click();
 
   // Save, play on, reload: state restored.
@@ -246,49 +258,66 @@ test('a goalkeeper career gets goalkeeper interventions', async ({ page }) => {
   expect(keeperActions).toBeGreaterThan(0);
 });
 
-type View = {
-  phase: string;
-  protagonist: { age: number };
-  pending_event: { choices: { id: string; available: boolean }[] } | null;
-  contract: { offers: { id: number; status: string }[] };
-  league: { tier: number };
-};
+async function fixtureCommand(page: Page, body: Command): Promise<GameView> {
+  const r = await page.request.post('/api/command', { data: body });
+  const env = (await r.json()) as { ok: boolean; response?: { view: GameView }; error?: unknown };
+  if (!env.ok || !env.response?.view) throw new Error(JSON.stringify(env.error));
+  return env.response.view;
+}
+
+function fixtureInput(seed: number): NewCareerInput {
+  return {
+    first_name: 'Noa',
+    last_name: 'Faure',
+    nationality: 'FRA',
+    hometown: 'Bellerive',
+    position: 'st',
+    secondary_position: null,
+    foot: 'right',
+    shirt_number: 9,
+    archetype: 'instinctive_scorer',
+    family_background: 'supportive',
+    favourite_club: 'US Bellerive',
+    ambition: 'become_legend',
+    seed,
+    settings: {
+      difficulty: 'standard',
+      involvement: 'normal',
+      qte_assist: false,
+      untimed_qte: false,
+      auto_qte: true,
+      language: 'fr',
+    },
+  };
+}
+
+test('a deterministic 4–2 youth match plays all eight QTEs in automatic mode', async ({ page }) => {
+  let v = await fixtureCommand(page, { type: 'new_career', input: fixtureInput(291) });
+  for (let i = 0; i < 12 && v.phase !== 'pre_match'; i++) {
+    if (v.pending_event) {
+      const choice = v.pending_event.choices.find((c) => c.available);
+      if (!choice) throw new Error('No available choice in the 4–2 fixture');
+      v = await fixtureCommand(page, { type: 'resolve_event', choice: choice.id });
+    } else {
+      expect(v.phase).toBe('week');
+      v = await fixtureCommand(page, { type: 'advance_until', target: 'next_match' });
+    }
+  }
+  expect(v.phase).toBe('pre_match');
+
+  await page.goto('/');
+  await click(page, 'continue');
+  await click(page, 'kickoff');
+  await expect(page.getByTestId('score')).toContainText(/4\s*[–-]\s*2/);
+  await expect(page.getByTestId('qtes-played')).toContainText('8/8');
+  await expect(page.getByTestId('simulate-rest')).toHaveCount(0);
+});
 
 /** Drives the engine through the bridge (fast) until `done` holds at a season review. */
-async function driveCareer(page: Page, done: (v: View) => boolean, seeds: number[]): Promise<boolean> {
-  const cmd = async (body: object): Promise<View> => {
-    const r = await page.request.post('/api/command', { data: body });
-    const env = (await r.json()) as { ok: boolean; response?: { view: View }; error?: unknown };
-    if (!env.ok) throw new Error(JSON.stringify(env.error));
-    return env.response!.view;
-  };
+async function driveCareer(page: Page, done: (v: GameView) => boolean, seeds: number[]): Promise<boolean> {
+  const cmd = (body: Command) => fixtureCommand(page, body);
   for (const seed of seeds) {
-    let v = await cmd({
-      type: 'new_career',
-      input: {
-        first_name: 'Noa',
-        last_name: 'Faure',
-        nationality: 'FRA',
-        hometown: 'Bellerive',
-        position: 'st',
-        secondary_position: null,
-        foot: 'right',
-        shirt_number: 9,
-        archetype: 'instinctive_scorer',
-        family_background: 'supportive',
-        favourite_club: 'US Bellerive',
-        ambition: 'become_legend',
-        seed,
-        settings: {
-          difficulty: 'standard',
-          involvement: 'normal',
-          qte_assist: false,
-          untimed_qte: false,
-          auto_qte: true,
-          language: 'fr',
-        },
-      },
-    });
+    let v = await cmd({ type: 'new_career', input: fixtureInput(seed) });
     for (let i = 0; i < 500; i++) {
       if (v.phase === 'season_end') {
         if (done(v)) return true;
@@ -297,8 +326,18 @@ async function driveCareer(page: Page, done: (v: View) => boolean, seeds: number
       } else if (v.pending_event) {
         const c = v.pending_event.choices.find((x) => x.available)!;
         v = await cmd({ type: 'resolve_event', choice: c.id });
-      } else {
+      } else if (v.phase === 'pre_match') {
+        // Fast-forward can stop when an injury is discovered on match week.
+        // Resume through the regular commands rather than advancing from the wrong phase.
+        v = await cmd({ type: 'start_match' });
+      } else if (v.phase === 'match') {
+        v = await cmd({ type: 'match_simulate_rest' });
+      } else if (v.phase === 'post_match') {
+        v = await cmd({ type: 'finish_match' });
+      } else if (v.phase === 'week') {
         v = await cmd({ type: 'advance_until', target: 'season_end' });
+      } else {
+        throw new Error(`Unexpected phase while driving season: ${v.phase}`);
       }
     }
   }

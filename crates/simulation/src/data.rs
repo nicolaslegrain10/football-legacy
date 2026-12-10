@@ -119,8 +119,11 @@ pub struct InterventionBalance {
     pub rate_normal: f32,
     pub rate_high: f32,
     pub attack_share_striker: f32,
+    /// Safety cap on QTEs in one match; declined choices use a separate guard.
     pub max_per_match: u8,
     pub defensive_trigger_rate: f32,
+    /// QTEs planned for 90 minutes on the pitch (see `crate::cadence`).
+    pub qte_per_90: f32,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
