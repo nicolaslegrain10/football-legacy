@@ -40,14 +40,12 @@ export function Gallery() {
   const withArt = SCENES.filter((s) => hasArt(s));
   const fixture = new URLSearchParams(location.search).has('fixture');
   const fixtureLayers = useMemo(() => (fixture ? fixtureArt() : null), [fixture]);
-  const over = budget.bytes > budget.maxBytes;
   return (
     <main className="content">
       <p className="dim" data-testid="gallery-memory">
         art scenes: {withArt.length}/{SCENES.length} · mounted: {budget.scenes} · estimated decoded (w×h×4):{' '}
         {mb(budget.bytes)} MB / budget {mb(budget.maxBytes)} MB · refused (SVG shown): {budget.rejected} ·
         cached scenes: {cache.size}/{manifest.spec.cache_scenes}
-        {over && ' · OVER BUDGET'}
       </p>
       {fixtureLayers && (
         <section data-testid="gallery-fixture">

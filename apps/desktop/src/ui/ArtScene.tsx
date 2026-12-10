@@ -15,13 +15,14 @@ export function prefersReducedMotion(): boolean {
 /**
  * null while loading, when there is no art for the scene, or when mounting it would exceed the
  * decoded-memory budget (the caller then shows the SVG). The memory is held while mounted.
+ * With `enabled` false (SVG forced) nothing is loaded or reserved.
  */
-export function useSceneArt(scene: Scene, variant?: string): SceneArt | null {
+export function useSceneArt(scene: Scene, variant?: string, enabled = true): SceneArt | null {
   const [state, setState] = useState<{ key: string; art: SceneArt | null }>({ key: '', art: null });
   const id = useId();
   const key = `${scene}:${variant ?? ''}`;
   useEffect(() => {
-    if (!hasArt(scene, variant)) return;
+    if (!enabled || !hasArt(scene, variant)) return;
     let live = true;
     void loadSceneArt(scene, variant).then((art) => {
       if (!live) return;
@@ -31,8 +32,8 @@ export function useSceneArt(scene: Scene, variant?: string): SceneArt | null {
       live = false;
       budget.release(id);
     };
-  }, [scene, variant, key, id]);
-  return state.key === key ? state.art : null;
+  }, [scene, variant, key, id, enabled]);
+  return enabled && state.key === key ? state.art : null;
 }
 
 const PARTICLES = 14;

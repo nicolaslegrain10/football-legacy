@@ -45,6 +45,38 @@ describe('mounted art stays within the memory budget', () => {
     expect(budget.rejected).toBe(11 - fits);
   });
 
+  it('does not reserve memory for an SVG shown beside the raster (forceSvg)', async () => {
+    cleanup();
+    const rejected = budget.rejected;
+    const { container } = render(
+      <>
+        {manifest.scenes.slice(0, 3).map((s) => (
+          <Illustration key={s.id} scene={s.id} shirt="#2563eb" label={`${s.id} svg`} forceSvg />
+        ))}
+      </>,
+    );
+    await new Promise((r) => setTimeout(r, 20));
+    expect(container.querySelectorAll('[data-render="svg"]').length).toBe(3);
+    expect(budget.bytes).toBe(0);
+    expect(budget.rejected).toBe(rejected);
+  });
+
+  it('a raster scene and its forced-SVG copy cost one scene, so 3 scenes still fit', async () => {
+    cleanup();
+    const { container } = render(
+      <>
+        {manifest.scenes.slice(0, 4).map((s) => (
+          <div key={s.id}>
+            <Illustration scene={s.id} shirt="#2563eb" label={s.id} />
+            <Illustration scene={s.id} shirt="#2563eb" label={`${s.id} svg`} forceSvg />
+          </div>
+        ))}
+      </>,
+    );
+    await waitFor(() => expect(container.querySelectorAll('[data-render="art"]').length).toBe(3));
+    expect(budget.scenes).toBe(3);
+  });
+
   it('releases the memory when the scenes unmount', () => {
     cleanup();
     expect(budget.bytes).toBe(0);

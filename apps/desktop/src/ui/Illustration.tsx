@@ -797,8 +797,8 @@ export function Illustration(props: {
   forceSvg?: boolean;
 }) {
   const { variant, forceSvg, artScene, ...svg } = props;
-  const art = useSceneArt(artScene ?? props.scene, variant);
-  if (art && !forceSvg) {
+  const art = useSceneArt(artScene ?? props.scene, variant, !forceSvg);
+  if (art) {
     return (
       <ArtScene
         art={art}
