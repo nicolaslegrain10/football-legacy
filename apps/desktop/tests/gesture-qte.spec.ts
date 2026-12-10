@@ -218,8 +218,26 @@ test('contact (volley, header): keyboard and mouse', async ({ page }) => {
   expect([...done.keys()].sort()).toEqual(['contact:keyboard', 'contact:mouse']);
 });
 
-/** Use the real engine to reach the penalty of a reproducible youth match. */
-async function preparePenalty(page: Page, seed = 2) {
+/**
+ * Use the real engine to reach the penalty of a reproducible youth match.
+ * Whether a given seed produces a penalty depends on the QTE cadence, so the
+ * first seeds are tried in order (each attempt is deterministic).
+ */
+async function preparePenalty(page: Page) {
+  const failures: string[] = [];
+  for (let seed = 2; seed < 14; seed++) {
+    try {
+      await tryPenaltySeed(page, seed);
+      return;
+    } catch (e) {
+      if (!String(e).includes('did not reach a penalty')) throw e;
+      failures.push(String(e));
+    }
+  }
+  throw new Error(`No seed reached a penalty: ${failures.join('; ')}`);
+}
+
+async function tryPenaltySeed(page: Page, seed: number) {
   async function send(command: Command): Promise<GameView> {
     const reply = await page.request.post('/api/command', { data: command });
     const envelope = await reply.json();
