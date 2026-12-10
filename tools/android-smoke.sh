@@ -80,25 +80,32 @@ fi
 BACKGROUND_MARK="[fl-lifecycle] background"
 BACK_MARK="[fl-lifecycle] back handled"
 ui_has() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > "$OUT/ui.xml" 2>/dev/null; grep -qE "$1" "$OUT/ui.xml"; }
-# Taps the centre of the first UI node whose text matches the pattern.
+# Taps the centre of the first UI node whose text or content-desc matches the pattern.
+# The dump can fail right after a screen change (null root node): retry a few times.
 tap_text() {
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  adb shell cat /sdcard/ui.xml > "$OUT/ui.xml" 2>/dev/null
-  xy=$(python3 -I - "$1" "$OUT/ui.xml" <<'PY'
+  for _ in 1 2 3 4 5; do
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb shell cat /sdcard/ui.xml > "$OUT/ui.xml" 2>/dev/null
+    xy=$(python3 -I - "$1" "$OUT/ui.xml" <<'PY'
 import re, sys
 pat, path = sys.argv[1], sys.argv[2]
 xml = open(path, encoding="utf-8", errors="replace").read()
 for m in re.finditer(r'<node [^>]*>', xml):
     node = m.group(0)
-    t = re.search(r'(?:text|content-desc)="([^"]*)"', node)
     b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node)
-    if t and b and re.search(pat, t.group(1)):
+    texts = re.findall(r'(?:text|content-desc)="([^"]*)"', node)
+    if b and any(re.search(pat, t) for t in texts):
         x1, y1, x2, y2 = map(int, b.groups())
         print((x1 + x2) // 2, (y1 + y2) // 2)
         break
 PY
 )
-  [ -n "$xy" ] && adb shell input tap $xy
+    if [ -n "$xy" ]; then adb shell input tap $xy; return 0; fi
+    sleep 2
+  done
+  # Keep what the UI tree showed, to diagnose from the CI artifact.
+  { echo "--- UI tree when '$1' was not found ---"; grep -o 'text="[^"]\+"\|content-desc="[^"]\+"' "$OUT/ui.xml" | head -40; } >> "$OUT/summary.txt"
+  return 1
 }
 wait_for() { for _ in $(seq 1 "$2"); do ui_has "$1" && return 0; sleep 2; done; return 1; }
 
