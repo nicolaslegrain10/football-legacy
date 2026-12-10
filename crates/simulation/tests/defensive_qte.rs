@@ -64,13 +64,15 @@ fn session(s: &GameState, i: u64, pos: Position) -> Option<MatchSession> {
     }
     // The cadence plan is normally created when the match runs; these tests
     // open the intervention by hand, so give the character his QTE budget.
+    let engine = Engine::new();
+    let balancing = &engine.data().balancing;
     m.qte_plan = Some(fl_simulation::cadence::QtePlan::new(
         i,
         m.fixture.id as u64,
         m.phase,
         m.total_phases,
-        Engine::new().data().balancing.match_.possessions_per_minute,
-        Engine::new().data().balancing.intervention.qte_per_90,
+        balancing.match_.possessions_per_minute,
+        balancing.intervention.qte_per_90,
     ));
     Some(m)
 }

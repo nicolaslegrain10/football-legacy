@@ -42,15 +42,12 @@ Les **tags** (défenseur qui arrive, coéquipier qui appelle, gardien avancé, a
 | Penalty contre | Plonger (arrêt, deviner) |
 | Relance | Rapide (relance à la main), Longue (relance au pied), Calmer le jeu |
 
-## Les 16 QTE
-Timing, direction, séquence et puissance, puis les 3 gestes d'attaque contextualisés (frappe, contact, penalty), sont décrits ci-dessous (section « Gestes contextualisés (FOO-6) »). Les 3 gestes du joueur de champ (dribble, passe, contrôle) le sont dans la section « Gestes du joueur de champ (FOO-7) », et les 6 gestes défensifs et de gardien (tacle, interception, duel aérien, arrêt, sortie, relance) dans la section « QTE gestuels défensifs et de gardien (FOO-8) ».
-
 ## Cadence : 10 QTE par match complet (FOO-5)
 Module `crates/simulation/src/cadence.rs`, paramètre `intervention.qte_per_90` (10) dans `game-data/balancing/default.json`.
 
 - **Cible** : 10 QTE pour 90 minutes sur le terrain, environ une toutes les 9 minutes. Elle est calculée quand le personnage entre en jeu (coup d'envoi ou remplacement) à partir du temps restant : 2 × 35 min → 8, 2 × 40 min → 9, entrée à la 60e d'un match de 90 min → 3, entrée dans les 4 dernières minutes → 0. Des prolongations (120 min) donneraient 13.
-- **Fenêtres** : la cible est découpée en fenêtres égales. Les déclencheurs naturels (dernier tiers, pressing, défense, penalty, tir du personnage) restent aléatoires, mais seulement tant que le quota cumulé est ouvert (pas plus de QTE que de fenêtres commencées). Chaque fenêtre a une échéance (entre 15 % et 50 % de sa durée), tirée sur un flux RNG dédié (`qte-cadence`) : les matchs sans personnage ne changent pas.
-- **Opportunité planifiée** : si l'échéance passe sans QTE, la possession suivante crée une situation cohérente avec le poste et la possession. Ballon à l'équipe : relance pour le gardien, centre ou frappe à 25 m pour un défenseur central, contre-attaque ou frappe pour un latéral, tables offensives planifiées (moins d'occasions franches que les déclencheurs naturels) pour les ailiers et attaquants, table des déclencheurs naturels pour les milieux (Cm, Dm). Ballon à l'adversaire : pressing pour les attaquants, tables défensives pour les autres, situations de gardien pour le gardien. Le score agit via les tags (équipe menée ou en tête, fin de match), qui modifient la pertinence des choix.
+- **Fenêtres** : la cible est découpée en fenêtres égales. Les déclencheurs naturels (dernier tiers, pressing, défense, penalty, tir du personnage) restent aléatoires, mais seulement tant que le quota cumulé est ouvert (pas plus de QTE que de fenêtres commencées). Chaque fenêtre a une échéance tirée entre 50 % et 75 % de sa durée (entre 15 % et 50 % pour la dernière fenêtre), sur un flux RNG dédié (`qte-cadence`) : les matchs sans personnage ne changent pas.
+- **Opportunité planifiée** : si l'échéance passe sans QTE, la possession suivante crée une situation cohérente avec le poste et la possession. Ballon à l'équipe : relance pour le gardien, centre ou frappe à 25 m pour un défenseur central, contre-attaque ou frappe pour un latéral, tables offensives planifiées (moins d'occasions franches que les déclencheurs naturels) pour les ailiers et attaquants, table des déclencheurs naturels pour les milieux (Cm, Dm). Ballon à l'adversaire : pressing pour les attaquants, tables défensives pour les autres, situations de gardien pour le gardien. Dans le dernier quart d’un match à un but d’écart, le score change la pondération des situations (voir plus bas).
 - **Choix sans QTE** (conserver, temporiser, garder sa position…) : ils ne comptent pas. L'opportunité est replanifiée 3 possessions plus tard (1 en fin de match). En mode automatique, après un refus, le personnage choisit une action avec QTE.
 - **Enchaînements** (dribble réussi → occasion, penalty obtenu, relance après un arrêt) : ils peuvent utiliser la fenêtre suivante par avance, pas au-delà. Sans crédit, le penalty est tiré par le meilleur tireur parmi les coéquipiers : le personnage ne tire jamais un penalty sans QTE.
 - **Présence** : aucune intervention hors du temps de jeu (banc, sortie, carton rouge). `max_per_match` (24) est un garde-fou sur les seuls QTE ; les choix sans QTE ont un garde-fou distinct, plus large (3 × `max_per_match`). Après une sortie ou un carton rouge, la cible affichée est ramenée au nombre de QTE joués.
@@ -60,6 +57,9 @@ Module `crates/simulation/src/cadence.rs`, paramètre `intervention.qte_per_90` 
 - L'écran de match affiche « QTE joués : joués/cible ».
 
 Limites : le moteur n'a ni prolongations ni blessures en cours de match ; la règle « cible proportionnelle au temps restant à l'entrée » les couvrira. Un joueur humain qui refuse systématiquement les actions avec QTE en fin de match peut finir sous la cible : c'est son choix. Le niveau d'implication (faible, normal, élevé) ne change plus la cible, seulement la part de déclencheurs naturels.
+
+## Les 16 QTE
+Timing, direction, séquence et puissance, puis les 3 gestes d'attaque contextualisés (frappe, contact, penalty), sont décrits ci-dessous (section « Gestes contextualisés (FOO-6) »). Les 3 gestes du joueur de champ (dribble, passe, contrôle) le sont dans la section « Gestes du joueur de champ (FOO-7) », et les 6 gestes défensifs et de gardien (tacle, interception, duel aérien, arrêt, sortie, relance) dans la section « QTE gestuels défensifs et de gardien (FOO-8) ».
 
 | Type | Mesure envoyée | Qualité calculée par le moteur |
 |---|---|---|

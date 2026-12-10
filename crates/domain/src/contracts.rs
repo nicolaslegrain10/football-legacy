@@ -351,7 +351,9 @@ pub struct MatchView {
     pub lineup: LineupView,
     /// QTEs played by the character so far (choices without QTE excluded).
     pub qte_played: u8,
-    /// QTEs planned for his time on the pitch (10 per 90 minutes).
+    /// QTEs planned for his time on the pitch (`qte_per_90` per 90 minutes,
+    /// prorated to the time left when he comes on). After a substitution or a
+    /// red card it is lowered to the number of QTEs already played.
     pub qte_target: u8,
 }
 

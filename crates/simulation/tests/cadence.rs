@@ -93,6 +93,21 @@ fn qte_input(spec: &QteSpec) -> QteInput {
         QteKind::Power => QteInput::Power {
             power: spec.target_power,
         },
+        QteKind::Strike => QteInput::Strike {
+            aim_x: 0.12,
+            aim_y: 0.7,
+            power: spec.target_power,
+        },
+        QteKind::Contact => QteInput::Contact {
+            error_ms: 10,
+            aim_x: 0.15,
+        },
+        QteKind::Penalty => QteInput::Penalty {
+            aim_x: 0.12,
+            aim_y: 0.3,
+            power: spec.target_power,
+            still_ms: 0,
+        },
         QteKind::Dribble | QteKind::Pass | QteKind::Control => field_qte_perfect_input(spec),
         _ => fl_simulation::defensive_qte::ideal_input(spec).expect("gesture cue"),
     }

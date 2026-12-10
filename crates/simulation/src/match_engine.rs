@@ -1575,81 +1575,6 @@ fn planned_context_weight(kind: SituationKind, has_ball: bool, late: bool, goal_
     }
 }
 
-#[cfg(test)]
-mod planned_context_tests {
-    use super::{intervention, GameData, MatchSession};
-    use super::{planned_context_weight as weight, SituationKind::*};
-    use crate::{autoplay::default_input, Engine};
-    use fl_domain::contracts::Command;
-    use fl_domain::matchday::{ActionKind, QteInput, Side};
-    use fl_domain::player::Position;
-
-    #[test]
-    fn late_tight_scores_change_the_kind_not_the_number_of_moments() {
-        assert!(weight(InBoxChance, true, true, -1) > weight(EdgeOfBox, true, true, -1));
-        assert_eq!(weight(InBoxChance, true, true, 1), 1.0);
-        assert!(weight(ShotToBlock, false, true, 1) > weight(ThroughBallDefence, false, true, 1));
-        assert_eq!(weight(ShotToBlock, false, true, -1), 1.0);
-        assert_eq!(weight(InBoxChance, true, false, -1), 1.0);
-        assert_eq!(weight(KeeperCross, false, true, 2), 1.0);
-        assert_eq!(weight(KeeperCross, false, true, 0), 1.0);
-    }
-
-    #[test]
-    fn a_natural_chance_keeps_its_xg_when_played_and_older_pending_data_still_loads() {
-        let mut e = Engine::new();
-        e.apply(&Command::NewCareer {
-            input: default_input(17, Position::St),
-        })
-        .unwrap();
-        let state = e.state.unwrap();
-        let me = state.career.player;
-        let fixture = state
-            .competition
-            .fixtures
-            .iter()
-            .find(|f| f.home == state.club || f.away == state.club)
-            .unwrap();
-        let home = state.club_by_id(fixture.home);
-        let away = state.club_by_id(fixture.away);
-        let side = if fixture.home == state.club {
-            Side::Home
-        } else {
-            Side::Away
-        };
-        let mut settings = state.career.settings.clone();
-        settings.auto_qte = false;
-        let mut m = MatchSession::new(
-            1,
-            fixture,
-            home,
-            away,
-            &state.players,
-            Some(me),
-            &settings,
-            45,
-        );
-        m.open_intervention_with_shot(
-            InBoxChance,
-            side,
-            &state.players,
-            None,
-            &GameData::embedded().balancing,
-            Some(0.37),
-        );
-        let mut old = serde_json::to_value(m.pending.as_ref().unwrap()).unwrap();
-        old.as_object_mut().unwrap().remove("natural_shot_xg");
-        let restored: intervention::PendingIntervention = serde_json::from_value(old).unwrap();
-        assert_eq!(restored.natural_shot_xg, None);
-        assert!(intervention::choose(&mut m, ActionKind::FirstTimeShot, &state.players).unwrap());
-        intervention::submit(&mut m, &QteInput::Timing { error_ms: 0 }, &state.players).unwrap();
-        assert!(m
-            .events
-            .iter()
-            .any(|e| e.player == Some(me) && e.by_protagonist && e.xg == Some(0.37)));
-    }
-}
-
 /// Planned QTE moment while the character's team has the ball. Keepers
 /// restart play, centre-backs mostly go up for set pieces: no position is
 /// forced into a shot every time.
@@ -1831,4 +1756,155 @@ pub fn rating(l: &PlayerLine, gf: i32, ga: i32, natural: Option<Position>) -> f3
     let w = (l.minutes as f32 / 30.0).min(1.0);
     let r = 6.0 + (r - 6.0) * (0.4 + 0.6 * w);
     (r.clamp(3.0, 10.0) * 10.0).round() / 10.0
+}
+
+#[cfg(test)]
+mod planned_context_tests {
+    use super::{intervention, GameData, MatchSession};
+    use super::{planned_context_weight as weight, SituationKind::*};
+    use crate::{autoplay::default_input, Engine};
+    use fl_domain::contracts::Command;
+    use fl_domain::matchday::{ActionKind, QteInput, Side};
+    use fl_domain::player::Position;
+
+    #[test]
+    fn late_tight_scores_change_the_kind_not_the_number_of_moments() {
+        assert!(weight(InBoxChance, true, true, -1) > weight(EdgeOfBox, true, true, -1));
+        assert_eq!(weight(InBoxChance, true, true, 1), 1.0);
+        assert!(weight(ShotToBlock, false, true, 1) > weight(ThroughBallDefence, false, true, 1));
+        assert_eq!(weight(ShotToBlock, false, true, -1), 1.0);
+        assert_eq!(weight(InBoxChance, true, false, -1), 1.0);
+        assert_eq!(weight(KeeperCross, false, true, 2), 1.0);
+        assert_eq!(weight(KeeperCross, false, true, 0), 1.0);
+    }
+
+    #[test]
+    fn a_natural_chance_keeps_its_xg_when_played_and_older_pending_data_still_loads() {
+        let mut e = Engine::new();
+        e.apply(&Command::NewCareer {
+            input: default_input(17, Position::St),
+        })
+        .unwrap();
+        let state = e.state.unwrap();
+        let me = state.career.player;
+        let fixture = state
+            .competition
+            .fixtures
+            .iter()
+            .find(|f| f.home == state.club || f.away == state.club)
+            .unwrap();
+        let home = state.club_by_id(fixture.home);
+        let away = state.club_by_id(fixture.away);
+        let side = if fixture.home == state.club {
+            Side::Home
+        } else {
+            Side::Away
+        };
+        let mut settings = state.career.settings.clone();
+        settings.auto_qte = false;
+        let mut m = MatchSession::new(
+            1,
+            fixture,
+            home,
+            away,
+            &state.players,
+            Some(me),
+            &settings,
+            45,
+        );
+        m.open_intervention_with_shot(
+            InBoxChance,
+            side,
+            &state.players,
+            None,
+            &GameData::embedded().balancing,
+            Some(0.37),
+        );
+        let mut old = serde_json::to_value(m.pending.as_ref().unwrap()).unwrap();
+        old.as_object_mut().unwrap().remove("natural_shot_xg");
+        let restored: intervention::PendingIntervention = serde_json::from_value(old).unwrap();
+        assert_eq!(restored.natural_shot_xg, None);
+        assert!(intervention::choose(&mut m, ActionKind::FirstTimeShot, &state.players).unwrap());
+        let shot_input = QteInput::Contact {
+            error_ms: 0,
+            aim_x: 0.5,
+        };
+        intervention::submit(&mut m, &shot_input, &state.players).unwrap();
+        assert!(m
+            .events
+            .iter()
+            .any(|e| e.player == Some(me) && e.by_protagonist && e.xg == Some(0.37)));
+    }
+
+    /// Counts the planned moments opened for a striker with the ball in the
+    /// last quarter, for a given score from his side's point of view.
+    fn planned_chances(goal_diff: i16, seeds: u64) -> (u32, u32) {
+        let mut e = Engine::new();
+        e.apply(&Command::NewCareer {
+            input: default_input(17, Position::St),
+        })
+        .unwrap();
+        let mut state = e.state.unwrap();
+        let me = state.career.player;
+        // A starter, so that he is on the pitch from the kick-off.
+        let p = state.players.get_mut(&me).unwrap();
+        p.state.form = 95.0;
+        p.state.coach_confidence = 95.0;
+        let fixture = state
+            .competition
+            .fixtures
+            .iter()
+            .find(|f| f.home == state.club || f.away == state.club)
+            .unwrap();
+        let home = state.club_by_id(fixture.home);
+        let away = state.club_by_id(fixture.away);
+        let side = if fixture.home == state.club {
+            Side::Home
+        } else {
+            Side::Away
+        };
+        let mut settings = state.career.settings.clone();
+        settings.auto_qte = false;
+        let bal = &GameData::embedded().balancing;
+        let (mut direct, mut total) = (0, 0);
+        for seed in 0..seeds {
+            let mut m = MatchSession::new(
+                seed,
+                fixture,
+                home,
+                away,
+                &state.players,
+                Some(me),
+                &settings,
+                45,
+            );
+            m.ensure_qte_plan(bal);
+            m.phase = m.total_phases - 1;
+            // One goal for one side only; the number of goals is the same.
+            m.goals[side.idx()] = u8::from(goal_diff > 0);
+            m.goals[side.other().idx()] = u8::from(goal_diff < 0);
+            m.qte_plan.as_mut().unwrap().retry_after = 0;
+            assert!(m.try_planned_intervention(side, &state.players, bal));
+            total += 1;
+            if matches!(
+                m.pending.as_ref().unwrap().view.situation,
+                InBoxChance | CrossIncoming
+            ) {
+                direct += 1;
+            }
+        }
+        (direct, total)
+    }
+
+    #[test]
+    fn the_engine_opens_more_direct_chances_when_trailing_than_when_leading_late() {
+        let (trailing, n1) = planned_chances(-1, 400);
+        let (leading, n2) = planned_chances(1, 400);
+        // One QTE moment per due window in both cases.
+        assert_eq!(n1, n2);
+        assert!(
+            trailing > leading + 20,
+            "trailing {trailing} vs leading {leading} direct chances out of {n1}"
+        );
+    }
 }

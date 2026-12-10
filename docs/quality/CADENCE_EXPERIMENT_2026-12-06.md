@@ -1,6 +1,6 @@
 # FOO-5 : essai de cadence du 6 décembre 2026
 
-**Branche d’essai, ne pas fusionner directement.** La PR #14 et `main` sont inchangés. Le premier essai, décrit ci-dessous, combine `main` à `526666728c1794d9d6f22fae3be0979f9589c6e5`, la tête de la PR #14 à `19f93a9609e623b98794222009f255b7888cb093`, et cet essai.
+**Trace de la décision** : l’essai de la variante « priorité aux occasions naturelles » (section « Suite ») a été retenu dans la PR #14. Les mesures finales à la tête de la PR sont dans `docs/quality/BALANCE_REPORT.md` et `docs/product/BALANCING.md` ; les chiffres ci-dessous (100 carrières) servent de comparaison entre variantes et ne sont pas comparables à ceux du rapport complet (200 carrières). Le premier essai, décrit ci-dessous, combine `main` à `526666728c1794d9d6f22fae3be0979f9589c6e5`, la tête de la PR #14 à `19f93a9609e623b98794222009f255b7888cb093`, et cet essai.
 
 ## Hypothèse testée
 
@@ -44,4 +44,4 @@ Vérifications locales sur cette variante :
 - 127 tests Rust réussis, y compris les 11 tests d’intégration de cadence, le maintien de la qualité d’un tir naturel et la lecture d’un état ancien ; données valides et rejeu déterministe sur la graine 7.
 - 48 tests unitaires desktop et 13 parcours Chromium, dont le premier contrat et un **4–2 réel en mode automatique** (graine 291, match de 70 minutes, **8 QTE sur 8**). Les 10 QTE sur 90 minutes restent vérifiés dans les tests Rust multi-graines.
 - Le pilote du premier contrat reprend avec les bonnes commandes lorsque l’avance rapide s’arrête au pré-match, sans changer l’assertion sur l’offre et la signature.
-- La CI GitHub reste à rejouer. Cet essai ne valide ni le lot combiné des gestes #15 à #17 ni Android. Ne pas clôturer FOO-5 ou assimiler ce contrôle à une recette de livraison.
+- Ces contrôles locaux ne remplacent pas la CI de la PR #14, qui porte la validation de la tête fusionnée avec `main` (gestes #15 à #17, Android #18).
