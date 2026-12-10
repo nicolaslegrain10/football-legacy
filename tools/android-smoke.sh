@@ -86,31 +86,50 @@ ui_texts() {
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
   adb shell cat /sdcard/ui.xml 2>/dev/null | grep -o 'text="[^"]\+"\|content-desc="[^"]\+"' | head -40
 }
-# Taps the centre of the first UI node whose text or content-desc matches the pattern.
+# Opens the control whose text or content-desc matches the pattern. WebView nodes may
+# report empty bounds (a tap would land on 0,0), so a node with a real area is tapped;
+# otherwise the control is reached with the keyboard (Tab until focused, then Enter).
 # The dump can fail right after a screen change (null root node): retry a few times.
-tap_text() {
-  for _ in 1 2 3 4 5; do
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-    adb shell cat /sdcard/ui.xml > "$OUT/ui.xml" 2>/dev/null
-    xy=$(python3 -I - "$1" "$OUT/ui.xml" <<'PY'
+find_node() { # $1 pattern, $2 mode (tap|focus): prints "x y" or "focus"
+  python3 -I - "$1" "$OUT/ui.xml" "$2" <<'PY'
 import re, sys
-pat, path = sys.argv[1], sys.argv[2]
+pat, path, mode = sys.argv[1], sys.argv[2], sys.argv[3]
 xml = open(path, encoding="utf-8", errors="replace").read()
 for m in re.finditer(r'<node [^>]*>', xml):
     node = m.group(0)
-    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node)
     texts = re.findall(r'(?:text|content-desc)="([^"]*)"', node)
-    if b and any(re.search(pat, t) for t in texts):
+    if not any(re.search(pat, t) for t in texts):
+        continue
+    if mode == "focus":
+        if 'focused="true"' in node:
+            print("focus")
+            break
+        continue
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node)
+    if b:
         x1, y1, x2, y2 = map(int, b.groups())
-        print((x1 + x2) // 2, (y1 + y2) // 2)
-        break
+        if x2 > x1 and y2 > y1:
+            print((x1 + x2) // 2, (y1 + y2) // 2)
+            break
 PY
-)
+}
+dump_ui() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > "$OUT/ui.xml" 2>/dev/null; }
+tap_text() {
+  for _ in 1 2 3; do
+    dump_ui
+    xy=$(find_node "$1" tap)
     if [ -n "$xy" ]; then echo "tap '$1' at $xy"; adb shell input tap $xy; return 0; fi
-    sleep 2
+    sleep 1
   done
-  # Keep what the UI tree showed, to diagnose from the CI artifact.
+  echo "no node with a real area for '$1'; using the keyboard"
+  for _ in $(seq 1 10); do
+    adb shell input keyevent KEYCODE_TAB
+    sleep 1
+    dump_ui
+    if [ "$(find_node "$1" focus)" = focus ]; then adb shell input keyevent KEYCODE_ENTER; return 0; fi
+  done
   ui_texts "UI tree when '$1' was not found"
+  grep -o '<node [^>]*Paramètres[^>]*>' "$OUT/ui.xml" | head -3
   return 1
 }
 wait_for() { for _ in $(seq 1 "$2"); do ui_has "$1" && return 0; sleep 2; done; return 1; }
