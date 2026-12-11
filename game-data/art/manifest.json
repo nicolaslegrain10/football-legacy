@@ -1,0 +1,273 @@
+{
+  "version": 1,
+  "_comment": "A layer stays null until a validated asset is added. Without bg and figure, the SVG fallback (Illustration.tsx) is displayed. Files live in apps/desktop/src/assets/art/ and must be registered in docs/assets/LICENSES.md first.",
+  "spec": {
+    "formats": [
+      "webp",
+      "png"
+    ],
+    "width": 1600,
+    "height": 960,
+    "banner_crop": "8:3",
+    "max_layer_bytes": 256000,
+    "layers": {
+      "bg": {
+        "required": true,
+        "alpha": false
+      },
+      "fx": {
+        "required": false,
+        "alpha": true
+      },
+      "figure": {
+        "required": true,
+        "alpha": true
+      },
+      "shirt_mask": {
+        "required": false,
+        "alpha": false
+      },
+      "rival_mask": {
+        "required": false,
+        "alpha": false
+      }
+    },
+    "memory_budget_bytes": 100663296,
+    "cache_scenes": 3
+  },
+  "provenance_fields": [
+    "author",
+    "tool",
+    "license",
+    "date",
+    "no_distinctive_elements"
+  ],
+  "scenes": [
+    {
+      "id": "strike",
+      "layers": {
+        "bg": null,
+        "fx": null,
+        "figure": null,
+        "shirt_mask": null,
+        "rival_mask": null
+      },
+      "variants": [
+        {
+          "id": "goal",
+          "layers": {
+            "bg": null,
+            "fx": null,
+            "figure": null,
+            "shirt_mask": null,
+            "rival_mask": null
+          }
+        },
+        {
+          "id": "miss",
+          "layers": {
+            "bg": null,
+            "fx": null,
+            "figure": null,
+            "shirt_mask": null,
+            "rival_mask": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "dribble",
+      "layers": {
+        "bg": null,
+        "fx": null,
+        "figure": null,
+        "shirt_mask": null,
+        "rival_mask": null
+      },
+      "variants": []
+    },
+    {
+      "id": "header",
+      "layers": {
+        "bg": null,
+        "fx": null,
+        "figure": null,
+        "shirt_mask": null,
+        "rival_mask": null
+      },
+      "variants": [
+        {
+          "id": "goal",
+          "layers": {
+            "bg": null,
+            "fx": null,
+            "figure": null,
+            "shirt_mask": null,
+            "rival_mask": null
+          }
+        },
+        {
+          "id": "miss",
+          "layers": {
+            "bg": null,
+            "fx": null,
+            "figure": null,
+            "shirt_mask": null,
+            "rival_mask": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "penalty",
+      "layers": {
+        "bg": null,
+        "fx": null,
+        "figure": null,
+        "shirt_mask": null,
+        "rival_mask": null
+      },
+      "variants": [
+        {
+          "id": "goal",
+          "layers": {
+            "bg": null,
+            "fx": null,
+            "figure": null,
+            "shirt_mask": null,
+            "rival_mask": null
+          }
+        },
+        {
+          "id": "saved",
+          "layers": {
+            "bg": null,
+            "fx": null,
+            "figure": null,
+            "shirt_mask": null,
+            "rival_mask": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "press",
+      "layers": {
+        "bg": null,
+        "fx": null,
+        "figure": null,
+        "shirt_mask": null,
+        "rival_mask": null
+      },
+      "variants": []
+    },
+    {
+      "id": "tackle",
+      "layers": {
+        "bg": null,
+        "fx": null,
+        "figure": null,
+        "shirt_mask": null,
+        "rival_mask": null
+      },
+      "variants": [
+        {
+          "id": "won",
+          "layers": {
+            "bg": null,
+            "fx": null,
+            "figure": null,
+            "shirt_mask": null,
+            "rival_mask": null
+          }
+        },
+        {
+          "id": "lost",
+          "layers": {
+            "bg": null,
+            "fx": null,
+            "figure": null,
+            "shirt_mask": null,
+            "rival_mask": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "dive",
+      "layers": {
+        "bg": null,
+        "fx": null,
+        "figure": null,
+        "shirt_mask": null,
+        "rival_mask": null
+      },
+      "variants": [
+        {
+          "id": "save",
+          "layers": {
+            "bg": null,
+            "fx": null,
+            "figure": null,
+            "shirt_mask": null,
+            "rival_mask": null
+          }
+        },
+        {
+          "id": "beaten",
+          "layers": {
+            "bg": null,
+            "fx": null,
+            "figure": null,
+            "shirt_mask": null,
+            "rival_mask": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "throw",
+      "layers": {
+        "bg": null,
+        "fx": null,
+        "figure": null,
+        "shirt_mask": null,
+        "rival_mask": null
+      },
+      "variants": []
+    },
+    {
+      "id": "celebrate",
+      "layers": {
+        "bg": null,
+        "fx": null,
+        "figure": null,
+        "shirt_mask": null,
+        "rival_mask": null
+      },
+      "variants": []
+    },
+    {
+      "id": "eye",
+      "layers": {
+        "bg": null,
+        "fx": null,
+        "figure": null,
+        "shirt_mask": null,
+        "rival_mask": null
+      },
+      "variants": []
+    },
+    {
+      "id": "faceoff",
+      "layers": {
+        "bg": null,
+        "fx": null,
+        "figure": null,
+        "shirt_mask": null,
+        "rival_mask": null
+      },
+      "variants": []
+    }
+  ]
+}
