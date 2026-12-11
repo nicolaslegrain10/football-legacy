@@ -82,6 +82,19 @@ impl GameApi {
                 saves = Some(self.store.list().map_err(save_err)?);
                 notice = Some("notice.saved".to_string());
             }
+            Command::Suspend => {
+                // Mid-match states are not saveable (same rule as `Save`): the
+                // last autosave stays the restore point. Nothing to do on the
+                // title screen either.
+                if let Some(s) = &self.engine.state {
+                    if !matches!(s.phase, Phase::Match | Phase::Title) {
+                        notice = Some(match self.store.save(AUTOSAVE_SLOT, "Autosave", s) {
+                            Ok(_) => "notice.autosave_suspend".to_string(),
+                            Err(e) => format!("notice.autosave_failed:{}", e.code()),
+                        });
+                    }
+                }
+            }
             Command::Load { slot } => {
                 let s = self.store.load(slot).map_err(save_err)?;
                 let data = self.engine.shared_data();
@@ -237,6 +250,36 @@ mod tests {
                 json: "{}".into()
             })
             .is_err());
+    }
+
+    #[test]
+    fn suspend_writes_the_autosave_outside_matches() {
+        let mut api = GameApi::new(SaveStore::open_in_memory().unwrap());
+        // No career yet: nothing to save, no error.
+        assert!(api.handle(Command::Suspend).unwrap().notice.is_none());
+        api.handle(Command::NewCareer {
+            input: default_input(3, fl_domain::player::Position::St),
+        })
+        .unwrap();
+        // Change the state without an autosaving command, then suspend.
+        if let Some(ev) = api.engine().view().unwrap().pending_event {
+            api.handle(Command::ResolveEvent {
+                choice: ev.choices[0].id.clone(),
+            })
+            .unwrap();
+        }
+        let r = api.handle(Command::Suspend).unwrap();
+        assert_eq!(r.notice.as_deref(), Some("notice.autosave_suspend"));
+        assert_eq!(
+            Some(api.store.load(AUTOSAVE_SLOT).unwrap()),
+            api.engine().state
+        );
+        // During a match the autosave is left untouched.
+        let before = api.store.load(AUTOSAVE_SLOT).unwrap();
+        api.engine.state.as_mut().unwrap().phase = Phase::Match;
+        let r = api.handle(Command::Suspend).unwrap();
+        assert!(r.notice.is_none());
+        assert_eq!(api.store.load(AUTOSAVE_SLOT).unwrap(), before);
     }
 
     #[test]

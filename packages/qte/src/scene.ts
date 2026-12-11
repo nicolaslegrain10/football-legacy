@@ -51,6 +51,7 @@ import {
   timingError,
 } from './logic';
 import { DefenceScene } from './defence-scene';
+import { GestureTracker, guardTouchSurface } from './touch';
 import {
   bindKeys,
   bindPad,
@@ -140,6 +141,10 @@ export class QteScene extends Phaser.Scene {
   /** Visual follow-through after the measurement (no game rule). */
   private ballTo: { x: number; y: number; t0: number } | null = null;
   private unbindKeys: (() => void) | null = null;
+  /** The first finger down owns the gesture; extra fingers are ignored (FOO-13). */
+  private gestures = new GestureTracker();
+  /** True while the app is in the background: the QTE clock is frozen. */
+  private suspended = false;
 
   constructor(private readonly opts: QteMountOptions) {
     super('qte');
@@ -157,15 +162,35 @@ export class QteScene extends Phaser.Scene {
       this.control(c, down);
     });
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
+      if (!this.gestures.down(p.id, { x: p.x, y: p.y, t: this.elapsed })) return;
       this.pointerUsed = true;
       this.pointerTo(p);
       this.control('action', true);
     });
-    this.input.on('pointerup', () => this.control('action', false));
+    const release = (p: Phaser.Input.Pointer) => {
+      const g = this.gestures.up(p.id, { x: p.x, y: p.y, t: this.elapsed });
+      if (!g) return;
+      // A quick swipe is an arrow, but only where the QTE reads arrows as
+      // discrete steps: elsewhere the stroke position is the aim itself.
+      if (g.kind === 'swipe' && this.opts.spec.kind === 'sequence') {
+        this.control(g.dir, true);
+        this.control(g.dir, false);
+      }
+      this.control('action', false);
+    };
+    this.input.on('pointerup', release);
     // A release outside the canvas must still end the charge, or the power
     // would be whatever the deadline happens to catch.
-    this.input.on('pointerupoutside', () => this.control('action', false));
-    this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.pointerTo(p));
+    this.input.on('pointerupoutside', release);
+    // App sent to the background (Android home, call, notification shade):
+    // freeze the QTE clock and drop held inputs so nothing resolves alone.
+    if (typeof document !== 'undefined' && document.hidden) this.suspended = true;
+    this.game.events.on(Phaser.Core.Events.HIDDEN, this.suspend, this);
+    this.game.events.on(Phaser.Core.Events.VISIBLE, this.resume, this);
+    this.game.events.on(Phaser.Core.Events.BLUR, this.interrupt, this);
+    this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
+      if (this.gestures.owns(p.id)) this.pointerTo(p);
+    });
     bindPad(this.input, (c, down) => this.control(c, down));
     this.events.once('shutdown', () => this.cleanup());
     this.events.once('destroy', () => this.cleanup());
@@ -174,6 +199,29 @@ export class QteScene extends Phaser.Scene {
   private cleanup(): void {
     this.unbindKeys?.();
     this.unbindKeys = null;
+    this.game?.events.off(Phaser.Core.Events.HIDDEN, this.suspend, this);
+    this.game?.events.off(Phaser.Core.Events.VISIBLE, this.resume, this);
+    this.game?.events.off(Phaser.Core.Events.BLUR, this.interrupt, this);
+  }
+
+  /** Phaser only relies on the browser throttling frames, which a WebView does not guarantee. */
+  private suspend(): void {
+    this.interrupt();
+    this.suspended = true;
+  }
+
+  private resume(): void {
+    this.suspended = false;
+  }
+
+  /** Cancels an in-progress press without submitting anything. */
+  private interrupt(): void {
+    this.gestures.cancel();
+    this.held = {};
+    this.powerStart = null;
+    this.touchAt = null;
+    // The scene does not update while suspended: publish the dropped press now.
+    this.publishState();
   }
 
   private pointerTo(p: Phaser.Input.Pointer): void {
@@ -364,6 +412,7 @@ export class QteScene extends Phaser.Scene {
   }
 
   override update(_time: number, delta: number): void {
+    if (this.suspended) return;
     this.clock += delta;
     if (!this.finished) this.elapsed += delta;
     const spec = this.opts.spec;
@@ -436,6 +485,8 @@ export class QteScene extends Phaser.Scene {
       if (el.dataset[k] !== v) el.dataset[k] = v;
     };
     set('phase', this.finished ? 'done' : 'playing');
+    // Is a press in progress? Read by the E2E tests to see that a finger is really down.
+    set('held', String(!!this.held.action));
     set('cueReady', String(this.cueReady()));
     set('ballX', String(Math.round(this.lastBall.x)));
     set('ballY', String(Math.round(this.lastBall.y)));
@@ -995,6 +1046,8 @@ export class QteScene extends Phaser.Scene {
 
 /** Mounts a QTE into `parent`; returns a disposer. */
 export function mountQte(parent: HTMLElement, opts: QteMountOptions): () => void {
+  // No scrolling, zoom or long-press menu from the QTE surface.
+  const unguard = guardTouchSurface(parent);
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent,
@@ -1002,7 +1055,7 @@ export function mountQte(parent: HTMLElement, opts: QteMountOptions): () => void
     height: H,
     backgroundColor: '#1d3a2f',
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-    input: { gamepad: true },
+    input: { gamepad: true, activePointers: 2 },
     audio: { noAudio: true },
     banner: false,
     // Defensive and goalkeeper gestures have their own staging (FOO-8).
@@ -1010,5 +1063,8 @@ export function mountQte(parent: HTMLElement, opts: QteMountOptions): () => void
       ? new DefenceScene(opts)
       : new QteScene({ ...opts, stateTarget: opts.stateTarget ?? parent }),
   });
-  return () => game.destroy(true);
+  return () => {
+    unguard();
+    game.destroy(true);
+  };
 }

@@ -7,8 +7,9 @@ import type {
   QteInput,
   SituationKind,
 } from '@fl/game-contracts';
-import type { KeyMap, TimingFeedback } from '@fl/qte';
+import { prefersTouch, type KeyMap, type TimingFeedback } from '@fl/qte';
 import { useGame } from '../engine/store';
+import { qteTextKey } from './qteText';
 import { cuesForMatchUpdate, sound } from '../audio/sound';
 import { useI18n } from '../i18n';
 import { clubById, Crest, useEventText } from '../ui/components';
@@ -204,12 +205,6 @@ function ResultBanner({
   );
 }
 
-/** Instruction text; the penalty has a dedicated one when the keeper does not read the aim. */
-function qteTextKey(spec: { kind: string; untimed: boolean }): string {
-  if (spec.kind === 'penalty' && spec.untimed) return 'qte.penalty_untimed';
-  return `qte.${spec.kind}`;
-}
-
 function QteHost({
   inter,
   accent,
@@ -228,6 +223,11 @@ function QteHost({
   const host = useRef<HTMLDivElement>(null);
   const sent = useRef(false);
   const spec = inter.qte!;
+  // Any engine response (e.g. the background autosave) brings a new view
+  // object: the running QTE must survive it, so it is keyed on the
+  // intervention, not on the spec's identity.
+  const specRef = useRef(spec);
+  specRef.current = spec;
   // The QTE listens to the whole window: its area takes the focus so that
   // Space or Enter never activates a button by accident.
   useFocusOnMount(host, { deps: [inter.id] });
@@ -236,6 +236,7 @@ function QteHost({
   tRef.current = t;
   useEffect(() => {
     if (!host.current) return;
+    const spec = specRef.current;
     sent.current = false;
     setFeedback(null);
     let dispose: (() => void) | null = null;
@@ -266,11 +267,11 @@ function QteHost({
       cancelled = true;
       dispose?.();
     };
-  }, [inter.id, spec, accent, reducedMotion, highContrast, keymap, send]);
+  }, [inter.id, accent, reducedMotion, highContrast, keymap, send]);
   return (
     <div className="stack" data-testid={`qte-${spec.kind}`}>
       <h3>{t(`action.${inter.chosen}`)}</h3>
-      <p>{t(qteTextKey(spec))}</p>
+      <p>{t(qteTextKey(spec, prefersTouch()))}</p>
       {spec.untimed && <p className="dim">{t('qte.untimed')}</p>}
       <div
         className="qte-host"

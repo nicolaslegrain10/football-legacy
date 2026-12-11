@@ -17,7 +17,9 @@ const fake = vi.hoisted(() => {
     ops: [] as Op[],
     frame: 0,
     delayed: [] as { ms: number; cb: () => void }[],
-    handlers: {} as Record<string, (p: { x: number; y: number }) => void>,
+    handlers: {} as Record<string, (p: { x: number; y: number; id?: number }) => void>,
+    /** App life-cycle events (HIDDEN, VISIBLE, BLUR) of the fake Phaser game. */
+    gameEvents: {} as Record<string, (() => void)[]>,
   };
   class Graphics {
     fill = 0;
@@ -69,8 +71,19 @@ const fake = vi.hoisted(() => {
   class Scene {
     add = { graphics: () => new Graphics() };
     input = {
-      on: (name: string, cb: (p: { x: number; y: number }) => void) => {
+      on: (name: string, cb: (p: { x: number; y: number; id?: number }) => void) => {
         state.handlers[name] = cb;
+      },
+    };
+    game = {
+      events: {
+        // Like Phaser's emitter: the third argument is the callback's `this`.
+        on: (name: string, cb: () => void, ctx?: unknown) => {
+          (state.gameEvents[name] ??= []).push(() => cb.call(ctx));
+        },
+        off: (name: string) => {
+          state.gameEvents[name] = [];
+        },
       },
     };
     events = { once: () => undefined };
@@ -89,6 +102,7 @@ vi.mock('phaser', () => ({
     Game: class {},
     AUTO: 0,
     Scale: { FIT: 0, CENTER_BOTH: 0 },
+    Core: { Events: { HIDDEN: 'hidden', VISIBLE: 'visible', BLUR: 'blur' } },
   },
 }));
 
@@ -150,6 +164,7 @@ beforeEach(() => {
   fake.state.frame = 0;
   fake.state.delayed.length = 0;
   fake.state.handlers = {};
+  fake.state.gameEvents = {};
   listeners = {};
   vi.stubGlobal('window', {
     addEventListener: (name: string, cb: Listener) => {
@@ -558,5 +573,138 @@ describe('published scene state (read by the E2E tests)', () => {
     expect(target.dataset['phase']).toBe('done');
     frames(scene, 30);
     expect(Number(target.dataset['ballX'])).toBeGreaterThan(300);
+  });
+});
+
+describe('touch input and life cycle (FOO-13)', () => {
+  const powerSpec: QteSpec = { ...base, kind: 'power', duration_ms: 1500, cue: null, sequence: [] };
+  const pointer = (name: string, id: number, x = 300, y = 150) => fake.state.handlers[name]!({ x, y, id });
+  const emit = (name: string) => fake.state.gameEvents[name]?.forEach((f) => f());
+
+  it('the first finger owns the gesture: a second finger neither starts nor ends it', () => {
+    const { scene, sent } = mount(powerSpec);
+    pointer('pointerdown', 1);
+    frames(scene, 20);
+    pointer('pointerdown', 2);
+    pointer('pointerup', 2);
+    frames(scene, 2);
+    flush();
+    expect(sent).toEqual([]);
+    pointer('pointerup', 1);
+    frames(scene, 2);
+    flush();
+    expect(sent.map((i) => i.kind)).toEqual(['power']);
+  });
+
+  it('a second finger never moves the aim of the first', () => {
+    const direction: QteSpec = {
+      ...base,
+      kind: 'strike',
+      duration_ms: 3200,
+      charge_ms: 1000,
+      cue: null,
+      drift: 0,
+    };
+    const play = (withSecondFinger: boolean) => {
+      const { scene, sent } = mount(direction);
+      pointer('pointerdown', 1, 200, 100);
+      frames(scene, 5);
+      if (withSecondFinger) {
+        pointer('pointerdown', 2, 450, 200);
+        pointer('pointermove', 2, 450, 200);
+        frames(scene, 2);
+      }
+      pointer('pointerup', 1, 200, 100);
+      frames(scene, 2);
+      flush();
+      return sent;
+    };
+    const alone = play(false);
+    expect(alone).toHaveLength(1);
+    // Same aim (the extra frames only change the charge).
+    const aim = ({ aim_x, aim_y }: { aim_x: number; aim_y: number }) => ({ aim_x, aim_y });
+    expect(aim(play(true)[0] as never)).toEqual(aim(alone[0] as never));
+  });
+
+  it('a mouse hover without a press still aims', () => {
+    const direction: QteSpec = {
+      ...base,
+      kind: 'strike',
+      duration_ms: 3200,
+      charge_ms: 1000,
+      cue: null,
+      drift: 0,
+    };
+    const { scene, sent } = mount(direction);
+    pointer('pointermove', 0, 200, 100);
+    frames(scene, 2);
+    key('keydown', 'Space');
+    key('keyup', 'Space');
+    frames(scene, 2);
+    flush();
+    const hover = sent[0];
+    const b = mount(direction);
+    pointer('pointermove', 0, 450, 200);
+    frames(b.scene, 2);
+    key('keydown', 'Space');
+    key('keyup', 'Space');
+    frames(b.scene, 2);
+    flush();
+    expect(b.sent[0]).not.toEqual(hover);
+  });
+
+  it('a finger lifted outside the canvas still ends the hold', () => {
+    const { scene, sent } = mount(powerSpec);
+    pointer('pointerdown', 1);
+    frames(scene, 20);
+    pointer('pointerupoutside', 1);
+    frames(scene, 2);
+    flush();
+    expect(sent.map((i) => i.kind)).toEqual(['power']);
+  });
+
+  it('a quick swipe is an arrow in a sequence QTE, and only there', () => {
+    const seq: QteSpec = { ...base, kind: 'sequence', duration_ms: 6000, cue: null, sequence: ['right'] };
+    const a = mount(seq);
+    pointer('pointerdown', 1, 300, 150);
+    frames(a.scene, 3);
+    pointer('pointerup', 1, 420, 150);
+    frames(a.scene, 2);
+    flush();
+    expect(a.sent[0]).toMatchObject({ kind: 'sequence', correct: 1, total: 1 });
+    // A stroke on a pointer-aimed QTE is only an aim, never an arrow.
+    const b = mount(powerSpec);
+    pointer('pointerdown', 1, 300, 150);
+    frames(b.scene, 3);
+    pointer('pointerup', 1, 420, 150);
+    frames(b.scene, 2);
+    flush();
+    expect(b.sent.map((i) => i.kind)).toEqual(['power']);
+  });
+
+  it('the background freezes the clock and drops the held press', () => {
+    const { scene, sent } = mount(powerSpec);
+    pointer('pointerdown', 1);
+    frames(scene, 10);
+    emit('hidden');
+    // Far beyond the QTE timeout (2.5 x 1500 ms): nothing may resolve.
+    frames(scene, 400);
+    flush();
+    expect(sent).toEqual([]);
+    pointer('pointerup', 1);
+    frames(scene, 2);
+    flush();
+    expect(sent).toEqual([]);
+    emit('visible');
+    frames(scene, 20);
+    flush();
+    expect(sent).toEqual([]);
+    // Back in the foreground the QTE plays normally from where it was.
+    pointer('pointerdown', 3);
+    frames(scene, 10);
+    pointer('pointerup', 3);
+    frames(scene, 2);
+    flush();
+    expect(sent.map((i) => i.kind)).toEqual(['power']);
   });
 });

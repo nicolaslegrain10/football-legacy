@@ -131,6 +131,17 @@ export class DefenceGesture {
     }
   }
 
+  /**
+   * Drops an in-progress press without submitting anything (app sent to the
+   * background): held keys, a charge in progress and a finger placed on the
+   * defender.
+   */
+  cancelPress(): void {
+    this.held = {};
+    this.chargeFrom = null;
+    this.touching = false;
+  }
+
   pointerMove(p: PointerSample): void {
     this.pointer = { x: p.x, y: p.y };
   }

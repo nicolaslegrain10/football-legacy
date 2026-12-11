@@ -14,9 +14,12 @@
 | Accessibilité | axe-core via Playwright | `apps/desktop/tests/a11y.spec.ts` | WCAG 2.1 A et AA sur tous les écrans principaux, en contraste normal et élevé avec texte agrandi |
 | Focus et annonces | Playwright + Vitest | `apps/desktop/tests/focus.spec.ts`, `apps/desktop/src/ui/focus.test.tsx` | WCAG 2.4.3 et 4.1.3 : `document.activeElement` jamais sur `BODY` après chaque transition du parcours principal joué au clavier (événement, semaine, coup d'envoi, intervention, QTE expiré, résultat, résumé) ; piège Tab / Maj+Tab de la boîte d'événement ; région `role="status"` (résumé de semaine, issue d'événement) ; noms accessibles localisés |
 | E2E web | Playwright | `apps/desktop/tests` | création → événement → entraînement → match avec QTE réels → résumé → sauvegarde → rechargement → journal ; mode accessibilité |
+| E2E mobile (tactile) | Playwright, projet `mobile` (Pixel 7 émulé : événements tactiles, pointeur grossier) | `apps/desktop/tests/mobile.spec.ts` | parcours complet au doigt (création → événement → onglets → match avec QTE joués au toucher/glisser) ; aucun débordement horizontal et cibles ≥ 48 px en 412×915, 360×640 et 915×412 ; sauvegarde à la mise en arrière-plan (`visibilitychange`) ; QTE figé en arrière-plan ; bouton Retour ; banc `/?qte-lab=<type>` pour chaque type de QTE |
 | Smoke natif | `tools/smoke-native.sh` | Linux (Xvfb) | le binaire Tauri démarre et affiche l'écran titre via IPC |
 
 Les E2E web testent le **vrai moteur Rust** via le pont HTTP, mais pas le runtime Tauri : c'est le rôle du smoke natif (Windows : US-020).
+
+Le projet `mobile` émule un téléphone dans Chromium ; ce n'est pas une WebView Android. Le portage Android (FOO-12) est disponible : le job CI `android-smoke` vérifie sur émulateur le bouton Retour réel depuis un sous-écran (relayé à l'application) et `visibilitychange` à l'appui sur Accueil, avec une reprise du même processus (`tools/android-smoke.sh`, lignes `[fl-lifecycle]` lues dans logcat). Restent à vérifier sur émulateur ou appareil : les encoches et le mode bord à bord, ainsi qu'un parcours tactile complet de chaque QTE.
 
 ## Règles
 - Aucun test supprimé pour faire passer la CI.

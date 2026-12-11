@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { DEFAULT_KEYMAP } from '@fl/qte';
 import type { GameView } from '@fl/game-contracts';
 import { GameProvider, useGame } from './engine/store';
+import { useBackHandler, watchBackground } from './engine/lifecycle';
 import { I18nProvider, useI18n, type Lang } from './i18n';
 import { Announcer, Toasts } from './ui/components';
 import { EngineBanner } from './ui/EngineBanner';
@@ -74,6 +75,25 @@ function Shell({
   const [tab, setTab] = useState<Tab>('hub');
   const [reportOpen, setReportOpen] = useState(false);
   const { phase } = view;
+
+  // Android back: leave a page for the hub; never quit in the middle of a match.
+  useBackHandler(
+    () => {
+      if (phase === 'match') return true;
+      if (phase === 'post_match' && reportOpen) {
+        setReportOpen(false);
+        return true;
+      }
+      if (tab !== 'hub') {
+        setTab('hub');
+        return true;
+      }
+      return false;
+    },
+    true,
+    // Re-armed whenever Back has something to do: a tab, a match, the report.
+    phase === 'match' || (phase === 'post_match' && reportOpen) || tab !== 'hub',
+  );
 
   useEffect(() => {
     if (phase !== 'post_match') setReportOpen(false);
@@ -200,11 +220,30 @@ function SubPage({ onBack, children }: { onBack: () => void; children: ReactNode
 }
 
 function Root({ prefs, setPrefs }: { prefs: UiPrefs; setPrefs: (p: UiPrefs) => void }) {
-  const { view } = useGame();
+  const { view, send } = useGame();
   const [screen, setScreen] = useState<'title' | 'create' | 'load' | 'settings' | 'hof'>('title');
   // The engine may already hold a career (dev bridge, hot reload): the title
   // screen is still shown first and offers to continue it.
   const [entered, setEntered] = useState(false);
+  // Background (Android home, call, closed window): ask the engine to write
+  // the autosave now. It decides whether the current phase can be saved.
+  const hasCareer = useRef(false);
+  hasCareer.current = !!view && view.phase !== 'title';
+  useEffect(
+    () =>
+      watchBackground(() => {
+        if (hasCareer.current) void send({ type: 'suspend' });
+      }),
+    [send],
+  );
+  const inShell = entered && !!view && view.phase !== 'title';
+  useBackHandler(
+    () => {
+      setScreen('title');
+      return true;
+    },
+    !inShell && screen !== 'title',
+  );
   const enter = () => setEntered(true);
   if (entered && view && view.phase !== 'title') {
     const exit = () => {

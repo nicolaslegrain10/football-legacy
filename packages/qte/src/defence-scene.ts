@@ -32,6 +32,7 @@ import {
   W,
 } from './palette';
 import type { QteMountOptions } from './scene';
+import { GestureTracker } from './touch';
 
 export class DefenceScene extends Phaser.Scene {
   private g!: Phaser.GameObjects.Graphics;
@@ -39,6 +40,10 @@ export class DefenceScene extends Phaser.Scene {
   private readonly accent: number;
   private unbindKeys: (() => void) | null = null;
   private submitted = false;
+  /** The first finger down owns the gesture; a second finger is ignored (FOO-13). */
+  private readonly finger = new GestureTracker();
+  /** True while the app is in the background: the scene clock is frozen. */
+  private suspended = false;
 
   constructor(private readonly opts: QteMountOptions) {
     super('qte-defence');
@@ -51,9 +56,24 @@ export class DefenceScene extends Phaser.Scene {
     const control = (c: Control, down: boolean) => this.gesture.control(c, down);
     this.unbindKeys = bindKeys(this.opts.keymap, control);
     const sample = (p: Phaser.Input.Pointer) => ({ x: p.x, y: p.y, touch: p.wasTouch });
-    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.gesture.pointerDown(sample(p)));
-    this.input.on('pointerup', () => this.gesture.pointerUp());
-    this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.gesture.pointerMove(sample(p)));
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
+      if (!this.finger.down(p.id, { x: p.x, y: p.y, t: this.gesture.elapsed })) return;
+      this.gesture.pointerDown(sample(p));
+    });
+    const release = (p: Phaser.Input.Pointer) => {
+      if (!this.finger.up(p.id, { x: p.x, y: p.y, t: this.gesture.elapsed })) return;
+      this.gesture.pointerUp();
+    };
+    this.input.on('pointerup', release);
+    // A finger lifted outside the canvas must still end the gesture.
+    this.input.on('pointerupoutside', release);
+    if (typeof document !== 'undefined' && document.hidden) this.suspended = true;
+    this.game.events.on(Phaser.Core.Events.HIDDEN, this.suspend, this);
+    this.game.events.on(Phaser.Core.Events.VISIBLE, this.resume, this);
+    this.game.events.on(Phaser.Core.Events.BLUR, this.interrupt, this);
+    this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
+      if (this.finger.owns(p.id)) this.gesture.pointerMove(sample(p));
+    });
     bindPad(this.input, control);
     this.events.once('shutdown', () => this.cleanup());
     this.events.once('destroy', () => this.cleanup());
@@ -70,9 +90,28 @@ export class DefenceScene extends Phaser.Scene {
   private cleanup(): void {
     this.unbindKeys?.();
     this.unbindKeys = null;
+    this.game?.events.off(Phaser.Core.Events.HIDDEN, this.suspend, this);
+    this.game?.events.off(Phaser.Core.Events.VISIBLE, this.resume, this);
+    this.game?.events.off(Phaser.Core.Events.BLUR, this.interrupt, this);
+  }
+
+  private suspend(): void {
+    this.interrupt();
+    this.suspended = true;
+  }
+
+  private resume(): void {
+    this.suspended = false;
+  }
+
+  /** Forgets the stroke and held inputs without submitting anything. */
+  private interrupt(): void {
+    this.finger.cancel();
+    this.gesture.cancelPress();
   }
 
   override update(_time: number, delta: number): void {
+    if (this.suspended) return;
     const gs = this.gesture;
     gs.tick(delta);
     if (gs.result && !this.submitted) {

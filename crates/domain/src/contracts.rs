@@ -100,6 +100,9 @@ pub enum Command {
     RestoreBackup {
         slot: String,
     },
+    /// The app is going to the background (mobile) or closing: write the
+    /// autosave now if the current phase can be saved. Never fails a match.
+    Suspend,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]

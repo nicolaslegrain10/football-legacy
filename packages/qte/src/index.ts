@@ -3,5 +3,6 @@
 export * from './logic';
 export * from './defence';
 export type { QteMountOptions } from './scene';
+export * from './touch';
 export * from './palette';
 export * from './timing-view';

@@ -13,6 +13,7 @@
 | Tests et clippy de `fl-desktop` en CI (job `native-smoke`), clippy cible `aarch64-linux-android` (job `android`) | Fait |
 | Job CI `android-smoke` : émulateur x86_64, installation de l'APK, hors ligne, lancement, processus vivant, texte de l'accueil présent dans l'arbre UI (repli : contenu de la zone applicative de la capture), logcat sans crash, base `saves.sqlite` créée, capture en artefact | Fait (contrôle de lancement seulement) |
 | Job CI `android` : APK debug (arm64 + x86_64) et AAB release non signé (arm64), artefact `football-legacy-android` | Fait |
+| `android-smoke` : Retour depuis un sous-écran (Paramètres) puis `visibilitychange` sur Accueil et reprise, lus dans logcat via les lignes `[fl-lifecycle] …` de `engine/lifecycle.ts` | Ajouté (FOO-13), vérifié par la CI seulement |
 | Parcours complet sur émulateur ou appareil (carrière, match, sauvegarde, relance hors ligne) | **Non fait** : à tester à la main sur appareil (voir ci-dessous) |
 | Signature release, publication Play Store | **Non fait** (hors périmètre sans accord) |
 | Icônes Android à la charte (le projet généré utilise les icônes par défaut de Tauri) | Non fait |
