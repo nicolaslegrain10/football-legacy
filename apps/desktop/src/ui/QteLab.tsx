@@ -22,6 +22,7 @@ const DURATION: Partial<Record<QteKind, number>> = {
   direction: 3200,
   sequence: 6000,
   power: 1500,
+  strike: 3000,
 };
 
 export function QteLab({ kind }: { kind: QteKind }) {

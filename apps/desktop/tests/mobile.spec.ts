@@ -480,25 +480,38 @@ for (const kind of ['timing', 'direction', 'sequence', 'power'] as const) {
   });
 }
 
-test('QTE bench: a hold interrupted by the background is dropped, not submitted', async ({ page }) => {
-  await page.goto('/?qte-lab=power');
-  const finger = await Finger.on(page);
-  await page.locator('.qte-host canvas').waitFor();
-  const c = await scenePoint(page, 320, 150);
-  await finger.press(c.x, c.y);
-  await page.waitForTimeout(300);
-  await setHidden(page, true);
-  // Longer than the power QTE timeout (2.5 × 1500 ms): the clock is frozen.
-  await page.waitForTimeout(5_000);
-  await finger.lift();
-  await expect(page.getByTestId('qte-lab-result')).toBeEmpty();
-  await setHidden(page, false);
-  await page.waitForTimeout(300);
-  await expect(page.getByTestId('qte-lab-result')).toBeEmpty();
-  // The player can play it again from scratch.
-  await finger.press(c.x, c.y);
-  await page.waitForTimeout(900);
-  await finger.lift();
-  const input = await labResult(page);
-  expect(input.kind === 'power' && input.power > 0).toBe(true);
-});
+// A held press interrupted by the background is dropped, not submitted. The
+// engine no longer serves the plain `power` QTE in a match (FOO-6/7/8), so the
+// bench also covers `strike`, a hold kind of the real match: the kind under
+// test is fixed here, never left to the engine's draw.
+for (const kind of ['power', 'strike'] as const) {
+  test(`QTE bench: a ${kind} hold interrupted by the background is dropped, not submitted`, async ({
+    page,
+  }) => {
+    await page.goto(`/?qte-lab=${kind}`);
+    const finger = await Finger.on(page);
+    await page.locator('.qte-host canvas').waitFor();
+    // Hold kinds the engine serves in a match (power is only the legacy bench kind).
+    const holds = ['strike', 'penalty', 'pass', 'control', 'distribution'].includes(kind);
+    test.info().annotations.push({ type: 'interrupted-qte', description: `${kind} (finger down: ${holds})` });
+    if (kind === 'strike') expect(holds, 'the match-relevant kind must be a hold kind').toBe(true);
+    const c = await scenePoint(page, 320, 150);
+    await finger.press(c.x, c.y);
+    await page.waitForTimeout(300);
+    await setHidden(page, true);
+    // Longer than the QTE timeout: the clock is frozen.
+    await page.waitForTimeout(8_000);
+    await finger.lift();
+    await expect(page.getByTestId('qte-lab-result')).toBeEmpty();
+    await setHidden(page, false);
+    await page.waitForTimeout(300);
+    await expect(page.getByTestId('qte-lab-result')).toBeEmpty();
+    // The player can play it again from scratch.
+    await finger.press(c.x, c.y);
+    await page.waitForTimeout(900);
+    await finger.lift();
+    const input = await labResult(page);
+    expect(input.kind).toBe(kind);
+    expect(input.kind === 'power' || input.kind === 'strike' ? input.power > 0 : false).toBe(true);
+  });
+}
