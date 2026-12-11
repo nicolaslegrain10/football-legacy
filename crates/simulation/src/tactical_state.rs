@@ -158,8 +158,7 @@ impl TacticalState {
         };
         // Draws, always in the same order whatever the situation.
         let u_pressure = r.f32();
-        let u_space_free = r.f32();
-        let u_space_mirror = r.chance(0.3);
+        let u_space = r.f32();
         let u_mates = r.f32();
         let u_line = r.f32();
         let u_cover = r.f32();
@@ -177,13 +176,9 @@ impl TacticalState {
             _ => 0.45,
         };
         let pressure = level(u_pressure - 0.6 * press_gap, p_closing);
-        // Space and pressure are linked (a smothered carrier has no room)
-        // without changing how often each tag shows.
-        let u_space = if u_space_mirror {
-            1.0 - u_pressure
-        } else {
-            u_space_free
-        };
+        // Space is drawn apart from pressure: tying them (a smothered carrier
+        // has no room) moved the character's career legacy by 20 % in the
+        // balance report, because the choice hints weigh both tags.
         let p_open = match situation {
             Counterattack => 0.7,
             EdgeOfBox => 0.25,
