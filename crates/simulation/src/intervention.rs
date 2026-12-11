@@ -408,7 +408,7 @@ pub fn build(
     let minute = s.minute();
     // One state per move: every spatial tag, cue and chance quality below
     // reads it (FOO-9), nothing is drawn independently any more.
-    let tactical = TacticalState::derive(s, id, situation, my_side, players);
+    let tactical = TacticalState::derive(s, id, situation, my_side);
     let mut tags = tactical.tags(situation);
     let foot_roll = tactical.weak_foot_roll;
     let p = &players[&me];

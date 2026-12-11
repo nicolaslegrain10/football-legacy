@@ -291,12 +291,12 @@ function fixtureInput(seed: number): NewCareerInput {
   };
 }
 
-test('a deterministic 1–4 youth match plays all eight QTEs in automatic mode', async ({ page }) => {
+test('a deterministic 2–1 youth match plays all eight QTEs in automatic mode', async ({ page }) => {
   let v = await fixtureCommand(page, { type: 'new_career', input: fixtureInput(291) });
   for (let i = 0; i < 12 && v.phase !== 'pre_match'; i++) {
     if (v.pending_event) {
       const choice = v.pending_event.choices.find((c) => c.available);
-      if (!choice) throw new Error('No available choice in the 1–4 fixture');
+      if (!choice) throw new Error('No available choice in the 2–1 fixture');
       v = await fixtureCommand(page, { type: 'resolve_event', choice: choice.id });
     } else {
       expect(v.phase).toBe('week');
@@ -308,7 +308,7 @@ test('a deterministic 1–4 youth match plays all eight QTEs in automatic mode',
   await page.goto('/');
   await click(page, 'continue');
   await click(page, 'kickoff');
-  await expect(page.getByTestId('score')).toContainText(/1\s*[–-]\s*4/);
+  await expect(page.getByTestId('score')).toContainText(/2\s*[–-]\s*1/);
   // Seed 291 gave 4–2 before the shared tactical state (FOO-9) changed the draws.
   await expect(page.getByTestId('qtes-played')).toContainText('8/8');
   await expect(page.getByTestId('simulate-rest')).toHaveCount(0);

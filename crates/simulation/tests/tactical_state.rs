@@ -219,7 +219,7 @@ fn tag_frequencies_stay_those_of_the_independent_draws() {
         for id in 0..500u32 {
             total += 1;
             for (i, (situation, tag, _)) in expected.iter().enumerate() {
-                let ts = TacticalState::derive(&m, id, *situation, side, &s.players);
+                let ts = TacticalState::derive(&m, id, *situation, side);
                 if ts.tags(*situation).contains(tag) {
                     counts[i] += 1;
                 }
@@ -237,24 +237,29 @@ fn tag_frequencies_stay_those_of_the_independent_draws() {
 
 #[test]
 fn the_chance_multiplier_has_the_mean_of_the_flat_keeper_factor() {
-    let s = state(31, Position::St);
-    let m = new_match(&s, 1);
-    let side = m.protagonist_side.unwrap();
-    for (situation, keeper) in [
-        (SituationKind::EdgeOfBox, 0.12),
-        (SituationKind::InBoxChance, 0.2),
-        (SituationKind::Counterattack, 0.15),
-    ] {
-        let n = 20_000;
-        let mean: f32 = (0..n)
-            .map(|id| TacticalState::derive(&m, id, situation, side, &s.players).xg_multiplier())
-            .sum::<f32>()
-            / n as f32;
-        let flat = 1.0 + 0.5 * keeper;
-        assert!(
-            (mean - flat).abs() < 0.01,
-            "{situation:?}: mean {mean:.3}, flat factor {flat:.3}"
-        );
+    // Several careers and match seeds: the mean is the same in each match,
+    // not only on average over one.
+    for career in [31u32, 32, 33, 34, 35] {
+        let s = state(career, Position::St);
+        let m = new_match(&s, u64::from(career) * 7);
+        let side = m.protagonist_side.unwrap();
+        for (situation, keeper) in [
+            (SituationKind::EdgeOfBox, 0.12),
+            (SituationKind::InBoxChance, 0.2),
+            (SituationKind::Counterattack, 0.15),
+            (SituationKind::CrossIncoming, 0.0),
+        ] {
+            let n = 20_000;
+            let mean: f32 = (0..n)
+                .map(|id| TacticalState::derive(&m, id, situation, side).xg_multiplier())
+                .sum::<f32>()
+                / n as f32;
+            let flat = 1.0 + 0.5 * keeper;
+            assert!(
+                (mean - flat).abs() < 0.01,
+                "career {career} {situation:?}: mean {mean:.3}, flat factor {flat:.3}"
+            );
+        }
     }
 }
 

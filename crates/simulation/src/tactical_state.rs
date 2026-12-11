@@ -16,7 +16,7 @@
 //! (`Rng::stream(cadence_seed, "tactical", [fixture, phase, intervention])`),
 //! never from the match stream.
 
-use crate::match_engine::{MatchSession, Players, Unit};
+use crate::match_engine::MatchSession;
 use crate::rng::Rng;
 use fl_domain::matchday::{ContextTag, Side, SituationKind};
 use serde::{Deserialize, Serialize};
@@ -121,34 +121,21 @@ fn level(u: f32, p: f32) -> f32 {
 impl TacticalState {
     /// Builds the state of the move: which side attacks follows from the
     /// situation; each fact is drawn with the frequency the situation calls
-    /// for, moved a few points by the strength of the units (a strong defence
-    /// presses more, a strong attack finds more runners).
-    pub fn derive(
-        s: &MatchSession,
-        id: u32,
-        situation: SituationKind,
-        my_side: Side,
-        players: &Players,
-    ) -> Self {
+    /// for. The facts depend neither on the strength of the units nor on each
+    /// other (a state tied to them was tried, see the PR): the marginal
+    /// frequencies are the ones of the independent draws it replaces.
+    pub fn derive(s: &MatchSession, id: u32, situation: SituationKind, my_side: Side) -> Self {
         use SituationKind::*;
         let attacking = if situation.is_defensive() {
             my_side.other()
         } else {
             my_side
         };
-        let defending = attacking.other();
         let mut r = Rng::stream(
             s.cadence_seed,
             "tactical",
             &[s.fixture.id as u64, s.phase as u64, id as u64],
         );
-        let passing = s.unit(attacking, players, Unit::Passing);
-        let defence = s.unit(defending, players, Unit::Defense);
-        let attack = s.unit(attacking, players, Unit::Attack);
-        // Positive when the attack is the stronger side. Two real teams are
-        // within about 0.2 of each other; a draw shifts by at most 0.12.
-        let edge = (attack - defence).clamp(-0.2, 0.2);
-        let press_gap = (defence - passing).clamp(-0.2, 0.2);
         let zone = match situation {
             InBoxChance | AerialDuel | KeeperCross | KeeperOneOnOne | Penalty | PenaltyAgainst
             | KeeperShot | CrossIncoming => BallZone::Box,
@@ -175,34 +162,31 @@ impl TacticalState {
             EdgeOfBox | CrossIncoming => 0.5,
             _ => 0.45,
         };
-        let pressure = level(u_pressure - 0.6 * press_gap, p_closing);
-        // Space is drawn apart from pressure: tying them (a smothered carrier
-        // has no room) moved the character's career legacy by 20 % in the
-        // balance report, because the choice hints weigh both tags.
+        let pressure = level(u_pressure, p_closing);
+        // Space is drawn apart from pressure, as the engine did before.
         let p_open = match situation {
             Counterattack => 0.7,
             EdgeOfBox => 0.25,
             _ => 0.4,
         };
-        let space = level(u_space + 0.4 * press_gap, p_open);
+        let space = level(u_space, p_open);
         let p_mates = match situation {
             Counterattack => 0.5,
             EdgeOfBox => 0.45,
             InBoxChance => 0.4,
             _ => 0.35,
         };
-        let mates = level(u_mates - 0.6 * edge, p_mates);
+        let mates = level(u_mates, p_mates);
         let mate_calls = if mates > TAG_LEVEL {
             1 + (((mates - TAG_LEVEL) * 4.0).floor() as u8).min(2)
         } else {
             0
         };
-        let line_height = level(u_line - 0.6 * edge, 0.5);
+        let line_height = level(u_line, 0.5);
         let cover = {
-            let c = u_cover + 0.6 * edge;
-            if c < 0.4 {
+            if u_cover < 0.4 {
                 2
-            } else if c < 0.64 {
+            } else if u_cover < 0.64 {
                 0
             } else {
                 1
@@ -213,7 +197,7 @@ impl TacticalState {
         } else {
             0.35
         };
-        let runner_pace = level(u_pace - 0.6 * edge, p_fast);
+        let runner_pace = level(u_pace, p_fast);
         let crowd = level(u_crowd, 0.5);
         let p_tight = if situation == InBoxChance { 0.25 } else { 0.15 };
         let angle = 1.0 - level(u_tight, p_tight);
@@ -221,7 +205,8 @@ impl TacticalState {
             Counterattack => 0.15,
             InBoxChance => 0.2,
             EdgeOfBox => 0.12,
-            _ => 0.1,
+            // The engine never showed (nor applied) it in the other situations.
+            _ => 0.0,
         };
         let close_range = match situation {
             KeeperOneOnOne => true,
