@@ -842,6 +842,50 @@ body[data-busy='true'] {
   border: 1px solid var(--line-strong);
   background: #050d14;
 }
+.ill-art {
+  position: relative;
+  overflow: hidden;
+}
+.ill-layer {
+  position: absolute;
+  inset: -12px;
+  width: calc(100% + 24px);
+  height: calc(100% + 24px);
+  object-fit: cover;
+  transition: transform 0.15s ease-out;
+}
+.ill-particles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.ill-particles span {
+  position: absolute;
+  bottom: -6px;
+  border-radius: 50%;
+  background: #f1efe6;
+  opacity: 0;
+  animation: ill-rise 3s ease-out infinite;
+}
+@keyframes ill-rise {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateY(-120px);
+    opacity: 0;
+  }
+}
+.reduced-motion .ill-particles {
+  display: none;
+}
+.reduced-motion .ill-layer {
+  transition: none;
+}
 .ill-lines {
   animation: ill-flicker 0.36s steps(2, jump-none) infinite;
 }
