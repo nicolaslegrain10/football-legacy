@@ -245,14 +245,14 @@ fn the_chance_multiplier_has_the_mean_of_the_flat_keeper_factor() {
         (SituationKind::InBoxChance, 0.2),
         (SituationKind::Counterattack, 0.15),
     ] {
-        let n = 2000;
+        let n = 20_000;
         let mean: f32 = (0..n)
             .map(|id| TacticalState::derive(&m, id, situation, side, &s.players).xg_multiplier())
             .sum::<f32>()
             / n as f32;
         let flat = 1.0 + 0.5 * keeper;
         assert!(
-            (mean - flat).abs() < 0.04,
+            (mean - flat).abs() < 0.01,
             "{situation:?}: mean {mean:.3}, flat factor {flat:.3}"
         );
     }

@@ -61,9 +61,23 @@ pub struct TacticalState {
     pub keeper_off_line: bool,
     /// The shooter is close to goal.
     pub close_range: bool,
+    /// Mean pressure and mean angle drawn for the situation: the chance
+    /// multiplier is centred on them so that it is neutral on average.
+    #[serde(default = "default_pressure_typical")]
+    pub pressure_typical: f32,
+    #[serde(default = "default_angle_typical")]
+    pub angle_typical: f32,
     /// Roll of a weak-foot moment (applied by `build` only to a one-footed
     /// character in a shooting situation).
     pub weak_foot_roll: bool,
+}
+
+fn default_pressure_typical() -> f32 {
+    0.5
+}
+
+fn default_angle_typical() -> f32 {
+    0.65
 }
 
 impl Default for TacticalState {
@@ -82,6 +96,8 @@ impl Default for TacticalState {
             runner_pace: 0.4,
             keeper_off_line: false,
             close_range: false,
+            pressure_typical: default_pressure_typical(),
+            angle_typical: default_angle_typical(),
             weak_foot_roll: false,
         }
     }
@@ -231,6 +247,9 @@ impl TacticalState {
             runner_pace,
             keeper_off_line: keeper_roll < p_keeper,
             close_range,
+            // Mean of `level(u, p)` is 0.25 + 0.5 p, and the angle is 1 - level.
+            pressure_typical: 0.25 + 0.5 * p_closing,
+            angle_typical: 0.75 - 0.5 * p_tight,
             weak_foot_roll,
         }
     }
@@ -324,11 +343,14 @@ impl TacticalState {
 
     /// Chance-quality multiplier a shot takes from the state. A keeper off
     /// his line is worth 50 %; the angle and the pressure move it by a few
-    /// points around 1, so that on average it matches the flat 1.5 factor
-    /// the engine used before the shared state.
+    /// points around 1, measured from what is typical for the situation
+    /// (`angle_typical`, `pressure_typical`), so that on average it matches
+    /// the flat 1.5 keeper factor the engine used before the shared state.
     pub fn xg_multiplier(&self) -> f32 {
         let keeper = if self.keeper_off_line { 1.5 } else { 1.0 };
-        keeper * (1.0 + 0.15 * (0.5 - self.pressure)) * (1.0 + 0.2 * (self.angle - 0.5))
+        keeper
+            * (1.0 + 0.15 * (self.pressure_typical - self.pressure))
+            * (1.0 + 0.2 * (self.angle - self.angle_typical))
     }
 
     /// State of a pending intervention saved before the state existed: the
