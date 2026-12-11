@@ -2,6 +2,7 @@
 // Vocabulary: focus lines, ink outlines, halftone, impact bursts, motion trails.
 // Figures are built from a small joint skeleton and wear the club colours.
 import { useId, type ReactNode } from 'react';
+import { ArtScene, useSceneArt } from './ArtScene';
 
 export type Scene =
   | 'strike'
@@ -697,7 +698,7 @@ function sceneBody(scene: Scene, shirt: string, rival: string, uid: string): { f
   }
 }
 
-export function Illustration({
+function SvgIllustration({
   scene,
   shirt,
   rival = '#1f2937',
@@ -727,6 +728,7 @@ export function Illustration({
       aria-label={label}
       style={{ width: '100%', maxWidth, aspectRatio: banner ? '8 / 3' : '5 / 3' }}
       data-scene={scene}
+      data-render="svg"
     >
       <defs>
         <radialGradient id={ids.bg} cx={focus[0] / 400} cy={focus[1] / 240} r="0.85">
@@ -775,6 +777,44 @@ export function Illustration({
   );
 }
 
+/**
+ * Raster art from the manifest when every required layer is bundled and loaded;
+ * otherwise (no asset, loading, or load error) the procedural SVG scene.
+ */
+export function Illustration(props: {
+  scene: Scene;
+  shirt: string;
+  rival?: string;
+  label: string;
+  maxWidth?: number;
+  banner?: boolean;
+  className?: string;
+  /** Result variant (e.g. `save`, `beaten`), see game-data/art/manifest.json. */
+  variant?: string;
+  /** Scene to use for the raster art when it differs from the SVG `scene` (see `artForResult`). */
+  artScene?: Scene;
+  /** Force the SVG (gallery comparison). */
+  forceSvg?: boolean;
+}) {
+  const { variant, forceSvg, artScene, ...svg } = props;
+  const art = useSceneArt(artScene ?? props.scene, variant, !forceSvg);
+  if (art) {
+    return (
+      <ArtScene
+        art={art}
+        scene={artScene ?? props.scene}
+        shirt={props.shirt}
+        rival={props.rival ?? '#1f2937'}
+        label={props.label}
+        maxWidth={props.maxWidth ?? 460}
+        banner={props.banner ?? false}
+        className={props.className ?? ''}
+      />
+    );
+  }
+  return <SvgIllustration {...svg} />;
+}
+
 /** Which scene illustrates a match situation / outcome. */
 export function sceneForSituation(situation: string): Scene {
   switch (situation) {
@@ -821,4 +861,33 @@ export function sceneForOutcome(outcome: string): Scene | null {
     default:
       return null;
   }
+}
+
+/**
+ * Result variant of a scene for an outcome (names in game-data/art/manifest.json), or null when
+ * the scene has no variant for it.
+ */
+export function variantForOutcome(scene: Scene, outcome: string): string | null {
+  const shot = ['saved', 'blocked', 'wide'].includes(outcome);
+  switch (scene) {
+    case 'strike':
+    case 'header':
+      return outcome === 'goal' ? 'goal' : shot ? 'miss' : null;
+    case 'penalty':
+      return outcome === 'goal' ? 'goal' : outcome === 'saved' ? 'saved' : null;
+    case 'dive':
+      return outcome === 'keeper_save' ? 'save' : outcome === 'goal_conceded' ? 'beaten' : null;
+    case 'tackle':
+      if (['ball_won', 'cleared'].includes(outcome)) return 'won';
+      return ['lost_ball', 'foul_conceded', 'shot_conceded'].includes(outcome) ? 'lost' : null;
+    default:
+      return null;
+  }
+}
+
+/** Raster scene and variant illustrating the result of an intervention, if the scene has one. */
+export function artForResult(situation: string, outcome: string): { scene: Scene; variant: string } | null {
+  const scene = sceneForSituation(situation);
+  const variant = variantForOutcome(scene, outcome);
+  return variant ? { scene, variant } : null;
 }

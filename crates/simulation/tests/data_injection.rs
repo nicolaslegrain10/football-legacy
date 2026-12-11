@@ -49,7 +49,8 @@ fn data_folder_loads_the_same_data_set_as_the_embedded_one() {
 
 #[test]
 fn manifest_lists_every_data_file() {
-    // RG3: validate-data covers every data file (localization has its own test).
+    // RG3: validate-data covers every data file (localization has its own test;
+    // `art` is UI-only and validated by apps/desktop/src/ui/artManifest.test.ts, FOO-11).
     let dir = game_data_dir();
     let manifest: Manifest =
         serde_json::from_str(&std::fs::read_to_string(dir.join(Manifest::FILE)).unwrap()).unwrap();
@@ -58,7 +59,10 @@ fn manifest_lists_every_data_file() {
     let mut on_disk = std::collections::BTreeSet::new();
     for kind in std::fs::read_dir(&dir).unwrap() {
         let kind = kind.unwrap();
-        if !kind.file_type().unwrap().is_dir() || kind.file_name() == "localization" {
+        if !kind.file_type().unwrap().is_dir()
+            || kind.file_name() == "localization"
+            || kind.file_name() == "art"
+        {
             continue;
         }
         for f in std::fs::read_dir(kind.path()).unwrap() {

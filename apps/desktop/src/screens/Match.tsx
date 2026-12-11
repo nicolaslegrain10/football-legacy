@@ -12,7 +12,8 @@ import { useGame } from '../engine/store';
 import { cuesForMatchUpdate, sound } from '../audio/sound';
 import { useI18n } from '../i18n';
 import { clubById, Crest, useEventText } from '../ui/components';
-import { Illustration, sceneForOutcome, sceneForSituation } from '../ui/Illustration';
+import { Illustration, artForResult, sceneForOutcome, sceneForSituation } from '../ui/Illustration';
+import { hasArt } from '../ui/artLoader';
 import { focusElement, useFocusOnMount } from '../ui/focus';
 
 const SPOT: Record<SituationKind, [number, number]> = {
@@ -139,6 +140,13 @@ function OutcomeStage({
   );
 }
 
+/** Primary colour of the opposing club in the live match. */
+function opponentShirt(view: GameView): string | undefined {
+  const m = view.live_match;
+  const oppId = m ? (m.protagonist_side === 'home' ? m.fixture.away : m.fixture.home) : undefined;
+  return oppId != null ? view.clubs.find((c) => c.id === oppId)?.primary_color : undefined;
+}
+
 function ResultBanner({
   r,
   view,
@@ -157,7 +165,11 @@ function ResultBanner({
   // Also when the QTE ended on its own (time out): "Continue" takes the focus.
   useFocusOnMount(ref);
   const scorer = r.assisted != null ? view.players[r.assisted] : undefined;
-  const scene = sceneForOutcome(r.assisted != null ? 'goal' : r.outcome);
+  const outcome = r.assisted != null ? 'goal' : r.outcome;
+  // SVG: the scene of the outcome. Raster: the scene of the situation with the matching result
+  // variant (strike/goal, dive/save, tackle/won...), which also illustrates outcomes the SVG skips.
+  const art = artForResult(r.situation, outcome);
+  const scene = sceneForOutcome(outcome) ?? (art && hasArt(art.scene, art.variant) ? art.scene : null);
   return (
     <div className={`result-banner ${r.outcome === 'goal' ? 'goal' : ''}`} data-testid="intervention-result">
       <OutcomeStage r={r} accent={view.club.primary_color} reducedMotion={reducedMotion} />
@@ -166,8 +178,11 @@ function ResultBanner({
           <Illustration
             scene={scene}
             shirt={view.club.primary_color}
+            rival={opponentShirt(view)}
             label={t(`ill.${scene}`)}
             maxWidth={420}
+            artScene={art?.scene}
+            variant={art?.variant}
           />
         </div>
       )}
@@ -287,9 +302,7 @@ function Situation({ inter, view }: { inter: Intervention; view: GameView }) {
   const { t, pct } = useI18n();
   const { send, busy } = useGame();
   const teammate = inter.teammate != null ? view.players[inter.teammate] : '';
-  const m = view.live_match;
-  const oppId = m ? (m.protagonist_side === 'home' ? m.fixture.away : m.fixture.home) : undefined;
-  const opponentColor = oppId != null ? view.clubs.find((c) => c.id === oppId)?.primary_color : undefined;
+  const opponentColor = opponentShirt(view);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const n = Number(e.key);
