@@ -302,6 +302,11 @@ async function setHidden(page: Page, hidden: boolean) {
 test('going to the background writes the autosave, and the QTE waits for the player', async ({ page }) => {
   test.setTimeout(120_000);
   const suspends: string[] = [];
+  const submits: string[] = [];
+  page.on('request', (r) => {
+    if (r.url().includes('/api/command') && (r.postData() ?? '').includes('"match_submit_qte"'))
+      submits.push(r.postData()!);
+  });
   page.on('response', async (r) => {
     if (!r.url().includes('/api/command') || !(r.request().postData() ?? '').includes('"suspend"')) return;
     const body = (await r.json().catch(() => null)) as { response?: { notice?: string | null } } | null;
@@ -352,12 +357,23 @@ test('going to the background writes the autosave, and the QTE waits for the pla
   // A finger is down when the app is interrupted: nothing must be submitted.
   const c = await scenePoint(page, 320, 150);
   const kind = (await qte.getAttribute('data-testid'))!;
-  if (kind === 'qte-power') await finger.press(c.x, c.y);
+  // The engine no longer serves the plain `power` QTE in a match (FOO-6/7/8): the
+  // finger goes down on the kinds that read a held press. A tap-only kind
+  // (timing, contact, save...) would submit on contact, so it is left alone.
+  const HOLD = ['strike', 'penalty', 'pass', 'control', 'distribution', 'aerial', 'rush_out'];
+  const holds = HOLD.some((k) => kind === `qte-${k}`);
+  test.info().annotations.push({ type: 'interrupted-qte', description: `${kind} (finger down: ${holds})` });
+  if (holds) await finger.press(c.x, c.y);
+  const before = submits.length;
   await setHidden(page, true);
+  // Longer than any QTE timeout: the clock is frozen, nothing may be submitted.
   await page.waitForTimeout(6_000);
   await expect(qte).toBeVisible();
-  if (kind === 'qte-power') await finger.lift();
+  if (holds) await finger.lift();
   await setHidden(page, false);
+  await page.waitForTimeout(300);
+  expect(submits.length, 'no measure sent while the app was interrupted').toBe(before);
+  await expect(qte).toBeVisible();
   // Match states are not saved in the background (engine rule).
   expect(suspends.at(-1)).toBe('none');
   await expect(qte).toBeVisible();

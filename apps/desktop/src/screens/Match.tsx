@@ -9,6 +9,7 @@ import type {
 } from '@fl/game-contracts';
 import { prefersTouch, type KeyMap, type TimingFeedback } from '@fl/qte';
 import { useGame } from '../engine/store';
+import { qteTextKey } from './qteText';
 import { cuesForMatchUpdate, sound } from '../audio/sound';
 import { useI18n } from '../i18n';
 import { clubById, Crest, useEventText } from '../ui/components';
@@ -187,12 +188,6 @@ function ResultBanner({
       </button>
     </div>
   );
-}
-
-/** Instruction text; the penalty has a dedicated one when the keeper does not read the aim. */
-function qteTextKey(spec: { kind: string; untimed: boolean }, touch = false): string {
-  if (spec.kind === 'penalty' && spec.untimed) return 'qte.penalty_untimed';
-  return `qte.${touch ? 'touch.' : ''}${spec.kind}`;
 }
 
 function QteHost({

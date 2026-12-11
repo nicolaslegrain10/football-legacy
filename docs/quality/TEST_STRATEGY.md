@@ -19,7 +19,7 @@
 
 Les E2E web testent le **vrai moteur Rust** via le pont HTTP, mais pas le runtime Tauri : c'est le rôle du smoke natif (Windows : US-020).
 
-Le projet `mobile` émule un téléphone dans Chromium ; ce n'est pas une WebView Android. Le cycle de vie natif (pause/reprise de l'activité, bouton Retour réel, encoches) reste à vérifier sur émulateur ou appareil une fois le portage Android (FOO-12) disponible.
+Le projet `mobile` émule un téléphone dans Chromium ; ce n'est pas une WebView Android. Le portage Android (FOO-12) est disponible : le job CI `android-smoke` vérifie sur émulateur le bouton Retour réel depuis un sous-écran (relayé à l'application) et `visibilitychange` à l'appui sur Accueil, avec une reprise du même processus (`tools/android-smoke.sh`, lignes `[fl-lifecycle]` lues dans logcat). Restent à vérifier sur émulateur ou appareil : les encoches et le mode bord à bord, ainsi qu'un parcours tactile complet de chaque QTE.
 
 ## Règles
 - Aucun test supprimé pour faire passer la CI.

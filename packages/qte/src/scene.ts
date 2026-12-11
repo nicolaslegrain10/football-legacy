@@ -188,7 +188,9 @@ export class QteScene extends Phaser.Scene {
     this.game.events.on(Phaser.Core.Events.HIDDEN, this.suspend, this);
     this.game.events.on(Phaser.Core.Events.VISIBLE, this.resume, this);
     this.game.events.on(Phaser.Core.Events.BLUR, this.interrupt, this);
-    this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.pointerTo(p));
+    this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
+      if (this.gestures.owns(p.id)) this.pointerTo(p);
+    });
     bindPad(this.input, (c, down) => this.control(c, down));
     this.events.once('shutdown', () => this.cleanup());
     this.events.once('destroy', () => this.cleanup());

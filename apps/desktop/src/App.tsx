@@ -77,18 +77,23 @@ function Shell({
   const { phase } = view;
 
   // Android back: leave a page for the hub; never quit in the middle of a match.
-  useBackHandler(() => {
-    if (phase === 'match') return true;
-    if (phase === 'post_match' && reportOpen) {
-      setReportOpen(false);
-      return true;
-    }
-    if (tab !== 'hub') {
-      setTab('hub');
-      return true;
-    }
-    return false;
-  });
+  useBackHandler(
+    () => {
+      if (phase === 'match') return true;
+      if (phase === 'post_match' && reportOpen) {
+        setReportOpen(false);
+        return true;
+      }
+      if (tab !== 'hub') {
+        setTab('hub');
+        return true;
+      }
+      return false;
+    },
+    true,
+    // Re-armed whenever Back has something to do: a tab, a match, the report.
+    phase === 'match' || (phase === 'post_match' && reportOpen) || tab !== 'hub',
+  );
 
   useEffect(() => {
     if (phase !== 'post_match') setReportOpen(false);

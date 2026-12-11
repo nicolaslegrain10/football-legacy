@@ -71,7 +71,9 @@ export class DefenceScene extends Phaser.Scene {
     this.game.events.on(Phaser.Core.Events.HIDDEN, this.suspend, this);
     this.game.events.on(Phaser.Core.Events.VISIBLE, this.resume, this);
     this.game.events.on(Phaser.Core.Events.BLUR, this.interrupt, this);
-    this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.gesture.pointerMove(sample(p)));
+    this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
+      if (this.finger.owns(p.id)) this.gesture.pointerMove(sample(p));
+    });
     bindPad(this.input, control);
     this.events.once('shutdown', () => this.cleanup());
     this.events.once('destroy', () => this.cleanup());
@@ -105,7 +107,7 @@ export class DefenceScene extends Phaser.Scene {
   /** Forgets the stroke and held inputs without submitting anything. */
   private interrupt(): void {
     this.finger.cancel();
-    this.gesture.held = {};
+    this.gesture.cancelPress();
   }
 
   override update(_time: number, delta: number): void {

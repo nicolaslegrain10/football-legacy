@@ -596,6 +596,63 @@ describe('touch input and life cycle (FOO-13)', () => {
     expect(sent.map((i) => i.kind)).toEqual(['power']);
   });
 
+  it('a second finger never moves the aim of the first', () => {
+    const direction: QteSpec = {
+      ...base,
+      kind: 'strike',
+      duration_ms: 3200,
+      charge_ms: 1000,
+      cue: null,
+      drift: 0,
+    };
+    const play = (withSecondFinger: boolean) => {
+      const { scene, sent } = mount(direction);
+      pointer('pointerdown', 1, 200, 100);
+      frames(scene, 5);
+      if (withSecondFinger) {
+        pointer('pointerdown', 2, 450, 200);
+        pointer('pointermove', 2, 450, 200);
+        frames(scene, 2);
+      }
+      pointer('pointerup', 1, 200, 100);
+      frames(scene, 2);
+      flush();
+      return sent;
+    };
+    const alone = play(false);
+    expect(alone).toHaveLength(1);
+    // Same aim (the extra frames only change the charge).
+    const aim = ({ aim_x, aim_y }: { aim_x: number; aim_y: number }) => ({ aim_x, aim_y });
+    expect(aim(play(true)[0] as never)).toEqual(aim(alone[0] as never));
+  });
+
+  it('a mouse hover without a press still aims', () => {
+    const direction: QteSpec = {
+      ...base,
+      kind: 'strike',
+      duration_ms: 3200,
+      charge_ms: 1000,
+      cue: null,
+      drift: 0,
+    };
+    const { scene, sent } = mount(direction);
+    pointer('pointermove', 0, 200, 100);
+    frames(scene, 2);
+    key('keydown', 'Space');
+    key('keyup', 'Space');
+    frames(scene, 2);
+    flush();
+    const hover = sent[0];
+    const b = mount(direction);
+    pointer('pointermove', 0, 450, 200);
+    frames(b.scene, 2);
+    key('keydown', 'Space');
+    key('keyup', 'Space');
+    frames(b.scene, 2);
+    flush();
+    expect(b.sent[0]).not.toEqual(hover);
+  });
+
   it('a finger lifted outside the canvas still ends the hold', () => {
     const { scene, sent } = mount(powerSpec);
     pointer('pointerdown', 1);

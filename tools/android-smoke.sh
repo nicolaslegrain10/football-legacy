@@ -129,18 +129,29 @@ tap_text() {
     if [ "$(find_node "$1" focus)" = focus ]; then adb shell input keyevent KEYCODE_ENTER; return 0; fi
   done
   ui_texts "UI tree when '$1' was not found"
-  grep -o '<node [^>]*Paramètres[^>]*>' "$OUT/ui.xml" | head -3
   return 1
 }
 wait_for() { for _ in $(seq 1 "$2"); do ui_has "$1" && return 0; sleep 2; done; return 1; }
+# Waits (bounded) for a line to show up in logcat. $1 fixed string, $2 tries, $3 file to keep.
+wait_log() {
+  for _ in $(seq 1 "$2"); do
+    adb logcat -d > "${3:-$OUT/logcat-wait.txt}"
+    grep -qF "$1" "${3:-$OUT/logcat-wait.txt}" && return 0
+    sleep 1
+  done
+  return 1
+}
+# Title-screen and Settings-screen texts (fr/en, game-data/localization: title.new, settings.involvement).
+TITLE_RE="Nouvelle carrière|New career"
+SETTINGS_RE="Implication en match|Match involvement"
 
 # Back button: a sub-screen (Settings) consumes it and returns to the title screen;
 # the app must stay alive. Before that, the title screen has no handler by design.
-if tap_text "Paramètres|Settings" && sleep 2 && ! ui_has "Nouvelle carrière|New career"; then
+if tap_text "Paramètres|Settings" && wait_for "$SETTINGS_RE" 10; then
   adb shell input keyevent KEYCODE_BACK
-  if wait_for "Nouvelle carrière|New career" 10 && [ -n "$(adb shell pidof "$PKG" | tr -d '\r')" ]; then
+  if wait_for "$TITLE_RE" 10 && ! ui_has "$SETTINGS_RE" && [ -n "$(adb shell pidof "$PKG" | tr -d '\r')" ]; then
     note "OK: Back from a sub-screen returned to the title screen, app still alive"
-    if adb logcat -d | grep -qF "$BACK_MARK"; then
+    if wait_log "$BACK_MARK" 10; then
       note "OK: the history guard relayed Back to the app handler"
     else
       note "FAIL: the back handler left no trace in logcat"; fail=1
@@ -154,21 +165,24 @@ else
 fi
 
 # Background: Home (onPause/onStop) must reach the page as visibilitychange.
+pid_before=$(adb shell pidof "$PKG" | tr -d '\r')
 adb logcat -c
 adb shell input keyevent KEYCODE_HOME
-sleep 5
-adb logcat -d > "$OUT/logcat-home.txt"
-if grep -qF "$BACKGROUND_MARK" "$OUT/logcat-home.txt"; then
+if wait_log "$BACKGROUND_MARK" 15 "$OUT/logcat-home.txt"; then
   note "OK: visibilitychange reached the page when the app went to the background"
 else
   note "FAIL: no visibilitychange seen after Home (onPause did not reach the WebView page)"; fail=1
 fi
 # Resume: the app comes back with its UI.
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
-if wait_for "Nouvelle carrière|New career" 15; then
-  note "OK: app resumed from the background with its UI"
+pid_after=$(adb shell pidof "$PKG" | tr -d '\r')
+if [ -z "$pid_before" ] || [ "$pid_before" != "$pid_after" ]; then
+  # monkey would silently restart a dead process: that is a cold start, not a resume.
+  note "FAIL: not a resume, the process changed or died while in the background (before: ${pid_before:-none}, after: ${pid_after:-none})"; fail=1
+elif wait_for "$TITLE_RE" 15; then
+  note "OK: app resumed from the background with the same process (pid $pid_after) and its UI"
 else
-  note "FAIL: app did not resume from the background"; fail=1
+  note "FAIL: app did not show its UI after the background"; fail=1
 fi
 
 adb logcat -d > "$OUT/logcat.txt"

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { BACK_MARK, BACKGROUND_MARK, BackStack, watchBackground } from './lifecycle';
+import { render } from '@testing-library/react';
+import { BACK_MARK, BACKGROUND_MARK, BackStack, useBackHandler, watchBackground } from './lifecycle';
 
 function setVisibility(v: 'hidden' | 'visible') {
   Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v });
@@ -86,5 +87,41 @@ describe('BackStack', () => {
     expect(h.pushState).toHaveBeenCalledTimes(2);
     expect(stack.onPop()).toBe(false);
     expect(h.pushState).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('back guard after a refused Back (FOO-13 review)', () => {
+  it('BackStack.rearm() restores the guard once a handler can consume Back again', () => {
+    const h = { pushState: vi.fn() };
+    const stack = new BackStack(h);
+    let tab = 'hub';
+    stack.push(() => {
+      if (tab === 'hub') return false;
+      tab = 'hub';
+      return true;
+    });
+    expect(stack.onPop()).toBe(false); // week, nothing to consume: the guard is spent
+    expect(h.pushState).toHaveBeenCalledTimes(1);
+    tab = 'club'; // the player opens a tab
+    stack.rearm();
+    expect(h.pushState).toHaveBeenCalledTimes(2);
+    stack.rearm(); // idempotent while armed
+    expect(h.pushState).toHaveBeenCalledTimes(2);
+    expect(stack.onPop()).toBe(true);
+  });
+
+  it('week, Back, tab: the guard is armed again so the next Back stays in the app (hook)', () => {
+    const push = vi.spyOn(window.history, 'pushState');
+    function Probe({ tab }: { tab: string }) {
+      useBackHandler(() => tab !== 'hub', true, tab !== 'hub');
+      return null;
+    }
+    const { rerender, unmount } = render(<Probe tab="hub" />);
+    const base = push.mock.calls.length;
+    window.dispatchEvent(new PopStateEvent('popstate')); // Back on the week: refused
+    rerender(<Probe tab="club" />);
+    expect(push.mock.calls.length).toBe(base + 1);
+    unmount();
+    push.mockRestore();
   });
 });

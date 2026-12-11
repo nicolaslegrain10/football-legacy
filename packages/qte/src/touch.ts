@@ -59,6 +59,15 @@ export class GestureTracker {
     return this.start !== null;
   }
 
+  /**
+   * Whether a move of pointer `id` counts: the owner's, or any pointer while
+   * no stroke is in progress (a mouse hovering to aim). A second finger never
+   * moves the aim of the first.
+   */
+  owns(id: number): boolean {
+    return this.start === null || id === this.pointerId;
+  }
+
   /** Returns false when another pointer already owns the gesture. */
   down(id: number, p: PointerSample): boolean {
     if (this.start) return false;

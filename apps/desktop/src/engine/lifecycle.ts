@@ -75,6 +75,15 @@ export class BackStack {
     return handled;
   }
 
+  /**
+   * Arms the guard again if it was spent. To call as soon as a handler can
+   * consume Back again (a tab opened, a match started): the guard entry is
+   * consumed by every Back, including one the handlers refused.
+   */
+  rearm(): void {
+    if (this.handlers.length > 0) this.arm();
+  }
+
   private arm(): void {
     if (this.armed) return;
     this.armed = true;
@@ -93,7 +102,7 @@ function sharedStack(): BackStack {
 }
 
 /** Registers a back handler while the component is mounted and `enabled`. */
-export function useBackHandler(handler: () => boolean, enabled = true): void {
+export function useBackHandler(handler: () => boolean, enabled = true, canConsume = false): void {
   const ref = useRef(handler);
   useEffect(() => {
     ref.current = handler;
@@ -102,4 +111,9 @@ export function useBackHandler(handler: () => boolean, enabled = true): void {
     if (!enabled) return;
     return sharedStack().push(() => ref.current());
   }, [enabled]);
+  // The guard is spent by every Back, even a refused one: arm it again as soon
+  // as this handler has something to consume (tab opened, match started).
+  useEffect(() => {
+    if (enabled && canConsume) sharedStack().rearm();
+  }, [enabled, canConsume]);
 }
