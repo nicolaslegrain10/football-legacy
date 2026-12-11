@@ -360,7 +360,6 @@ test('going to the background writes the autosave, and the QTE waits for the pla
   // The engine no longer serves the plain `power` QTE in a match (FOO-6/7/8): the
   // finger goes down on the kinds that read a held press. A tap-only kind
   // (timing, contact, save...) would submit on contact, so it is left alone.
-  const HOLD = ['strike', 'penalty', 'pass', 'control', 'distribution', 'aerial', 'rush_out'];
   const holds = HOLD.some((k) => kind === `qte-${k}`);
   test.info().annotations.push({ type: 'interrupted-qte', description: `${kind} (finger down: ${holds})` });
   if (holds) await finger.press(c.x, c.y);
@@ -480,6 +479,11 @@ for (const kind of ['timing', 'direction', 'sequence', 'power'] as const) {
   });
 }
 
+// Kinds that read a held press (the engine serves no plain `power` in a match since
+// FOO-6/7/8). Tap-only kinds (timing, contact, save...) act on contact and cannot show
+// that an interrupted press is dropped.
+const HOLD = ['strike', 'penalty', 'pass', 'control', 'distribution', 'aerial', 'rush_out'];
+
 // A held press interrupted by the background is dropped, not submitted. The
 // engine no longer serves the plain `power` QTE in a match (FOO-6/7/8), so the
 // bench also covers `strike`, a hold kind of the real match: the kind under
@@ -491,14 +495,16 @@ for (const kind of ['power', 'strike'] as const) {
     await page.goto(`/?qte-lab=${kind}`);
     const finger = await Finger.on(page);
     await page.locator('.qte-host canvas').waitFor();
-    // Hold kinds the engine serves in a match (power is only the legacy bench kind).
-    const holds = ['strike', 'penalty', 'pass', 'control', 'distribution'].includes(kind);
-    test.info().annotations.push({ type: 'interrupted-qte', description: `${kind} (finger down: ${holds})` });
-    if (kind === 'strike') expect(holds, 'the match-relevant kind must be a hold kind').toBe(true);
+    const host = page.locator('.qte-host');
     const c = await scenePoint(page, 320, 150);
     await finger.press(c.x, c.y);
+    // The scene itself reports that a press is in progress: the finger is really down.
+    await expect(host).toHaveAttribute('data-held', 'true');
+    test.info().annotations.push({ type: 'interrupted-qte', description: `${kind} (finger down: true)` });
     await page.waitForTimeout(300);
     await setHidden(page, true);
+    // The background drops the press at once, before anything else happens.
+    await expect(host).toHaveAttribute('data-held', 'false');
     // Longer than the QTE timeout: the clock is frozen.
     await page.waitForTimeout(8_000);
     await finger.lift();

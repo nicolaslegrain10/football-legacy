@@ -220,6 +220,8 @@ export class QteScene extends Phaser.Scene {
     this.held = {};
     this.powerStart = null;
     this.touchAt = null;
+    // The scene does not update while suspended: publish the dropped press now.
+    this.publishState();
   }
 
   private pointerTo(p: Phaser.Input.Pointer): void {
@@ -483,6 +485,8 @@ export class QteScene extends Phaser.Scene {
       if (el.dataset[k] !== v) el.dataset[k] = v;
     };
     set('phase', this.finished ? 'done' : 'playing');
+    // Is a press in progress? Read by the E2E tests to see that a finger is really down.
+    set('held', String(!!this.held.action));
     set('cueReady', String(this.cueReady()));
     set('ballX', String(Math.round(this.lastBall.x)));
     set('ballY', String(Math.round(this.lastBall.y)));
