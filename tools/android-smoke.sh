@@ -141,9 +141,9 @@ wait_log() {
   done
   return 1
 }
-# Title-screen and Settings-screen texts (fr/en, game-data/localization: title.new, settings.involvement).
+# Title-screen and Settings-screen texts (fr/en, game-data/localization: title.new, settings.high_contrast).
 TITLE_RE="Nouvelle carrière|New career"
-SETTINGS_RE="Implication en match|Match involvement"
+SETTINGS_RE="Contraste élevé|High contrast"
 
 # Back button: a sub-screen (Settings) consumes it and returns to the title screen;
 # the app must stay alive. Before that, the title screen has no handler by design.
