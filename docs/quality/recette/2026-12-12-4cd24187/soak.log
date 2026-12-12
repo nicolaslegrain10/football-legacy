@@ -1,0 +1,50 @@
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:25:1
+   |
+25 | rust-version = "1.80"
+   | ^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.rust-version`
+# Soak report (seed 2026, 2000 careers, 16 threads)
+
+## Results by position
+
+| Position | Careers | Retired | Failures | Retirement age | Seasons | Apps | Goals | Assists | Goals/app | Legacy | Peak overall | Plateau start age |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Gk | 250 | 250 | 0 | 34.8 (33–35) | 22.8 | 121 | 2 | 7 | 0.02 | 284 | 61.0 | 25.2 |
+| Cb | 250 | 250 | 0 | 34.8 (33–35) | 22.8 | 183 | 43 | 26 | 0.23 | 458 | 59.8 | 25.8 |
+| Fb | 250 | 250 | 0 | 34.5 (33–35) | 22.5 | 190 | 43 | 46 | 0.23 | 475 | 58.3 | 25.6 |
+| Dm | 250 | 250 | 0 | 34.6 (33–35) | 22.6 | 176 | 29 | 31 | 0.16 | 370 | 58.8 | 25.7 |
+| Cm | 250 | 250 | 0 | 34.7 (33–35) | 22.7 | 175 | 32 | 55 | 0.18 | 408 | 59.0 | 25.7 |
+| Am | 250 | 250 | 0 | 34.8 (33–35) | 22.8 | 156 | 29 | 40 | 0.18 | 220 | 61.3 | 25.8 |
+| W | 250 | 250 | 0 | 34.8 (33–35) | 22.8 | 193 | 71 | 57 | 0.37 | 369 | 61.6 | 25.7 |
+| St | 250 | 250 | 0 | 34.9 (33–35) | 22.9 | 182 | 80 | 45 | 0.44 | 346 | 61.7 | 25.8 |
+
+Plateau start age: first age within one point of the career's best rating (same definition as `balance-report`).
+
+## Average overall rating by age (end of season)
+
+Each cell is the mean over the careers that reached that age, with their number in parentheses: the sample shrinks with age (survivors), so compare cells only with their headcount in view.
+
+| Position | 14 | 16 | 18 | 20 | 23 | 26 | 30 | 34 |
+|---|---|---|---|---|---|---|---|---|
+| Gk | 50.1 (n=250) | 53.0 (n=250) | 55.5 (n=250) | 57.4 (n=250) | 59.2 (n=250) | 60.3 (n=250) | 60.9 (n=250) | 61.3 (n=226) |
+| Cb | 44.1 (n=250) | 48.4 (n=250) | 52.2 (n=250) | 55.2 (n=250) | 57.6 (n=250) | 59.0 (n=250) | 59.8 (n=250) | 58.2 (n=229) |
+| Fb | 42.2 (n=250) | 46.7 (n=250) | 50.4 (n=250) | 53.5 (n=250) | 56.0 (n=250) | 57.5 (n=250) | 58.1 (n=250) | 54.5 (n=195) |
+| Dm | 43.2 (n=250) | 47.5 (n=250) | 51.0 (n=250) | 53.9 (n=250) | 56.5 (n=250) | 58.0 (n=250) | 58.8 (n=250) | 58.1 (n=208) |
+| Cm | 43.3 (n=250) | 47.7 (n=250) | 51.2 (n=250) | 54.2 (n=250) | 56.7 (n=250) | 58.2 (n=250) | 59.0 (n=250) | 57.6 (n=214) |
+| Am | 46.5 (n=250) | 50.9 (n=250) | 54.2 (n=250) | 56.8 (n=250) | 59.1 (n=250) | 60.5 (n=250) | 61.3 (n=250) | 60.8 (n=228) |
+| W | 45.3 (n=250) | 50.0 (n=250) | 53.9 (n=250) | 57.0 (n=250) | 59.3 (n=250) | 60.8 (n=250) | 61.4 (n=250) | 56.6 (n=234) |
+| St | 45.1 (n=250) | 49.9 (n=250) | 53.8 (n=250) | 56.8 (n=250) | 59.4 (n=250) | 60.9 (n=250) | 61.7 (n=250) | 58.8 (n=239) |
+
+## Performance (wall clock, not reproducible)
+
+- Total: 366.9 s wall clock, 45440 seasons simulated
+- Wall-clock time per season: 128.7 ms · per career: 2925 ms (measured inside each of the 16 threads, so inflated by contention: not CPU time)
+- Save size at retirement (JSON, completed careers): median 1651 kB · p95 1750 kB · max 1830 kB
+
+## Failures: 0
+
+
+RESULT: ALL CAREERS COMPLETED

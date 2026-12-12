@@ -1,0 +1,523 @@
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:25:1
+   |
+25 | rust-version = "1.80"
+   | ^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.rust-version`
+warning: workspace (manifest) generated 1 warning
+   Compiling fl-domain v0.1.0 (crates/domain)
+   Compiling fl-simulation v0.1.0 (crates/simulation)
+   Compiling fl-persistence v0.1.0 (crates/persistence)
+   Compiling fl-game-api v0.1.0 (crates/game-api)
+   Compiling fl-simulation-cli v0.1.0 (crates/simulation-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 12.23s
+     Running unittests src/lib.rs (target/debug/build/fl-domain/12551ff20622929f/out/fl_domain-12551ff20622929f)
+
+running 118 tests
+test attributes::export_bindings_attrgroup ... ok
+test attributes::export_bindings_attr ... ok
+test career::export_bindings_ambition ... ok
+test career::export_bindings_difficulty ... ok
+test career::export_bindings_extraactivity ... ok
+test career::export_bindings_intensity ... ok
+test career::export_bindings_familybackground ... ok
+test career::export_bindings_involvement ... ok
+test career::export_bindings_journalentry ... ok
+test career::export_bindings_relationship ... ok
+test career::export_bindings_trainingfocus ... ok
+test career::export_bindings_attrdelta ... ok
+test attributes::export_bindings_attributes ... ok
+test contracts::export_bindings_advancetarget ... ok
+test contracts::export_bindings_apierror ... ok
+test contracts::export_bindings_award ... ok
+test career::export_bindings_seasonrecord ... ok
+test career::export_bindings_progresspoint ... ok
+test contracts::export_bindings_countryview ... ok
+test contracts::export_bindings_eventchoiceview ... ok
+test contracts::export_bindings_eventoutcomeview ... ok
+test career::export_bindings_settings ... ok
+test contracts::export_bindings_lineupview ... ok
+test contracts::export_bindings_objective ... ok
+test contracts::export_bindings_phase ... ok
+test contracts::export_bindings_eventview ... ok
+test contracts::export_bindings_potentialestimate ... ok
+test career::export_bindings_weekplan ... ok
+test contracts::export_bindings_saveslotinfo ... ok
+test contracts::export_bindings_catalog ... ok
+test contracts::export_bindings_clubview ... ok
+test contracts::export_bindings_squadstatus ... ok
+test contracts::export_bindings_playercard ... ok
+test employment::export_bindings_agentstrategy ... ok
+test contracts::export_bindings_leagueview ... ok
+test contracts::export_bindings_positionarchetypes ... ok
+test employment::export_bindings_biochapter ... ok
+test employment::export_bindings_bioline ... ok
+test employment::export_bindings_agentview ... ok
+test contracts::export_bindings_seasonsummary ... ok
+test career::export_bindings_trainingreport ... ok
+test employment::export_bindings_contractterms ... ok
+test employment::export_bindings_headline ... ok
+test employment::export_bindings_finances ... ok
+test employment::export_bindings_halloffameentry ... ok
+test career::export_bindings_newcareerinput ... ok
+test employment::export_bindings_lifestyle ... ok
+test employment::export_bindings_honour ... ok
+test employment::export_bindings_biography ... ok
+test employment::export_bindings_loan ... ok
+test employment::export_bindings_nationalcategory ... ok
+test employment::export_bindings_offerkind ... ok
+test employment::export_bindings_contractoffer ... ok
+test employment::export_bindings_offerstatus ... ok
+test employment::export_bindings_negotiationround ... ok
+test employment::export_bindings_retirementview ... ok
+test employment::export_bindings_rivalry ... ok
+test employment::export_bindings_sponsorclause ... ok
+test contracts::export_bindings_protagonistview ... ok
+test employment::export_bindings_playercontract ... ok
+test employment::export_bindings_internationalview ... ok
+test employment::export_bindings_positionoption ... ok
+test employment::export_bindings_squadrole ... ok
+test employment::export_bindings_tone ... ok
+test employment::export_bindings_rivalview ... ok
+test employment::export_bindings_sponsoroffer ... ok
+test employment::export_bindings_tournamentstage ... ok
+test matchday::export_bindings_actionkind ... ok
+test employment::export_bindings_sponsordeal ... ok
+test employment::export_bindings_tournamentrecord ... ok
+test matchday::export_bindings_contexttag ... ok
+test employment::export_bindings_lifeview ... ok
+test matchday::export_bindings_distributiontarget ... ok
+test matchday::export_bindings_executiongrade ... ok
+test matchday::export_bindings_gesturecue ... ok
+test employment::export_bindings_contractview ... ok
+test matchday::export_bindings_matcheventkind ... ok
+test matchday::export_bindings_defencecue ... ok
+test matchday::export_bindings_outcomekind ... ok
+test matchday::export_bindings_qteinput ... ok
+test matchday::export_bindings_playerline ... ok
+test matchday::export_bindings_choiceview ... ok
+test matchday::export_bindings_qtekey ... ok
+test matchday::export_bindings_qtekind ... ok
+test matchday::export_bindings_matchevent ... ok
+test matchday::export_bindings_side ... ok
+test matchday::export_bindings_defencefinish ... ok
+test matchday::export_bindings_situationkind ... ok
+test matchday::export_bindings_teamstats ... ok
+test contracts::export_bindings_command ... ok
+test matchday::export_bindings_verdict ... ok
+test player::export_bindings_archetype ... ok
+test player::export_bindings_dynamicstate ... ok
+test player::export_bindings_foot ... ok
+test player::export_bindings_personality ... ok
+test matchday::export_bindings_qtespec ... ok
+test player::export_bindings_position ... ok
+test matchday::export_bindings_interventionresult ... ok
+test tests::attributes_clamp_and_weight ... ok
+test tests::command_json_shape_is_tagged ... ok
+test tests::every_attr_listed_once ... ok
+test player::export_bindings_seasonstats ... ok
+test world::export_bindings_fixtureresult ... ok
+test world::export_bindings_formation ... ok
+test world::export_bindings_fixture ... ok
+test world::export_bindings_gamedate ... ok
+test world::export_bindings_philosophy ... ok
+test contracts::export_bindings_matchview ... ok
+test world::export_bindings_tablerow ... ok
+test matchday::export_bindings_intervention ... ok
+test world::export_bindings_coach ... ok
+test world::export_bindings_club ... ok
+test world::export_bindings_competition ... ok
+test player::export_bindings_player ... ok
+test matchday::export_bindings_matchreport ... ok
+test career::export_bindings_career ... ok
+test contracts::export_bindings_gameview ... ok
+test contracts::export_bindings_response ... ok
+
+test result: ok. 118 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+     Running unittests src/lib.rs (target/debug/build/fl-game-api/ff84378278d24d7d/out/fl_game_api-ff84378278d24d7d)
+
+running 9 tests
+test tests::json_envelope_reports_errors ... ok
+test tests::an_oversized_import_is_refused_with_a_typed_error ... ok
+test tests::the_default_manual_save_label_with_the_longest_names_still_saves ... ok
+test tests::suspend_writes_the_autosave_outside_matches ... ok
+test tests::full_loop_through_api_with_save_and_restore ... ok
+test tests::retiring_records_the_career_in_the_hall_of_fame ... ok
+test tests::loading_an_incoherent_stored_save_is_refused_and_api_stays_usable ... ok
+test tests::importing_a_save_with_an_unknown_club_is_refused_and_api_stays_usable ... ok
+test tests::a_ten_season_export_imports_and_resumes_identically ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.45s
+
+     Running tests/catalog.rs (target/debug/build/fl-game-api/91a4855442fea920/out/catalog-91a4855442fea920)
+
+running 3 tests
+test get_catalog_returns_the_countries_of_the_game_data ... ok
+test other_commands_do_not_send_the_catalog ... ok
+test get_catalog_over_json_uses_the_snake_case_command ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/resilience.rs (target/debug/build/fl-game-api/b8ffa3f77236abfc/out/resilience-b8ffa3f77236abfc)
+
+running 3 tests
+test a_panic_over_the_http_bridge_returns_internal_and_get_view_works ... ok
+test a_panic_over_ipc_returns_internal_and_the_next_command_is_served ... ok
+test a_rejected_command_is_not_logged_nor_autosaved ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running unittests src/lib.rs (target/debug/build/fl-persistence/72222ae929a09557/out/fl_persistence-72222ae929a09557)
+
+running 16 tests
+test tests::hall_of_fame_is_sorted_by_legacy_and_upserted_by_career ... ok
+test tests::a_version_1_database_is_migrated_to_the_hall_of_fame_schema ... ok
+test tests::import_refuses_an_oversized_file_before_parsing ... ok
+test tests::import_refuses_a_missing_protagonist_without_panicking ... ok
+test tests::import_refuses_an_unknown_club_without_writing ... ok
+test tests::delete_keeps_a_backup ... ok
+test tests::roundtrip_is_lossless ... ok
+test tests::file_database_persists_across_reopen ... ok
+test tests::rejects_bad_slot_names_and_incompatible_imports ... ok
+test tests::loading_an_incoherent_stored_save_is_refused ... ok
+test tests::labels_are_limited_to_80_characters ... ok
+test tests::corrupted_save_is_detected_and_backup_recovers ... ok
+test tests::overwrite_keeps_backup_and_limits_them ... ok
+test tests::a_valid_export_imports_and_loads_identically ... ok
+test tests::corrupted_imports_never_panic ... ok
+test tests::mid_season_save_resumes_identically ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+     Running unittests src/lib.rs (target/debug/build/fl-simulation/ad8ae2edd9ca6767/out/fl_simulation-ad8ae2edd9ca6767)
+
+running 23 tests
+test cadence::tests::plan_is_deterministic ... ok
+test cadence::tests::quota_opens_one_window_at_a_time ... ok
+test cadence::tests::reschedule_delays_the_next_opportunity ... ok
+test cadence::tests::full_match_targets_ten_evenly_spread ... ok
+test cadence::tests::target_follows_time_on_the_pitch ... ok
+test match_engine::planned_context_tests::late_tight_scores_change_the_kind_not_the_number_of_moments ... ok
+test rng::tests::known_first_value_is_stable ... ok
+test rng::tests::same_seed_same_sequence ... ok
+test rng::tests::streams_are_independent ... ok
+test training::tests::age_factor_is_monotonic ... ok
+test training::tests::headroom_diminishes ... ok
+test rng::tests::weighted_index_respects_zero_weights ... ok
+test rng::tests::f32_in_unit_interval_and_mean ... ok
+test calendar::tests::every_pair_meets_home_and_away ... ok
+test calendar::tests::table_points_match_results ... ok
+test calendar::tests::no_club_plays_twice_in_a_week ... ok
+test match_engine::planned_context_tests::a_natural_chance_keeps_its_xg_when_played_and_older_pending_data_still_loads ... ok
+test game::tests::a_handler_failing_after_a_modification_changes_nothing ... ok
+test game::tests::a_valid_command_advances_and_is_logged ... ok
+test game::tests::a_panic_inside_a_command_leaves_the_last_sane_state ... ok
+test game::tests::advance_until_failing_at_the_third_step_is_rolled_back ... ok
+test game::tests::replay_of_the_log_always_equals_the_state ... ok
+test match_engine::planned_context_tests::the_engine_opens_more_direct_chances_when_trailing_than_when_leading_late ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+
+     Running tests/cadence.rs (target/debug/build/fl-simulation/95cf435d523a6feb/out/cadence-95cf435d523a6feb)
+
+running 11 tests
+test matches_without_the_character_are_unchanged_by_the_cadence ... ok
+test cadence_is_deterministic ... ok
+test choices_without_qte_do_not_count ... ok
+test youth_matches_scale_with_their_length ... ok
+test refusals_do_not_use_up_the_qte_cap ... ok
+test the_displayed_target_follows_the_character_off_the_pitch ... ok
+test situations_follow_the_position_and_are_not_all_shots ... ok
+test no_qte_outside_the_time_on_the_pitch ... ok
+test the_character_does_not_take_simulated_open_play_shots_outside_qte_windows ... ok
+test the_character_never_takes_a_penalty_without_a_qte ... ok
+test ten_qtes_in_a_full_standard_match_for_every_position ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.14s
+
+     Running tests/continuous.rs (target/debug/build/fl-simulation/110bb20a1ab0a1c8/out/continuous-110bb20a1ab0a1c8)
+
+running 6 tests
+test every_event_declares_an_age_range_or_any_age ... ok
+test validation_rejects_an_event_without_age_and_names_its_file ... ok
+test older_player_advice_can_fire_at_fifteen_but_not_at_thirty ... ok
+test youth_clubs_leave_the_world_once_the_character_is_a_senior ... ok
+test a_thirty_year_old_never_gets_a_youth_event ... ok
+test events_written_for_teenagers_never_reach_adults ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.79s
+
+     Running tests/data_injection.rs (target/debug/build/fl-simulation/8668409df475fc4f/out/data_injection-8668409df475fc4f)
+
+running 10 tests
+test manifest_lists_every_data_file ... ok
+test get_catalog_is_a_read_only_command ... ok
+test catalog_lists_archetypes_per_position ... ok
+test embedded_data_loads_and_validates_countries ... ok
+test data_folder_loads_the_same_data_set_as_the_embedded_one ... ok
+test country_used_by_a_club_must_be_declared ... ok
+test malformed_and_duplicate_country_codes_are_rejected ... ok
+test unknown_country_code_fails_citing_the_file_and_the_code ... ok
+test additional_pack_with_a_new_competition_is_valid_without_code_change ... ok
+test engine_uses_the_injected_data_not_the_embedded_one ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/defensive_qte.rs (target/debug/build/fl-simulation/91272125edb1743d/out/defensive_qte-91272125edb1743d)
+
+running 19 tests
+test aerial_duel_needs_placement_and_timing ... ok
+test distribution_needs_a_free_target_and_the_right_dose ... ok
+test interception_cuts_the_passing_lane ... ok
+test invalid_measurements_are_refused ... ok
+test rush_out_closes_the_angle ... ok
+test save_reads_the_trajectory_and_the_dive ... ok
+test tackle_reads_the_ball_contact_window ... ok
+test cues_are_deterministic_for_a_seed ... ok
+test a_shot_that_beats_the_keeper_but_misses_the_frame_is_counted_and_never_saved ... ok
+test defensive_specs_are_complete_and_incoherent_ones_are_refused ... ok
+test each_defensive_action_stages_its_own_gesture ... ok
+test a_rush_out_beaten_by_the_gesture_is_never_a_save ... ok
+test let_my_player_execute_still_works_on_gestures ... ok
+test tackle_outcomes_follow_the_gesture ... ok
+test keeper_saves_follow_the_dive ... ok
+test rush_out_and_distribution_outcomes_follow_the_gesture ... ok
+test interception_and_aerial_outcomes_follow_the_gesture ... ok
+test a_shot_shown_on_target_never_ends_wide ... ok
+test let_my_player_execute_saves_like_the_automatic_keeper ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.62s
+
+     Running tests/employment.rs (target/debug/build/fl-simulation/99f5fb7c04daf36e/out/employment-99f5fb7c04daf36e)
+
+running 17 tests
+test offers_cannot_be_handled_outside_the_season_review ... ok
+test hiring_an_agent_through_the_event_is_recorded ... ok
+test no_professional_offer_before_seventeen ... ok
+test modest_demands_are_signed_and_close_every_other_offer ... ok
+test an_amateur_without_agent_or_scouts_gets_no_offer ... ok
+test a_goalkeeper_of_the_same_level_is_also_offered_a_contract ... ok
+test an_academy_releases_a_player_far_below_its_level ... ok
+test absurd_demands_end_the_talks_within_the_round_limit ... ok
+test unanswered_offers_expire_with_the_new_season ... ok
+test saves_from_before_lot_9_still_load ... ok
+test signing_elsewhere_moves_the_character_at_the_new_season ... ok
+test the_extension_clause_is_triggered_when_the_player_is_still_wanted ... ok
+test counter_offers_move_towards_the_demand_and_stay_within_the_club_limits ... ok
+test a_weak_player_gets_nothing_even_with_an_agent ... ok
+test an_agent_network_brings_outside_offers_for_a_good_player ... ok
+test better_players_get_better_roles_and_wages ... ok
+test negotiation_is_deterministic_and_replayable ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+
+     Running tests/engine.rs (target/debug/build/fl-simulation/95058158286d51cd/out/engine-95058158286d51cd)
+
+running 26 tests
+test invalid_career_input_rejected ... ok
+test new_career_has_an_established_position_rival ... ok
+test qte_quality_is_monotonic_and_bounded ... ok
+test ratings_are_clamped ... ok
+test form_and_coach_trust_decide_the_starting_place ... ok
+test academy_trial_depends_on_the_player ... ok
+test commands_rejected_in_wrong_phase ... ok
+test narrative_choice_has_consequences ... ok
+test intervention_flow_choose_qte_resolve ... ok
+test simulate_rest_completes_match_without_penalising_heavily ... ok
+test training_focus_has_observable_effect ... ok
+test advance_until_next_match_equals_week_by_week ... ok
+test advance_until_season_end_plays_everything_and_stops_on_events ... ok
+test weekly_progress_is_recorded_for_charts ... ok
+test season_invariants_hold ... ok
+test joining_an_academy_moves_the_character_to_a_new_league ... ok
+test same_seed_same_commands_same_world ... ok
+test replay_from_command_log_is_identical ... ok
+test a_substitute_who_comes_on_gets_a_qte_when_his_target_is_at_least_one ... ok
+test three_seasons_progress_and_age ... ok
+test match_statistics_are_coherent ... ok
+test qte_outcomes_are_nuanced ... ok
+test follow_up_events_chain_with_same_character ... ok
+test a_benched_outfield_character_never_goes_in_goal ... ok
+test defenders_and_keepers_get_coherent_interventions ... ok
+test match_reactive_events_respect_their_conditions ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.51s
+
+     Running tests/field_qte.rs (target/debug/build/fl-simulation/597816cdf58d9b52/out/field_qte-597816cdf58d9b52)
+
+running 20 tests
+test control_cushions_the_trajectory_and_turns_away_from_pressure ... ok
+test dribble_reads_the_defender ... ok
+test extreme_timings_are_clamped_not_overflowed ... ok
+test invalid_measurements_are_rejected ... ok
+test pass_leads_a_moving_target_and_avoids_the_interceptor ... ok
+test cue_carries_the_gauge_and_flight_parameters_the_ui_stages ... ok
+test control_cue_ball_is_faster_on_the_counter ... ok
+test a_very_slow_measure_still_resolves_the_intervention ... ok
+test letting_the_character_execute_still_works ... ok
+test three_distinct_families_replace_arbitrary_sequences ... ok
+test zone_shapes_the_dribble_commit ... ok
+test built_specs_are_complete_and_incoherent_ones_are_detected ... ok
+test cues_are_deterministic_for_a_seed ... ok
+test foot_sets_the_weak_side_and_the_weak_foot_tag_narrows_tolerances ... ok
+test pass_cue_follows_pressure_and_zone ... ok
+test ui_kinematics_fixture_matches_the_engine ... ok
+test pressure_makes_the_defender_commit_earlier_and_press_at_control ... ok
+test forced_failures_resolve_as_lost_balls ... ok
+test automatic_simulation_emits_no_gesture_interception_event ... ok
+test dribble_execution_matters_without_guarantee ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+     Running tests/gesture_qte.rs (target/debug/build/fl-simulation/7f5eb7d86b38ba78/out/gesture_qte-7f5eb7d86b38ba78)
+
+running 13 tests
+test attacking_gestures_use_the_three_new_mechanics ... ok
+test contact_aim_must_stay_within_the_goal_width ... ok
+test contact_timing_deflects_the_ball ... ok
+test gesture_measurements_are_validated ... ok
+test penalty_keeper_reads_a_telegraphed_aim ... ok
+test strike_reads_aim_and_power ... ok
+test over_hit_strike_goes_over_the_bar ... ok
+test off_target_penalty_is_missed_without_a_save ... ok
+test off_target_strike_is_always_wide ... ok
+test off_target_header_and_volley_are_wide ... ok
+test off_target_shot_still_credits_the_passer ... ok
+test telegraphed_penalty_is_saved_more_often ... ok
+test placed_strike_scores_more_than_a_central_one_but_never_always ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.61s
+
+     Running tests/international.rs (target/debug/build/fl-simulation/201c8794494d3b8f/out/international-201c8794494d3b8f)
+
+running 7 tests
+test senior_call_ups_need_a_high_level_and_a_good_club ... ok
+test a_nationality_without_national_team_data_is_never_called ... ok
+test an_average_youngster_is_not_called_up ... ok
+test a_strong_youngster_is_called_up_and_caps_do_not_count_for_his_club ... ok
+test youth_national_teams_leave_the_world_once_the_character_is_a_senior ... ok
+test the_youth_tournament_is_played_at_season_end ... ok
+test a_career_with_international_windows_replays_identically ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+
+     Running tests/legacy.rs (target/debug/build/fl-simulation/640575efd3113238/out/legacy-640575efd3113238)
+
+running 6 tests
+test a_position_change_must_suit_the_character ... ok
+test at_forty_the_character_must_retire ... ok
+test retirement_is_decided_at_a_season_review_from_thirty ... ok
+test veterans_lose_pace_and_professionals_lose_less ... ok
+test the_biography_tells_each_moment_once ... ok
+test a_full_career_has_a_coherent_biography_and_replays ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.68s
+
+     Running tests/life.rs (target/debug/build/fl-simulation/eb2bdf17aa2435d1/out/life-eb2bdf17aa2435d1)
+
+running 9 tests
+test a_rival_of_the_same_generation_is_picked_in_another_club ... ok
+test rival_events_bind_the_rival_wherever_he_plays ... ok
+test lifestyle_depends_on_age_and_means ... ok
+test saves_from_before_lot_13_still_load ... ok
+test head_to_head_counts_only_matches_both_played ... ok
+test an_image_clause_ends_the_deal_after_bad_press ... ok
+test media_attention_brings_sponsor_offers_that_pay_at_the_next_review ... ok
+test the_rival_follows_the_character_to_his_new_league ... ok
+test every_headline_is_localised_and_the_feed_is_bounded ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+
+     Running tests/pyramid.rs (target/debug/build/fl-simulation/fc1b7fb675485ec6/out/pyramid-fc1b7fb675485ec6)
+
+running 10 tests
+test at_eighteen_an_unsigned_player_joins_the_senior_pyramid ... ok
+test an_academy_contract_leads_to_the_first_team_at_eighteen ... ok
+test young_careers_do_not_simulate_senior_divisions ... ok
+test a_player_whose_contract_runs_out_becomes_a_free_agent ... ok
+test academies_do_not_make_offers_to_adults ... ok
+test a_standout_player_attracts_transfer_bids_from_bigger_clubs ... ok
+test promotion_and_relegation_swap_clubs_between_divisions ... ok
+test background_divisions_are_played_and_produce_statistics ... ok
+test a_young_pro_who_does_not_play_is_offered_a_loan ... ok
+test a_long_career_with_the_pyramid_replays_identically ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.29s
+
+     Running tests/validate.rs (target/debug/build/fl-simulation/445a71bf775c80ce/out/validate-445a71bf775c80ce)
+
+running 17 tests
+test match_in_progress_is_checked ... ok
+test match_away_club_lines_bound_and_pending_are_enforced ... ok
+test missing_protagonist_is_refused ... ok
+test unknown_current_club_is_refused ... ok
+test unknown_squad_player_and_stale_next_id_are_refused ... ok
+test unknown_clubs_anywhere_are_refused ... ok
+test every_collection_bound_is_enforced ... ok
+test oversized_collections_are_refused ... ok
+test leagues_and_player_keys_are_checked ... ok
+test remaining_bounds_and_match_rules_are_enforced ... ok
+test offers_and_national_teams_are_checked ... ok
+test contract_and_loan_clubs_must_exist ... ok
+test a_past_loan_may_name_a_club_that_no_longer_exists ... ok
+test a_contract_for_next_season_with_an_unknown_club_is_refused ... ok
+test autoplayed_goalkeeper_career_is_always_valid ... ok
+test autoplayed_defender_career_is_always_valid ... ok
+test autoplayed_striker_career_is_always_valid ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 23.33s
+
+     Running tests/world.rs (target/debug/build/fl-simulation/e6f69f7a0b79c49b/out/world-e6f69f7a0b79c49b)
+
+running 6 tests
+test a_statistical_match_is_consistent_with_its_goal_events ... ok
+test the_stronger_side_wins_more_statistical_matches ... ok
+test leagues_abroad_are_played_and_their_players_are_mostly_local ... ok
+test signing_abroad_moves_the_character_and_his_new_country_gets_the_detail ... ok
+test without_a_connected_agent_no_club_abroad_calls ... ok
+test veterans_retire_and_academies_refill_the_squads ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.85s
+
+     Running unittests src/main.rs (target/debug/build/fl-simulation-cli/d32704a679310513/out/football_legacy_sim-d32704a679310513)
+
+running 9 tests
+test soak::tests::demo_saves_reach_the_exact_ages_for_seeds_7_and_4 ... ignored, whole careers: run in the CI soak job, in release
+test soak::tests::full_careers_retire_and_are_reproducible_across_thread_counts ... ignored, whole careers: run in the CI soak job, in release
+test soak::tests::a_clean_run_exits_zero ... ok
+test soak::tests::a_failed_career_is_reported_and_makes_the_exit_code_one ... ok
+test soak::tests::zero_careers_is_refused ... ok
+test soak::tests::a_panic_becomes_a_failure_naming_the_career ... ok
+test soak::tests::a_career_that_never_retires_fails_with_its_seed_and_index ... ok
+test soak::tests::demo_saves_hit_the_exact_ages_with_a_neutral_label ... ok
+test soak::tests::truncated_soak_covers_every_position_whatever_the_thread_count ... ok
+
+test result: ok. 7 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 1.12s
+
+   Doc-tests fl_domain
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests fl_game_api
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests fl_persistence
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests fl_simulation
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

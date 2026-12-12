@@ -1,0 +1,12 @@
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:25:1
+   |
+25 | rust-version = "1.80"
+   | ^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.rust-version`
+OK — demo-13: age 13 (seed 7) in target/recette/20261212T181004-4cd24187/demo-saves.sqlite
+OK — demo-18: age 18 (seed 7) in target/recette/20261212T181004-4cd24187/demo-saves.sqlite
+OK — demo-26: age 26 (seed 7) in target/recette/20261212T181004-4cd24187/demo-saves.sqlite
+OK — demo-34: age 34 (seed 7) in target/recette/20261212T181004-4cd24187/demo-saves.sqlite

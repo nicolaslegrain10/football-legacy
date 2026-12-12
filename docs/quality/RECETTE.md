@@ -55,7 +55,64 @@ cargo run --release -p fl-simulation-cli -- demo-saves --db apps/desktop/target/
 
 Noter pour chaque scénario la date, le commit (`git rev-parse HEAD`), la machine et l'écran concerné.
 
-## 3. Résultats mesurés — 2026-12-04, commit `01abd8af`
+## 3. Résultats mesurés — 2026-12-12, commit `4cd24187`
+
+Exécution : `tools/recette.sh` (avec `SKIP_E2E=1`) lancé le 2026-12-12 à 18:10:04 (+01:00) sur `main` `4cd2418732ed2af7c1a3507406b842b141707808`, qui contient #14 à #19 (cadence, QTE contextualisés, Android, tactile) et #20 à #33, arbre propre. Linux, 16 cœurs, cargo 1.100.1, node 26.8.1, pnpm 10.28.0. Journaux bruts : [recette/2026-12-12-4cd24187/](recette/2026-12-12-4cd24187/SUMMARY.md) (chemins de la machine retirés). **`pnpm e2e` et les captures n'ont pas été rejoués** : la commande de sérialisation des ports (`flock` sur le verrou partagé) a été refusée à l'exécution dans l'environnement de cette session ; ils restent à rejouer (§6).
+
+| Étape | Résultat | Durée |
+|---|---|---|
+| `cargo fmt --check`, `cargo clippy -D warnings` | OK | 22 s |
+| `cargo test` | **356 passés** · 0 échec · 2 ignorés (les 2 carrières entières, rejouées ci-dessous) | 103 s |
+| `cargo test --release -p fl-simulation-cli -- --ignored` | **2 passés** · 0 échec | 12 s |
+| Front (typecheck, lint, Vitest) | OK · **224 passés** (qte 137, desktop 87) | 7 s |
+| Prettier | OK | 2 s |
+| `validate-data` | OK — 38 clubs, 7 compétitions, 51 événements, 4 agents, 3 viviers de noms, 10 pays | 4 s |
+| `replay-check --seed 7` | OK — 27 commandes rejouées à l'identique (154 063 octets) | 18 s |
+| `balance-report` (graine 42) | **ALL WITHIN TARGETS** (75 métriques) | 128 s |
+| `soak --careers 2000 --seed 2026` | **2 000 carrières complètes, 0 échec** | 367 s |
+| `demo-saves --seed 7` | OK — `demo-13`, `demo-18`, `demo-26`, `demo-34` écrites et relues | 2 s |
+| `benchmark --careers 200` | 6,0 ms par saison jeune, 0,55 ms par semaine | 1 s |
+| `pnpm e2e`, captures Playwright | **Non lancés** (voir ci-dessus) | — |
+
+### Carrières complètes par poste (soak, graine 2026, 250 carrières par poste)
+
+| Poste | Retraités | Échecs | Âge de retraite (min–max) | Saisons | Matchs | Buts | Passes déc. | Buts/match | Héritage | Note max | Début du plateau |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Gk | 250 | 0 | 34,8 (33–35) | 22,8 | 121 | 2 | 7 | 0,02 | 284 | 61,0 | 25,2 |
+| Cb | 250 | 0 | 34,8 (33–35) | 22,8 | 183 | 43 | 26 | 0,23 | 458 | 59,8 | 25,8 |
+| Fb | 250 | 0 | 34,5 (33–35) | 22,5 | 190 | 43 | 46 | 0,23 | 475 | 58,3 | 25,6 |
+| Dm | 250 | 0 | 34,6 (33–35) | 22,6 | 176 | 29 | 31 | 0,16 | 370 | 58,8 | 25,7 |
+| Cm | 250 | 0 | 34,7 (33–35) | 22,7 | 175 | 32 | 55 | 0,18 | 408 | 59,0 | 25,7 |
+| Am | 250 | 0 | 34,8 (33–35) | 22,8 | 156 | 29 | 40 | 0,18 | 220 | 61,3 | 25,8 |
+| W | 250 | 0 | 34,8 (33–35) | 22,8 | 193 | 71 | 57 | 0,37 | 369 | 61,6 | 25,7 |
+| St | 250 | 0 | 34,9 (33–35) | 22,9 | 182 | 80 | 45 | 0,44 | 346 | 61,7 | 25,8 |
+
+### Trajectoire : note générale moyenne en fin de saison (effectif entre parenthèses à 34 ans)
+
+| Poste | 14 | 16 | 18 | 20 | 23 | 26 | 30 | 34 |
+|---|---|---|---|---|---|---|---|---|
+| Gk | 50,1 | 53,0 | 55,5 | 57,4 | 59,2 | 60,3 | 60,9 | 61,3 (226) |
+| Cb | 44,1 | 48,4 | 52,2 | 55,2 | 57,6 | 59,0 | 59,8 | 58,2 (229) |
+| Fb | 42,2 | 46,7 | 50,4 | 53,5 | 56,0 | 57,5 | 58,1 | 54,5 (195) |
+| Dm | 43,2 | 47,5 | 51,0 | 53,9 | 56,5 | 58,0 | 58,8 | 58,1 (208) |
+| Cm | 43,3 | 47,7 | 51,2 | 54,2 | 56,7 | 58,2 | 59,0 | 57,6 (214) |
+| Am | 46,5 | 50,9 | 54,2 | 56,8 | 59,1 | 60,5 | 61,3 | 60,8 (228) |
+| W | 45,3 | 50,0 | 53,9 | 57,0 | 59,3 | 60,8 | 61,4 | 56,6 (234) |
+| St | 45,1 | 49,9 | 53,8 | 56,8 | 59,4 | 60,9 | 61,7 | 58,8 (239) |
+
+Jusqu'à 30 ans l'effectif est de 250 par poste ; à 34 ans seuls les survivants entrent dans la moyenne : ne pas lire la différence 30 → 34 ans comme un déclin sans tenir compte de l'effectif.
+
+### Performances (soak, 16 threads)
+
+45 440 saisons simulées en 366,9 s d'horloge : 128,7 ms par saison et 2 925 ms par carrière, mesurés dans chaque thread, donc gonflés par la contention (pas du temps CPU). Taille de la sauvegarde JSON à la retraite : médiane 1 651 ko, p95 1 750 ko, max 1 830 ko. La machine pouvait être partagée avec d'autres compilations pendant cette exécution : les durées sont indicatives.
+
+### Comparaison avec la recette du 2026-12-04 (avant #14 à #19)
+
+- Tous les contrôles exécutés passent ; le rejeu est identique et aucune carrière n'échoue.
+- La durée des carrières est stable (retraite à 33–35 ans, ~22,7 saisons). Le soak met 367 s contre 247 s pour 1 % de saisons en plus ; machine possiblement chargée, donc aucune régression de performance n'est établie sans mesure à machine au repos.
+- Les buts des défenseurs ont changé avec les QTE contextualisés (#15 à #17) : voir l'écart 8 du §5.
+
+## 3 bis. Historique — 2026-12-04, commit `01abd8af` (avant #14 à #19)
 
 Exécution : `tools/recette.sh` lancé le 2026-12-04 à 22:10:09 (+01:00) sur la branche `nicolaslegrain10/foo-14-qa-consolider-la-recette-et-les`, commit `01abd8afc146e6bec565de94676258126c12cd66` (= `main` `249e89bc` + l'outillage de ce ticket, sans changement du moteur ni de l'UI), arbre propre. Linux, 16 cœurs, cargo 1.100.1, node 26.8.1, pnpm 10.28.0. Journaux bruts : [recette/2026-12-04-01abd8af/](recette/2026-12-04-01abd8af/SUMMARY.md). Les 14 captures d'écran sont restées dans `target/recette/20261204T221009-01abd8af/captures/` (non versionnées) : `tools/recette.sh` les reproduit.
 
@@ -110,7 +167,7 @@ Les moyennes à 34 ans ne portent que sur les carrières encore présentes à ce
 
 ## 4. Matrice exigences / code / tests / preuves (état de `main`)
 
-| Exigence (lot) | Code | Tests automatisés | Preuve du 2026-12-04 |
+| Exigence (lot) | Code | Tests automatisés | Preuve (2026-12-12, hors E2E non rejoué) |
 |---|---|---|---|
 | Création de carrière, monde déterministe (V0.1) | `simulation/worldgen.rs`, `game.rs` | `same_seed_same_commands_same_world`, `invalid_career_input_rejected`, E2E `create a career…` | cargo-test, e2e |
 | Déterminisme et rejeu | `simulation/rng.rs`, `game.rs::replay` | `replay_from_command_log_is_identical`, `*_replays_identically` (pyramide, sélections), `a_full_career_has_a_coherent_biography_and_replays` (carrière complète), `truncated_soak_covers_every_position_whatever_the_thread_count` et `full_careers_retire_and_are_reproducible_across_thread_counts` (soak) | replay-check, cargo-test |
@@ -131,26 +188,33 @@ Les moyennes à 34 ans ne portent que sur les carrières encore présentes à ce
 | Accessibilité (lot 15) | `apps/desktop/src` | `a11y.spec.ts` (2), E2E mode accessibilité, remappage | e2e : **1 échec intermittent** (§5) |
 | Sauvegardes, intégrité, compatibilité | `crates/persistence` | 9 tests persistence, `saves_from_before_lot_*_still_load`, E2E sauvegarde/import, `demo_saves_hit_the_exact_ages_with_a_neutral_label`, `demo_saves_reach_the_exact_ages_for_seeds_7_and_4` | cargo-test, demo-saves, e2e |
 | Textes fr/en | `game-data/localization` | parité des clés et placeholders (Vitest) | front |
+| Cadence des interventions : 10 QTE par match complet (#14) | `intervention.rs` | `tests/cadence.rs` (11) | cargo-test |
+| QTE contextualisés : frappe, penalty, tête, dribble, passe, contrôle, défense, gardien (#15 à #17) | `intervention.rs`, `defending.rs` | `tests/field_qte.rs` (20), `tests/gesture_qte.rs` (13), `tests/defensive_qte.rs` (19), Vitest qte (137) | cargo-test, front |
+| Moteur transactionnel, données injectées, sauvegardes validées (#21 à #23) | `game-api`, `persistence` | `tests/data_injection.rs` (10), `game-api/tests/resilience.rs` (3), `tests/continuous.rs` (6) | cargo-test |
+| Android : APK/AAB, QTE tactiles, cycle de vie (#18, #19) | `apps/desktop/src-tauri`, `apps/desktop/src` | scripts `tools/android-*.sh`, Vitest desktop (87) | **Non rejoué** : pas de SDK ni d'appareil Android sur la machine de recette |
 | Desktop Tauri | `apps/desktop/src-tauri` | smoke natif, builds Linux/Windows | CI uniquement (non relancé localement) |
 
 ## 5. Écarts constatés
 
 1. **Échec e2e intermittent.** Run 47367378312 (commit `249e89bc`, 2026-12-04 15:40 UTC) : rust, frontend, coverage, native-smoke et desktop (Linux, Windows) verts ; **e2e en échec** sur `tests/a11y.spec.ts:20` : contraste 4,08 (au lieu de 4,5) pour la minute du fil de match (`li:nth-child(1) > .min`, `#70867c` sur `#0f2620`). Reproduit localement ci-dessus. Mais le même test **passe** sur la PR #20 (run 47427532098, après relance), dont l'UI est identique à `main` : l'échec est intermittent, pas déterministe. Non corrigé ici ; ne pas présenter la CI de `main` comme durablement rouge.
-2. **Héritage du meneur (Am) bas** : 190 contre 359 pour l'attaquant (ratio 0,53). `balance-report` ne contrôle que Cm, Cb et Gk (cible 0,6–1,5) : Am, W, Fb et Dm ne sont pas sous contrôle. À traiter dans un ticket d'équilibrage.
-3. **Gardien : déclin non établi.** La note moyenne passe de 60,8 à 61,3 entre 30 et 34 ans, mais les joueurs déjà retraités sont absents de la seconde moyenne (biais du survivant, §3) : on ne peut pas attribuer cette variation au vieillissement. À mesurer sur une cohorte fixe avant toute conclusion de design.
-4. **Déclin marqué de l’ailier** : −4,6 points entre 30 et 34 ans, contre 0,0 pour le Dm ; mesure soumise au biais du survivant (§3).
+2. **Héritage du meneur (Am) bas** : 190 contre 359 pour l'attaquant (ratio 0,53) le 2026-12-04 ; 220 contre 346 le 2026-12-12 (ratio 0,64), toujours le plus bas des huit postes. `balance-report` ne contrôle que Cm, Cb et Gk (cible 0,6–1,5) : Am, W, Fb et Dm ne sont pas sous contrôle. À traiter dans un ticket d'équilibrage.
+3. **Gardien : déclin non établi** (chiffres du 2026-12-04, §3 bis ; le 2026-12-12 : 60,9 à 30 ans, 61,3 à 34 ans avec 226 survivants sur 250). La note moyenne passe de 60,8 à 61,3 entre 30 et 34 ans, mais les joueurs déjà retraités sont absents de la seconde moyenne (biais du survivant, §3) : on ne peut pas attribuer cette variation au vieillissement. À mesurer sur une cohorte fixe avant toute conclusion de design.
+4. **Déclin marqué de l’ailier** : −4,6 points entre 30 et 34 ans le 2026-12-04, −4,8 le 2026-12-12 (61,4 → 56,6, 234 survivants), contre −0,7 pour le Dm ; mesure soumise au biais du survivant (§3).
 5. **Âge de retraite** : toujours entre 33 et 35 ans, car l'autopilote prend sa retraite à 35 ans (ou dès 33 ans sans contrat). Ce chiffre mesure la règle de l'autopilote, pas un choix de joueur.
 6. **Taille des sauvegardes** : ~1,6 Mo en fin de carrière (US-046 reporté).
-7. **Revue indépendante** : toujours non réalisée sur l'ensemble du code. Ce ticket n'a fait qu'une auto-revue de son propre outillage.
-8. **Non mesuré** : FPS des QTE, latence IPC Tauri, mémoire de l'application desktop, smoke natif local (fait en CI seulement), Android.
+7. **Revue indépendante** : toujours non réalisée sur l'ensemble du code (FOO-43). La recette du 2026-12-12 n'est qu'une exécution des suites existantes.
+8. **Buts des défenseurs (nouveau, 2026-12-12)** : avec les QTE contextualisés, un défenseur central marque 0,23 but par match (43 buts en 183 matchs, contre 9 en 184 le 2026-12-04) et un latéral autant, plus qu'un milieu défensif (0,16) ou relayeur (0,18). `balance-report` reste dans les cibles car il ne contrôle pas ce ratio. Ce niveau paraît élevé pour le football réel : à faire examiner par `football-sim-expert` et à traiter dans un ticket d'équilibrage ; non corrigé ici (toute règle de simulation modifiée exige un nouveau `balance-report`).
+9. **Non rejoué le 2026-12-12** : `pnpm e2e` et les captures (verrou de ports refusé dans cette session), CI GitHub de `main`, Android (SDK et appareil absents).
+10. **Non mesuré** : FPS des QTE, latence IPC Tauri, mémoire de l'application desktop, smoke natif local (fait en CI seulement), Android.
 
-## 6. À rejouer après les merges
+## 6. Reste à rejouer
 
-La « version intégrée » visée par FOO-14 inclut des PR encore ouvertes et non mergées au 2026-12-04 : #14 (FOO-5, cadence des QTE), #15 (FOO-6), #16 (FOO-7), #17 (FOO-8), #18 (FOO-12, Android), #19 (FOO-13, tactile). Aucun des résultats ci-dessus ne les couvre. Après leur merge :
+Les PR #14 à #19 sont sur `main` au 2026-12-12 ; la recette automatisée du §3 les couvre, sauf ce qui suit.
 
-1. `tools/recette.sh` sur le commit de `main` obtenu, puis versionner `SUMMARY.md` et les journaux dans `docs/quality/recette/<date>-<sha>/`.
-2. Vérifier que `a11y.spec.ts` passe de façon stable (plusieurs relances : l'échec est intermittent) et que la CI `main` est entièrement verte.
-3. Comparer le soak (même graine 2026) aux tableaux du §3 : les QTE contextualisés (#15–#17) et la cadence (#14) peuvent changer les statistiques de match, donc buts, héritage et trajectoires.
-4. Ajouter à la recette humaine : 10 QTE par match complet (#14), QTE de frappe, penalty, tête, dribble, passe, contrôle, défense et gardien (#15–#17), APK/AAB et QTE tactiles sur appareil Android (#18, #19). Ces derniers demandent un SDK Android et un appareil, absents de la machine de recette.
+1. `pnpm e2e` (en vérifiant que `a11y.spec.ts` est stable : plusieurs relances) et les captures : `tools/recette.sh` sans `SKIP_E2E`, ou `pnpm e2e` sous un verrou quand les ports sont partagés. Versionner les journaux dans `docs/quality/recette/<date>-<sha>/`.
+2. Constater la CI `main` entièrement verte sur GitHub : non vérifié ici.
+3. Recette humaine H1 à H14 (FOO-44), à étendre avec : 10 QTE par match complet (#14), QTE de frappe, penalty, tête, dribble, passe, contrôle, défense et gardien (#15 à #17), APK/AAB et QTE tactiles sur appareil Android (#18, #19). Ces derniers demandent un SDK Android et un appareil, absents de la machine de recette.
+4. Revue indépendante complète du code (FOO-43).
+5. Équilibrage des buts des défenseurs (écart 8).
 
-Suivi : FOO-42 pour rejouer la recette intégrée, FOO-43 pour la revue indépendante et FOO-44 pour l’exécution des scénarios humains H1 à H14. Le [run CI de la PR #20 au commit `3c3bf9e`](https://github.com/nicolaslegrain10/football-legacy/actions/runs/47537114095) atteste les checks de cette branche (dont `soak` et `e2e`), pas la recette de #14 à #19 ni le rapport historique ci-dessus.
+Suivi : FOO-42 (rejeu de la recette intégrée : couvert par le §3 hors E2E, captures et CI), FOO-43 (revue indépendante), FOO-44 (scénarios humains H1 à H14).
