@@ -25,7 +25,7 @@ RPG de carrière de footballeur (13 ans → retraite). Moteur Rust = source de v
 ## Backlog Linear
 - Backlog vivant : Linear, équipe `FOO`. Workflow complet (skills `/audit`, `/auto-code`, `/cycle`, labels, statuts, preuves, reprise) : `docs/project/LINEAR_WORKFLOW.md`.
 - Un ticket = une branche (`gitBranchName` Linear) = une PR vers `main` contenant `Fixes FOO-n`, le plan et le CR réel des tests.
-- Statuts : Todo → In Progress → In Review. Jamais `Done` à la main : c'est le merge, validé par le mainteneur, qui clôture. Jamais de merge par Claude.
+- Statuts : Todo → In Progress → In Review. Jamais `Done` à la main : c'est le merge qui clôture. Seule `/review-pr` (ou `/cycle`) merge, en squash, une PR approuvée par sa revue (marqueur `verdict=approved` sur le SHA de tête), CI verte, sans `no-auto-merge` ; aucun autre merge par Claude.
 - Ne pas démarrer un ticket bloqué par un autre ticket non terminé. Question ou blocage : commentaire signé `🤖 **auto-code**` + label `auto-code:question` / `auto-code:blocked`.
 - Pas de ticket sans preuve ni de besoin inventé ; vérifier les tickets existants avant d'en créer.
 

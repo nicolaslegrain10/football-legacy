@@ -40,7 +40,7 @@ Todo ──(démarrage)──▶ In Progress ──(PR ouverte)──▶ In Revi
                          └─ échec    → reste In Progress + auto-code:blocked
 ```
 
-- `Done` n'est **jamais** posé par Claude : c'est le merge de la PR (`Fixes FOO-n`) qui clôture le ticket, après revue et validation du mainteneur.
+- `Done` n'est **jamais** posé par Claude : c'est le merge de la PR (`Fixes FOO-n`) qui clôture le ticket, après revue (`/review-pr`) ou validation du mainteneur.
 - Un ticket entièrement couvert sans changement de code reste `In Review` avec la démonstration critère par critère en commentaire ; le mainteneur décide de le fermer.
 
 ## Sélection des tickets
@@ -55,7 +55,7 @@ Todo ──(démarrage)──▶ In Progress ──(PR ouverte)──▶ In Revi
 - **Un ticket = une branche = une PR.** Branche : le `gitBranchName` proposé par Linear (ex. `nicolaslegrain10/foo-15-process-integrer-linear-au-workflow`), créée depuis `main` à jour.
 - Commits en Conventional Commits citant le ticket : `fix(sim): … (FOO-16)`.
 - PR vers `main` : titre = titre du ticket ; description = plan, CR des tests, limites, et `Fixes FOO-n` (modèle : `.github/pull_request_template.md`). Linear lie alors la PR et ses commits au ticket.
-- Jamais de merge par Claude, jamais de push forcé, jamais de release publique sans validation.
+- Merge par Claude : seulement via `/review-pr` (ou `/cycle`), en squash, pour une PR approuvée par sa revue sur le SHA de tête, CI verte, `mergeStateStatus=CLEAN`, sans label `no-auto-merge`. Le mainteneur peut bloquer une PR avec `no-auto-merge`. Jamais de push forcé, jamais de release publique sans validation.
 
 ## Preuves attendues dans Linear
 
