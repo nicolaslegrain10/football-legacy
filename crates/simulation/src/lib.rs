@@ -26,6 +26,7 @@ pub mod pyramid;
 pub mod quick_match;
 pub mod rng;
 pub mod state;
+pub mod tactical_state;
 pub mod training;
 pub mod worldgen;
 

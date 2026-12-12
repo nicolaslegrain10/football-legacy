@@ -7,6 +7,7 @@
 
 use crate::data::{Balancing, GameData};
 use crate::match_engine::{w_defender, w_shooter, MatchSession, Players, ShotOrigin, Unit};
+use crate::tactical_state::TacticalState;
 use fl_domain::career::Difficulty;
 use fl_domain::matchday::*;
 use fl_domain::player::{Foot, Player, Position};
@@ -28,6 +29,21 @@ pub struct PendingIntervention {
     /// Reading of the defensive gesture once submitted (FOO-8).
     #[serde(default)]
     pub defence: Option<crate::defensive_qte::DefenceReading>,
+    /// Shared tactical state of the move (FOO-9).
+    /// Absent in pending interventions saved before the state existed: read
+    /// it through [`PendingIntervention::state`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tactical: Option<TacticalState>,
+}
+
+impl PendingIntervention {
+    /// The tactical state of the move; for a save that predates it, rebuilt
+    /// from the tags the player was shown.
+    pub fn state(&self) -> TacticalState {
+        self.tactical
+            .clone()
+            .unwrap_or_else(|| TacticalState::with_tags(&self.view.tags))
+    }
 }
 
 pub fn qte_for(action: ActionKind) -> Option<QteKind> {
@@ -390,88 +406,11 @@ pub fn build(
     use ContextTag::*;
     let me = s.protagonist.expect("intervention requires a protagonist");
     let minute = s.minute();
-    let mut tags = Vec::new();
-    let r = &mut s.rng;
-    match situation {
-        SituationKind::EdgeOfBox => {
-            if r.chance(0.5) {
-                tags.push(DefenderClosing);
-            }
-            if r.chance(0.45) {
-                tags.push(TeammateRunning);
-            }
-            if r.chance(0.12) {
-                tags.push(KeeperOffLine);
-            }
-            if r.chance(0.25) {
-                tags.push(OpenSpace);
-            }
-        }
-        SituationKind::InBoxChance => {
-            if r.chance(0.55) {
-                tags.push(DefenderClosing);
-            }
-            if r.chance(0.4) {
-                tags.push(TeammateRunning);
-            }
-            if r.chance(0.25) {
-                tags.push(TightAngle);
-            }
-            if r.chance(0.2) {
-                tags.push(KeeperOffLine);
-            }
-        }
-        SituationKind::Counterattack => {
-            if r.chance(0.7) {
-                tags.push(OpenSpace);
-            }
-            if r.chance(0.5) {
-                tags.push(TeammateRunning);
-            }
-            if r.chance(0.5) {
-                tags.push(HighDefensiveLine);
-            }
-            if r.chance(0.15) {
-                tags.push(KeeperOffLine);
-            }
-        }
-        SituationKind::CrossIncoming => {
-            if r.chance(0.5) {
-                tags.push(DefenderClosing);
-            }
-        }
-        SituationKind::AttackerDribbling | SituationKind::ThroughBallDefence => {
-            if r.chance(0.35) {
-                tags.push(AttackerFast);
-            }
-            if r.chance(0.4) {
-                tags.push(CoverBehind);
-            } else if r.chance(0.4) {
-                tags.push(NoCover);
-            }
-        }
-        SituationKind::AerialDuel | SituationKind::KeeperCross => {
-            if r.chance(0.5) {
-                tags.push(CrowdedBox);
-            }
-        }
-        SituationKind::ShotToBlock | SituationKind::KeeperShot => {
-            if r.chance(0.35) {
-                tags.push(ShooterCloseRange);
-            }
-        }
-        SituationKind::KeeperOneOnOne => {
-            tags.push(ShooterCloseRange);
-            if r.chance(0.4) {
-                tags.push(AttackerFast);
-            }
-        }
-        SituationKind::Penalty
-        | SituationKind::PressingTrigger
-        | SituationKind::PenaltyAgainst
-        | SituationKind::KeeperDistribution => {}
-    }
-    let foot_roll = s.rng.chance(0.2);
+    // One state per move: every spatial tag, cue and chance quality below
+    // reads it (FOO-9), nothing is drawn independently any more.
+    let tactical = TacticalState::derive(s, id, situation, my_side);
+    let mut tags = tactical.tags(situation);
+    let foot_roll = tactical.weak_foot_roll;
     let p = &players[&me];
     if foot_roll
         && p.foot != fl_domain::player::Foot::Both
@@ -599,6 +538,7 @@ pub fn build(
         fitness: fit,
         natural_shot_xg: None,
         defence: None,
+        tactical: Some(tactical),
     }
 }
 
@@ -707,6 +647,7 @@ fn rand_side(s: &mut MatchSession) -> i8 {
 /// The complete QTE of an action: base spec, then the cue and the time limit
 /// it sets. The only way the engine builds a spec, so a gesture kind always
 /// leaves with its cue (checked by `choose` through `spec_is_complete`).
+#[allow(clippy::too_many_arguments)]
 pub fn build_qte(
     s: &mut MatchSession,
     kind: QteKind,
@@ -714,10 +655,11 @@ pub fn build_qte(
     pressure: f32,
     situation: SituationKind,
     tags: &[ContextTag],
+    ts: &TacticalState,
     foot: Foot,
 ) -> QteSpec {
     let mut spec = make_qte(s, kind, skill, pressure);
-    gesture_cue(s, &mut spec, situation, tags, foot, pressure);
+    gesture_cue(s, &mut spec, situation, tags, ts, foot, pressure);
     spec
 }
 
@@ -755,6 +697,7 @@ pub fn gesture_cue(
     spec: &mut QteSpec,
     situation: SituationKind,
     tags: &[ContextTag],
+    ts: &TacticalState,
     foot: Foot,
     pressure: f32,
 ) {
@@ -762,7 +705,13 @@ pub fn gesture_cue(
     let in_box = situation == SituationKind::InBoxChance;
     spec.cue = match spec.kind {
         QteKind::Dribble => {
-            let defender_side = rand_side(s);
+            // Drawn in every case so the stream does not depend on the state.
+            let drawn_side = rand_side(s);
+            let defender_side = if ts.pressure_side != 0 {
+                ts.pressure_side
+            } else {
+                drawn_side
+            };
             // In the box defenders wait longer (a foul is a penalty); a
             // closing defender commits early.
             let mut commit = s.rng.range_f32(650.0, 1300.0);
@@ -814,9 +763,14 @@ pub fn gesture_cue(
                 ball_pace = (ball_pace + 0.1).min(1.0);
             }
             let arrival_ms = s.rng.range_f32(900.0, 1500.0) as u32;
-            let side = rand_side(s);
+            let drawn_side = rand_side(s);
+            let presser = if ts.pressure_side != 0 {
+                ts.pressure_side
+            } else {
+                drawn_side
+            };
             let pressure_side = if has(ContextTag::DefenderClosing) || s.rng.chance(0.5) {
-                side
+                presser
             } else {
                 0
             };
@@ -890,23 +844,20 @@ fn in_frame(x: f32, y: f32) -> bool {
 }
 
 fn power_quality(spec: &QteSpec, power: f32) -> f32 {
-    let tol = spec.window_ms.max(1) as f32 / 1000.0; // window reused as tolerance (‰ of power)
-    let err = (power.clamp(0.0, 1.0) - spec.target_power).abs();
-    if err <= tol {
-        1.0 - 0.15 * err / tol.max(1e-3)
-    } else {
-        (0.85 - (err - tol) * 3.0).max(0.0)
-    }
+    // Window reused as tolerance (thousandths of power).
+    let tol = spec.window_ms.max(1) as f32 / 1000.0;
+    tolerance_curve((power.clamp(0.0, 1.0) - spec.target_power).abs(), tol, 3.0)
+}
+
+/// Timing quality of an error in ms against a window in ms: the shared
+/// tolerance curve, with the slope of the old per-gesture formulas.
+fn timing_curve(error_ms: f32, window_ms: f32) -> f32 {
+    let w = window_ms.max(1.0);
+    tolerance_curve(error_ms.abs(), w, 1.0 / (2.5 * w))
 }
 
 fn timing_quality(spec: &QteSpec, error_ms: i32) -> f32 {
-    let w = spec.window_ms.max(1) as f32;
-    let e = error_ms.unsigned_abs() as f32;
-    if e <= w {
-        1.0 - 0.15 * e / w
-    } else {
-        (0.85 - (e - w) / (2.5 * w)).max(0.0)
-    }
+    timing_curve(error_ms as f32, spec.window_ms as f32)
 }
 
 /// Where an over-hit ball ends up: excess power above the tolerated band
@@ -1059,12 +1010,7 @@ pub fn measure(spec: &QteSpec, input: &QteInput) -> Result<Measured, String> {
                     // Guessed before he committed: he reads it and recovers.
                     (0.55 - reaction_ms.unsigned_abs() as f32 / (4.0 * w)).max(0.2)
                 } else {
-                    let r = *reaction_ms as f32;
-                    if r <= w {
-                        1.0 - 0.15 * r / w
-                    } else {
-                        (0.85 - (r - w) / (2.5 * w)).max(0.1)
-                    }
+                    timing_curve(*reaction_ms as f32, w).max(0.1)
                 };
                 if *side == weak_side {
                     q *= 0.88;
@@ -1141,12 +1087,7 @@ pub fn measure(spec: &QteSpec, input: &QteInput) -> Result<Measured, String> {
             let error_ms = (*error_ms).clamp(-MAX_GESTURE_I32, MAX_GESTURE_I32);
             let foot = if weak_foot { 0.8 } else { 1.0 };
             let wt = w * foot;
-            let e = error_ms.unsigned_abs() as f32;
-            let q_t = if e <= wt {
-                1.0 - 0.15 * e / wt
-            } else {
-                (0.85 - (e - wt) / (2.5 * wt)).max(0.0)
-            };
+            let q_t = timing_curve(error_ms as f32, wt);
             let tol = (w / 1000.0 * 1.5).clamp(0.08, 0.3) * foot;
             let ideal = ideal_cushion(ball_height, ball_pace);
             let q_c = tolerance_curve((cushion.clamp(0.0, 1.0) - ideal).abs(), tol, 2.5);
@@ -1291,12 +1232,13 @@ pub fn choose(s: &mut MatchSession, action: ActionKind, players: &Players) -> Re
     let skill = action_skill(&players[&me], action, pending.view.situation);
     let pr = pressure(pending);
     let situation = pending.view.situation;
+    let ts = pending.state();
     let tags = pending.view.tags.clone();
     match qte_for(action) {
         Some(kind) => {
-            let mut spec = build_qte(s, kind, skill, pr, situation, &tags, players[&me].foot);
+            let mut spec = build_qte(s, kind, skill, pr, situation, &tags, &ts, players[&me].foot);
             contextualise(&mut spec, action);
-            crate::defensive_qte::stage(s, &mut spec, action, situation, &tags);
+            crate::defensive_qte::stage(s, &mut spec, action, situation, &tags, &ts);
             if !spec_is_complete(&spec) {
                 return Err("QTE kind and cue disagree".into());
             }
@@ -1492,13 +1434,9 @@ fn resolve(
                 (SituationKind::CrossIncoming, _) => 0.09,
                 _ => 0.065,
             };
-            let base = p.natural_shot_xg.unwrap_or_else(|| {
-                if p.view.tags.contains(&ContextTag::KeeperOffLine) {
-                    base * 1.5
-                } else {
-                    base
-                }
-            });
+            let base = p
+                .natural_shot_xg
+                .unwrap_or_else(|| base * p.state().xg_multiplier());
             let zone_mult = match (m.placement, zone) {
                 (Some(pl), _) => 0.8 + 0.4 * pl,
                 (None, Some(0) | Some(2) | Some(3) | Some(5)) => 1.15,

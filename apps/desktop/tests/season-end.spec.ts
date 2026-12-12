@@ -56,6 +56,14 @@ async function reachOpenOffer(page: Page, seed: number): Promise<View | null> {
     } else if (v.pending_event) {
       const c = v.pending_event.choices.find((x) => x.available)!;
       v = await cmd({ type: 'resolve_event', choice: c.id });
+    } else if (v.phase === 'pre_match') {
+      // Fast-forward can stop on match week (an injury is discovered): resume
+      // through the regular commands, as the career spec does.
+      v = await cmd({ type: 'start_match' });
+    } else if (v.phase === 'match') {
+      v = await cmd({ type: 'match_simulate_rest' });
+    } else if (v.phase === 'post_match') {
+      v = await cmd({ type: 'finish_match' });
     } else {
       v = await cmd({ type: 'advance_until', target: 'season_end' });
     }
@@ -100,7 +108,9 @@ test('open offers: next season asks for a confirmation (seed 31)', async ({ page
   await page.getByTestId('next-season').click();
   await page.getByTestId('expire-continue').click();
   await idle(page);
-  await expect(dialog).toBeHidden();
+  // The confirmation is gone. The new season may open an event dialog of its
+  // own (a transfer rumour on seed 31), so the generic dialog is not checked.
+  await expect(page.getByTestId('expire-warning')).toBeHidden();
   await expect(page.getByTestId('next-season')).toBeHidden();
   expect(commands.filter((c) => c.includes('start_next_season'))).toHaveLength(1);
   const after = await page.request.post('/api/command', { data: { type: 'get_view' } });
