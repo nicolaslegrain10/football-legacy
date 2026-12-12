@@ -9,8 +9,8 @@
 //! (`tags(situation)`); the QTE staging reads those same tags, plus the side
 //! the presser comes from, and `resolve` reads the chance quality
 //! (`xg_multiplier`). A tag is always "level above 0.5", so the frequency of
-//! each tag in a situation is the one given to `level`, shifted a little by
-//! the strength gap between the two units.
+//! each tag in a situation is the one given to `level`. The facts do not
+//! depend on the strength of the units.
 //!
 //! Determinism: the state is drawn from its own stream
 //! (`Rng::stream(cadence_seed, "tactical", [fixture, phase, intervention])`),
