@@ -89,6 +89,7 @@ pub fn stage(
     action: ActionKind,
     situation: SituationKind,
     tags: &[ContextTag],
+    ts: &crate::tactical_state::TacticalState,
 ) {
     let has = |t: ContextTag| tags.contains(&t);
     let tol = spec.window_ms as f32 / 1000.0;
@@ -100,9 +101,16 @@ pub fn stage(
             }
             let exposed_ms = exposed as u32;
             spec.duration_ms = exposed_ms + 1200;
+            // Drawn in every case so the stream does not depend on the state.
+            let drawn_side = rand_side(s);
+            let attacker_side = if ts.pressure_side != 0 {
+                ts.pressure_side
+            } else {
+                drawn_side
+            };
             DefenceCue::Tackle {
                 exposed_ms,
-                attacker_side: rand_side(s),
+                attacker_side,
                 sliding: action == ActionKind::SlidingTackle,
             }
         }

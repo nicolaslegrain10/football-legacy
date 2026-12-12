@@ -34,6 +34,17 @@ Pour chaque ligne (attaque, milieu, défense, passe), moyenne pondérée de la c
 ## Cohérence
 Toutes les statistiques (équipe et individuelles) sont **incrémentées par les événements**. Tests : `proptest` (48 matchs aléatoires), invariants de saison, rapport d'équilibrage (0 incohérence buts/événements sur 3 000 matchs).
 
+## État tactique commun (FOO-9)
+
+Chaque intervention du personnage part d'un seul `TacticalState` (`crates/simulation/src/tactical_state.rs`) : camp en possession, zone du ballon (4 zones), pression et côté du presseur, appels des coéquipiers, hauteur de la ligne adverse, couverture, occupation de la surface, espace, angle de tir, vitesse du vis-à-vis, gardien avancé. Pas de moteur physique : des zones et des niveaux entre 0 et 1.
+
+- Il est tiré dans son propre flux `Rng::stream(cadence_seed, "tactical", [match, phase, intervention])` : le flux du match n'est pas consommé et le rejeu reste identique.
+- Un tag s'affiche quand son niveau dépasse 0,5. Chaque fait est tiré avec la fréquence du tag avant l'état commun (par exemple `OpenSpace` 70 % en contre-attaque, `DefenderClosing` 55 % dans la surface) ; le gardien avancé n'existe que dans les trois situations où il s'affichait. Les faits ne dépendent ni de la force des unités ni les uns des autres (limite assumée : un état lié à la force des unités ou à une pression corrélée à l'espace a été essayé, ses effets sur les métriques de carrière n'ont pas pu être distingués du bruit, voir la PR). Test : `tag_frequencies_stay_those_of_the_independent_draws` (±5 points).
+- `build` en tire les `ContextTag` spatiaux. La mise en scène des QTE (`gesture_cue`, `defensive_qte::stage`) lit **ces mêmes tags** (ceux de `view.tags`, après les filtres de `build` : pied faible, situation) et le côté du presseur de l'état pour le défenseur du dribble, la pression du contrôle et l'attaquant du tacle. `resolve` lit `xg_multiplier` : gardien avancé x1,5, plus l'angle et la pression de quelques points autour de 1, mesurés par rapport à leur moyenne tirée pour la situation (`angle_typical`, `pressure_typical`) : la moyenne du multiplicateur est celle de l'ancien facteur fixe, à 1 point près (test sur 20 000 états).
+- Les tags de contexte de match (fatigue, fin de match, score, pied faible, enjeu) restent calculés par `build` à partir du match.
+- Compatibilité : l'état est sauvegardé avec l'intervention en attente. Une sauvegarde antérieure, sans état, le reconstruit depuis les tags que le joueur a vus (`PendingIntervention::state`).
+- Limites : l'état est dérivé à l'ouverture de l'intervention, pas encore du déroulé des passes de `simulate_possession` ; les statistiques d'équipe et les tirs naturels des PNJ ne le lisent pas.
+
 ## Notes
 Note 3-10 dérivée des seules actions enregistrées (buts, passes décisives, tirs cadrés, xG/xA, dribbles, passes, tacles, duels, arrêts, cartons, résultat, buts encaissés pour les défenseurs). Les entrées courtes restent proches de 6.
 

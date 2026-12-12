@@ -309,11 +309,14 @@ fn ten_qtes_in_a_full_standard_match_for_every_position() {
                 for x in &minutes {
                     buckets[((*x as usize).saturating_sub(1) / 9).min(9)] += 1;
                 }
-                // No long silence: at most ~2 windows between two QTEs.
+                // No long silence: at most ~3 windows (27 min) between two QTEs.
+                // A chain may use the next window in advance (two QTEs at 46),
+                // so the following deadline is up to 2.5 windows away, plus the
+                // wait for a possession (FOO-9: seed 24, 46 -> 72).
                 let mut prev = 0u8;
                 for x in minutes.iter().chain(std::iter::once(&90)) {
                     assert!(
-                        x - prev <= 25,
+                        x - prev <= 27,
                         "{pos:?} seed {seed}: gap {prev}->{x} in {minutes:?}"
                     );
                     prev = *x;
