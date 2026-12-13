@@ -161,6 +161,27 @@ describe('useMatchReplay with a sliding feed window', () => {
     expect(read('count')).toBe('53');
     expect(read('score')).toBe('1-0');
   });
+
+  it('never shows a goal before its minute when more events arrived than the window holds', () => {
+    // Window of 40 events, 45 new ones: the goal at minute 20 slid out of the view.
+    const stale = view(10, [ev(5, 'corner')], [0, 0]);
+    const all = [ev(20, 'goal'), ...Array.from({ length: 44 }, (_, i) => ev(21 + i, 'foul'))];
+    const fresh = view(60, all.slice(-40), [1, 0], 5);
+    const { rerender } = render(<Probe m={stale} />);
+    rerender(<Probe m={fresh} />);
+    expect(read('replaying')).toBe('true');
+    expect(read('count')).toBe('5');
+    const seen: string[] = [`${read('minute')}:${read('score')}`];
+    for (let i = 0; i < 400 && read('replaying') === 'true'; i++) {
+      advance(50);
+      seen.push(`${read('minute')}:${read('score')}`);
+    }
+    // The goal (minute 20) is revealed no earlier than the clock reaches the window's start.
+    expect(seen.filter((s) => s.endsWith(':1-0')).every((s) => Number(s.split(':')[0]) >= 20)).toBe(true);
+    expect(seen[0]).toBe('25:1-0');
+    expect(read('score')).toBe('1-0');
+    expect(read('count')).toBe('45');
+  });
 });
 
 describe('LiveStats', () => {

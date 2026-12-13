@@ -26,6 +26,20 @@ function targetOf(m: MatchView, holdAt: number | null): Shown {
 }
 
 /**
+ * Where the replay starts from: events that slid out of the window are
+ * considered seen, and the clock is then no earlier than the first event still
+ * in the window, so the score (the view's score minus the unrevealed goals)
+ * never runs ahead of the clock.
+ */
+function startOf(m: MatchView, cur: Shown, target: Shown): Shown {
+  const slid = cur.count < m.feed_offset;
+  return {
+    count: Math.max(m.feed_offset, Math.min(cur.count, target.count)),
+    minute: Math.min(Math.max(cur.minute, slid ? (m.feed[0]?.minute ?? 0) : 0), target.minute),
+  };
+}
+
+/**
  * Follows the match view and reveals its new events progressively.
  * - `enabled` false (reduced motion): the view is shown as is, immediately.
  * - `holdAt`: an unacknowledged result is on screen; stop at its minute.
@@ -53,11 +67,7 @@ export function useMatchReplay(
       setShown({ key, ...target });
       return;
     }
-    // Events that slid out of the window are considered seen.
-    const from = {
-      count: Math.max(m.feed_offset, Math.min(cur.count, target.count)),
-      minute: Math.min(cur.minute, target.minute),
-    };
+    const from = startOf(m, cur, target);
     if (!enabled || skipped === m) {
       if (cur.count !== target.count || cur.minute !== target.minute) setShown({ key, ...target });
       return;
@@ -87,9 +97,8 @@ export function useMatchReplay(
   if (!m) return { replaying: false, minute: 0, count: 0, score: [0, 0], skip };
   const target = targetOf(m, holdAt);
   const cur = shown.key === key && enabled && skipped !== m ? shown : { key, ...target };
-  // Never ahead of the target (e.g. a hold that ends earlier than the clock).
-  const count = Math.min(cur.count, target.count);
-  const minute = Math.min(cur.minute, target.minute);
+  // Never ahead of the target (e.g. a hold that ends earlier than the clock), nor behind the window.
+  const { count, minute } = startOf(m, cur, target);
   const replaying = holdAt === null && (count < target.count || minute < target.minute);
   return { replaying, minute, count, score: scoreAt(m, count), skip };
 }

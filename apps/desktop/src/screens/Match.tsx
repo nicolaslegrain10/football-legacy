@@ -73,7 +73,7 @@ function Scorebar({ view, m, replay }: { view: GameView; m: MatchView; replay: M
   );
 }
 
-function Feed({ view, m, count }: { view: GameView; m: MatchView; count: number }) {
+export function Feed({ view, m, count }: { view: GameView; m: MatchView; count: number }) {
   const { t } = useI18n();
   const text = useEventText();
   const names = view.players as unknown as Record<string, string>;

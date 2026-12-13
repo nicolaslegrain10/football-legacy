@@ -61,6 +61,10 @@ test('the match unfolds between interventions and can be skipped', async ({ page
   await page.getByTestId('last-name').fill('Benali');
   await page.getByTestId('seed').fill('4242');
   await page.getByTestId('start-career').click();
+  // Slow replay: it would last several seconds, so only Escape / "Passer" can end it right away.
+  await page.getByTestId('nav-settings').click();
+  await page.getByTestId('replay-speed').selectOption('slow');
+  await page.getByTestId('nav-hub').click();
   await resolveEvents(page);
   for (let i = 0; i < 8 && !(await page.getByTestId('kickoff').isVisible()); i++) {
     await resolveEvents(page);
@@ -100,12 +104,12 @@ test('the match unfolds between interventions and can be skipped', async ({ page
     '[data-testid="intervention"], [data-testid="result-continue"], [data-testid="see-report"]',
   );
   await page.keyboard.press('Escape');
-  await expect(page.getByTestId('replay')).toBeHidden();
+  await expect(page.getByTestId('replay')).toBeHidden({ timeout: 1000 });
   await expect(nextStep.first()).toBeVisible({ timeout: 15_000 });
 
   // The "Skip" button does the same for the next replay.
   await reachReplay(page);
   await page.getByTestId('skip-replay').click();
-  await expect(page.getByTestId('replay')).toBeHidden();
+  await expect(page.getByTestId('replay')).toBeHidden({ timeout: 1000 });
   await expect(nextStep.first()).toBeVisible({ timeout: 15_000 });
 });
