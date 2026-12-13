@@ -75,7 +75,7 @@ export function planReplay(
   let carry = 0;
   for (let minute = from.minute + 1; minute <= to.minute; minute += 1) {
     const batch: MatchEvent[] = [];
-    for (let e = feed[count]; e && count + batch.length < to.count && tickOf(e) <= minute; ) {
+    for (let e = feed[count]; e && count + batch.length < to.count && tickOf(e) <= minute;) {
       batch.push(e);
       e = feed[count + batch.length];
     }

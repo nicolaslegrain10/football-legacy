@@ -147,7 +147,12 @@ export function LiveStats({ m }: { m: MatchView }) {
   const h = m.home_stats;
   const a = m.away_stats;
   return (
-    <section className="live-stats" aria-label={t('match.live_stats')} aria-live="off" data-testid="live-stats">
+    <section
+      className="live-stats"
+      aria-label={t('match.live_stats')}
+      aria-live="off"
+      data-testid="live-stats"
+    >
       <span className="stat">
         <span className="num" data-testid="stat-shots-home">
           {h.shots} ({h.shots_on_target})
