@@ -36,15 +36,40 @@ pub fn reputation_pace(weeks_in_season: u8) -> f32 {
     }
 }
 
-/// Weeks a season of this competition takes, the closing week included.
-pub fn season_weeks(def: &CompetitionDef) -> u8 {
+/// Weeks no club plays in: the international window (the national team
+/// plays, see `international::open_window`). A club match there would hide
+/// the call-up, so the calendars skip these weeks.
+pub fn reserved_weeks() -> [u8; 1] {
+    [crate::international::window_week()]
+}
+
+/// Week of each match day (all rounds, in order) and the week the season
+/// closes on. Reserved weeks are skipped; rest weeks come after each round
+/// but the last.
+fn schedule(def: &CompetitionDef, reserved: &[u8]) -> (Vec<u8>, usize) {
     let n = def.clubs.len();
     let matchdays = if n.is_multiple_of(2) { n - 1 } else { n };
-    let rounds = def.rounds as usize;
-    let weeks = def.first_match_week as usize
-        + matchdays * rounds
-        + def.rest_weeks_after_round as usize * rounds.saturating_sub(1);
-    weeks.min(u8::MAX as usize) as u8
+    let cap = |w: usize| w.min(u8::MAX as usize) as u8;
+    let mut week = def.first_match_week as usize;
+    let mut weeks = Vec::with_capacity(matchdays * def.rounds as usize);
+    for round in 0..def.rounds as usize {
+        for _ in 0..matchdays {
+            while reserved.contains(&cap(week)) {
+                week += 1;
+            }
+            weeks.push(cap(week));
+            week += 1;
+        }
+        if round + 1 < def.rounds as usize {
+            week += def.rest_weeks_after_round as usize;
+        }
+    }
+    (weeks, week)
+}
+
+/// Weeks a season of this competition takes, the closing week included.
+pub fn season_weeks(def: &CompetitionDef, reserved: &[u8]) -> u8 {
+    schedule(def, reserved).1.min(u8::MAX as usize) as u8
 }
 
 /// Double (or n-fold) round robin using the circle method. Deterministic.
@@ -79,10 +104,12 @@ pub fn generate(
     }
 
     let mut fixtures = Vec::new();
-    let mut week = def.first_match_week;
+    let (matchday_weeks, closing_week) = schedule(def, &reserved_weeks());
+    let mut matchday_weeks = matchday_weeks.into_iter();
     let mut id = first_fixture_id;
     for round in 0..def.rounds {
         for pairs in &rounds_pairs {
+            let week = matchday_weeks.next().unwrap_or(u8::MAX);
             for (h, a) in pairs {
                 let (home, away) = if round % 2 == 0 { (*h, *a) } else { (*a, *h) };
                 fixtures.push(Fixture {
@@ -94,10 +121,6 @@ pub fn generate(
                 });
                 id += 1;
             }
-            week += 1;
-        }
-        if round + 1 < def.rounds {
-            week += def.rest_weeks_after_round;
         }
     }
     Competition {
@@ -107,7 +130,7 @@ pub fn generate(
         fixtures,
         half_length_minutes: def.half_length_minutes,
         // One closing week for the season review.
-        weeks_in_season: week,
+        weeks_in_season: closing_week.min(u8::MAX as usize) as u8,
     }
 }
 

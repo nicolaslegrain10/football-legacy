@@ -5,7 +5,7 @@
   "age_category": "senior",
   "rounds": 2,
   "first_match_week": 2,
-  "rest_weeks_after_round": 1,
+  "rest_weeks_after_round": 0,
   "half_length_minutes": 45,
   "points_win": 3,
   "points_draw": 1,

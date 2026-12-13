@@ -867,7 +867,8 @@ impl GameData {
                     comp.id
                 )),
             }
-            let weeks = crate::calendar::season_weeks(comp) as usize;
+            let weeks =
+                crate::calendar::season_weeks(comp, &[self.international.window_week]) as usize;
             if weeks > MAX_SEASON_WEEKS {
                 p.push(format!(
                     "competition '{}': a season takes {weeks} weeks (max {MAX_SEASON_WEEKS})",
