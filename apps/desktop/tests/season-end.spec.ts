@@ -45,6 +45,7 @@ async function reachOpenOffer(page: Page, seed: number): Promise<View | null> {
         untimed_qte: false,
         auto_qte: true,
         language: 'fr',
+        replay_speed: 'normal',
       },
     },
   });

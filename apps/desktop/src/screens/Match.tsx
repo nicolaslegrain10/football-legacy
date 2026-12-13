@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type {
   GameView,
   Intervention,
@@ -16,6 +16,7 @@ import { clubById, Crest, useEventText } from '../ui/components';
 import { Illustration, artForResult, sceneForOutcome, sceneForSituation } from '../ui/Illustration';
 import { hasArt } from '../ui/artLoader';
 import { focusElement, useFocusOnMount } from '../ui/focus';
+import { LiveStats, ReplayPanel, useMatchReplay, useSkipOnEscape, type MatchReplay } from '../ui/MatchReplay';
 
 const SPOT: Record<SituationKind, [number, number]> = {
   edge_of_box: [76, 52],
@@ -35,7 +36,7 @@ const SPOT: Record<SituationKind, [number, number]> = {
   keeper_distribution: [5, 50],
 };
 
-function Scorebar({ view, m }: { view: GameView; m: MatchView }) {
+function Scorebar({ view, m, replay }: { view: GameView; m: MatchView; replay: MatchReplay }) {
   const { t } = useI18n();
   const home = clubById(view, m.fixture.home);
   const away = clubById(view, m.fixture.away);
@@ -48,18 +49,13 @@ function Scorebar({ view, m }: { view: GameView; m: MatchView }) {
         </span>
       </div>
       <div className="clock">
-        <div
-          className="score num"
-          data-testid="score"
-          key={`${m.home_goals}-${m.away_goals}`}
-          aria-live="polite"
-        >
-          {m.home_goals} – {m.away_goals}
+        <div className="score num" data-testid="score" key={`${replay.score[0]}-${replay.score[1]}`}>
+          {replay.score[0]} – {replay.score[1]}
         </div>
         <div className="minute">
-          {m.finished
+          {m.finished && !replay.replaying
             ? t('match.full_time')
-            : t('match.minute', { minute: m.intervention?.minute ?? m.minute })}
+            : t('match.minute', { minute: replay.minute })}
           {m.qte_target > 0 && (
             <span className="qte-count num" data-testid="qtes-played">
               {t('match.qte_count', { played: m.qte_played, target: m.qte_target })}
@@ -77,16 +73,22 @@ function Scorebar({ view, m }: { view: GameView; m: MatchView }) {
   );
 }
 
-function Feed({ view, m }: { view: GameView; m: MatchView }) {
+export function Feed({ view, m, count }: { view: GameView; m: MatchView; count: number }) {
   const { t } = useI18n();
   const text = useEventText();
   const names = view.players as unknown as Record<string, string>;
-  const items = [...m.feed].reverse().filter((e) => e.kind !== 'interception' || e.by_protagonist);
+  // The key is the event's absolute index: stable while the feed grows or slides.
+  const items = m.feed
+    .slice(0, Math.max(0, count - m.feed_offset))
+    .map((e, i) => ({ e, id: m.feed_offset + i }))
+    .reverse()
+    .filter(({ e }) => e.kind !== 'interception' || e.by_protagonist);
   return (
-    <aside className="feed" aria-label={t('a11y.match_feed')} tabIndex={0}>
+    <aside className="feed" aria-label={t('a11y.match_feed')} aria-live="polite" tabIndex={0}>
+      <LiveStats m={m} />
       <ul>
-        {items.map((e, i) => (
-          <li key={i} className={`${e.by_protagonist ? 'mine' : ''}`}>
+        {items.map(({ e, id }) => (
+          <li key={id} className={`${e.by_protagonist ? 'mine' : ''}`}>
             <span className="min">{e.minute}'</span>
             <span className={e.kind === 'goal' || e.kind === 'penalty_goal' ? 'goal' : ''}>
               <Crest club={clubById(view, e.side === 'home' ? m.fixture.home : m.fixture.away)} />
@@ -402,16 +404,35 @@ export function Match({
 }) {
   const { t } = useI18n();
   const { send, busy } = useGame();
-  // Sound cues follow what the match view shows.
-  const previous = useRef<MatchView | null>(null);
-  const live = view.live_match;
-  useEffect(() => {
-    if (!live) return;
-    for (const c of cuesForMatchUpdate(previous.current, live)) sound.play(c);
-    previous.current = live;
-  }, [live]);
   const m = view.live_match;
   const [acked, setAcked] = useState<number | null>(null);
+  const pendingResult = m?.last_result && m.last_result.intervention !== acked ? m.last_result : null;
+  // FOO-49: the match unfolds between interventions; a result on screen holds the replay.
+  const replay = useMatchReplay(
+    m,
+    view.settings.replay_speed,
+    !reducedMotion,
+    pendingResult ? pendingResult.minute : null,
+  );
+  useSkipOnEscape(replay.replaying, replay.skip);
+  // Sound cues follow what the player has seen so far, not what is already simulated.
+  const previous = useRef<MatchView | null>(null);
+  const seen = useMemo(
+    () =>
+      m && {
+        ...m,
+        feed: m.feed.slice(0, Math.max(0, replay.count - m.feed_offset)),
+        home_goals: replay.score[0],
+        away_goals: replay.score[1],
+        finished: m.finished && !replay.replaying,
+      },
+    [m, replay.count, replay.score, replay.replaying],
+  );
+  useEffect(() => {
+    if (!seen) return;
+    for (const c of cuesForMatchUpdate(previous.current, seen)) sound.play(c);
+    previous.current = seen;
+  }, [seen]);
   // Fallback (FOO-29): whatever step comes next, the focus never stays on BODY.
   const main = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -423,18 +444,20 @@ export function Match({
   });
   if (!m) return null;
   const inter = m.intervention;
-  const showResult = m.last_result && m.last_result.intervention !== acked;
+  const showResult = pendingResult !== null;
   const ack = () => setAcked(m.last_result?.intervention ?? null);
 
   let body;
-  if (showResult && m.last_result) {
+  if (replay.replaying) {
+    body = <ReplayPanel view={view} m={m} replay={replay} />;
+  } else if (showResult && m.last_result) {
     body = (
       <ResultBanner
         key={m.last_result.intervention}
         r={m.last_result}
         view={view}
-        onContinue={() => (m.finished && !inter ? (ack(), onReport()) : ack())}
-        label={m.finished && !inter ? t('match.see_report') : t('common.continue')}
+        onContinue={ack}
+        label={t('common.continue')}
         reducedMotion={reducedMotion}
       />
     );
@@ -480,7 +503,7 @@ export function Match({
   }
   return (
     <div className="match">
-      <Scorebar view={view} m={m} />
+      <Scorebar view={view} m={m} replay={replay} />
       <div className="match-body">
         <section className="match-main" ref={main}>
           {body}
@@ -497,7 +520,7 @@ export function Match({
             </div>
           )}
         </section>
-        <Feed view={view} m={m} />
+        <Feed view={view} m={m} count={replay.count} />
       </div>
     </div>
   );

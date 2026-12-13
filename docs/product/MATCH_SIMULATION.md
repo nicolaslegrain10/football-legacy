@@ -51,5 +51,8 @@ Note 3-10 dérivée des seules actions enregistrées (buts, passes décisives, t
 ## Remplacements
 Deux fenêtres (~60 %, ~78 %). Sortent les joueurs les plus fatigués ou en difficulté ; une équipe menée fait entrer des attaquants ; le personnage sur le banc a plus de chances si le coach fait confiance aux jeunes.
 
+## Déroulé à l'écran (FOO-49)
+Le moteur simule toujours jusqu'à la prochaine intervention en une commande. L'UI ne fait que rejouer les événements ajoutés à `feed` depuis la vue précédente (dans l'ordre), avec une horloge minute par minute et un score qui suit les buts rejoués : aucune règle métier côté TypeScript, aucun effet sur l'équilibrage ni sur le déterminisme. Durée maximale pour 20 minutes de jeu : lente 8 s, normale 4 s, rapide 1,5 s (proportionnelle aux minutes écoulées, pauses de but de 600 ms comprises, sans pause en rapide). Le réglage est `Settings.replay_speed` (`serde(default)` : normale), « Réduire les animations » supprime le déroulé, « Passer » / Échap l'interrompt. Les statistiques en direct lisent `home_stats` / `away_stats` telles que fournies ; seule la possession est présentée en pourcentage des possessions des deux équipes.
+
 ## Niveaux de simulation
 V0.1 : tous les matchs de la ligue (4 clubs) sont simulés en détail, ce qui reste rapide (~0,6 ms par semaine). Les niveaux intermédiaire et agrégé arrivent avec le monde multi-pays (V0.4).

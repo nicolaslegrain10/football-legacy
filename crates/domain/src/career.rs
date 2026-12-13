@@ -25,6 +25,17 @@ pub enum Involvement {
     High,
 }
 
+/// Pace of the match replay between two interventions (display only, FOO-49).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum ReplaySpeed {
+    Slow,
+    #[default]
+    Normal,
+    Fast,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct Settings {
@@ -37,6 +48,9 @@ pub struct Settings {
     /// Resolve every QTE from attributes (no input required).
     pub auto_qte: bool,
     pub language: String,
+    /// Pace of the match replay; absent from older saves (defaults to normal).
+    #[serde(default)]
+    pub replay_speed: ReplaySpeed,
 }
 
 impl Default for Settings {
@@ -48,6 +62,7 @@ impl Default for Settings {
             untimed_qte: false,
             auto_qte: false,
             language: "fr".into(),
+            replay_speed: ReplaySpeed::Normal,
         }
     }
 }
@@ -328,4 +343,24 @@ pub struct MatchRecords {
     pub most_goals: Option<MatchRecordEntry>,
     pub most_assists: Option<MatchRecordEntry>,
     pub best_rating: Option<MatchRecordEntry>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// FOO-49: a save written before `replay_speed` existed still loads.
+    #[test]
+    fn settings_without_replay_speed_default_to_normal() {
+        let mut v = serde_json::to_value(Settings::default()).unwrap();
+        v.as_object_mut().unwrap().remove("replay_speed");
+        let s: Settings = serde_json::from_value(v).unwrap();
+        assert_eq!(s.replay_speed, ReplaySpeed::Normal);
+        let fast: Settings = serde_json::from_value(serde_json::json!({
+            "difficulty": "standard", "involvement": "normal", "qte_assist": false,
+            "untimed_qte": false, "auto_qte": false, "language": "fr", "replay_speed": "fast"
+        }))
+        .unwrap();
+        assert_eq!(fast.replay_speed, ReplaySpeed::Fast);
+    }
 }
