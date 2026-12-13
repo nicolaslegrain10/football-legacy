@@ -144,6 +144,20 @@ fn unknown_country_code_fails_citing_the_file_and_the_code() {
 }
 
 #[test]
+fn the_international_window_must_fall_inside_the_calendar() {
+    // Regression (FOO-10 review 3): window_week 255 made the calendars loop forever.
+    for week in [0u8, 53, 255] {
+        let mut d = GameData::embedded().clone();
+        d.international.window_week = week;
+        let p = d.validate().join("\n");
+        assert!(
+            p.contains(&format!("window_week {week} is outside the calendar")),
+            "{week}: {p}"
+        );
+    }
+}
+
+#[test]
 fn country_used_by_a_club_must_be_declared() {
     let mut d = GameData::embedded().clone();
     d.countries.retain(|c| c.code != "POR");

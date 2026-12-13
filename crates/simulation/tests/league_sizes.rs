@@ -405,3 +405,46 @@ fn what_a_match_tells_the_coach_follows_the_pace_of_the_season() {
         match_pace(37)
     );
 }
+
+#[test]
+fn what_a_match_tells_the_coach_of_the_character_follows_the_pace_of_the_season() {
+    // FOO-10 (review 3): the character's own coach confidence was updated by a
+    // full step whatever the season length; removing the pace from that line
+    // left the suite green (the test above only watches the other players).
+    let mut e = world();
+    let s = e.state.as_mut().unwrap();
+    let me = s.protagonist().id;
+    s.protagonist_mut().state.coach_confidence = 50.0;
+    let fixture = s
+        .competition
+        .fixtures
+        .iter()
+        .find(|f| f.home == s.club || f.away == s.club)
+        .expect("a fixture of the character's club")
+        .clone();
+    let home = s.club_by_id(fixture.home).clone();
+    let away = s.club_by_id(fixture.away).clone();
+    let half = s.competition.half_length_minutes;
+    let mut report =
+        fl_simulation::quick_match::simulate(s.seed, &fixture, &home, &away, &s.players, half);
+    // The character plays the whole match and is rated well above the coach's bar.
+    report.lines.retain(|l| l.player != me);
+    let mut line = report.lines[0].clone();
+    line.player = me;
+    line.rating = 8.4;
+    line.minutes = (half * 2) as _;
+    report.lines.push(line);
+    let step = |weeks: u8| -> f32 {
+        let mut st = s.clone();
+        st.competition.weeks_in_season = weeks;
+        fl_simulation::career::apply_report(&mut st, &report, true);
+        st.players[&me].state.coach_confidence - 50.0
+    };
+    let (short, long) = (step(13), step(37));
+    assert!(short.abs() > 0.3, "the match must move the coach's opinion");
+    assert!(
+        (long / short - match_pace(37)).abs() < 0.02,
+        "{long} / {short}, expected {}",
+        match_pace(37)
+    );
+}

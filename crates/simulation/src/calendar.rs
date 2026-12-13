@@ -54,7 +54,8 @@ fn schedule(def: &CompetitionDef, reserved: &[u8]) -> (Vec<u8>, usize) {
     let mut weeks = Vec::with_capacity(matchdays * def.rounds as usize);
     for round in 0..def.rounds as usize {
         for _ in 0..matchdays {
-            while reserved.contains(&cap(week)) {
+            // `cap` saturates: a reserved week 255 would never be passed.
+            while week < u8::MAX as usize && reserved.contains(&cap(week)) {
                 week += 1;
             }
             weeks.push(cap(week));
@@ -197,6 +198,18 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn a_reserved_last_week_does_not_hang_the_calendar() {
+        // Regression (FOO-10 review 3): `window_week` = 255 looped forever.
+        // Week 255 is where `cap` saturates: a season reaching it never left it.
+        let mut def = GameData::embedded().competition.clone();
+        def.first_match_week = 250;
+        let (weeks, closing) = schedule(&def, &[u8::MAX]);
+        assert_eq!(weeks.len(), (def.clubs.len() - 1) * def.rounds as usize);
+        assert!(closing > 250);
+        assert_eq!(season_weeks(&def, &[u8::MAX]), u8::MAX);
     }
 
     #[test]

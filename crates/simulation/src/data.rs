@@ -823,6 +823,12 @@ impl GameData {
         /// Longest season the calendar accepts (match weeks plus the closing one).
         const MAX_SEASON_WEEKS: usize = 52;
         let mut p = Vec::new();
+        let window = self.international.window_week as usize;
+        if !(1..=MAX_SEASON_WEEKS).contains(&window) {
+            p.push(format!(
+                "international: window_week {window} is outside the calendar (1 to {MAX_SEASON_WEEKS})"
+            ));
+        }
         let norm = |s: &str| normalize_name(s);
         let mut source_ids = std::collections::BTreeSet::new();
         for s in &self.sources {
