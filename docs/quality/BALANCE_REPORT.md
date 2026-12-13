@@ -1,6 +1,8 @@
 # Rapport d'équilibrage
 
-Généré le 2026-12-13 à la tête de la branche FOO-52 (basée sur `main` bda9145) avec `cargo run --release -p fl-simulation-cli -- balance-report` (seed 42, 2000 matchs, 200 carrières). Nouvelle métrique FOO-52 (carrières complètes) : part du texte d'événement le plus fréquent, variantes comprises, cible ≤ 5 % ; mesurée à 3,5 % (74 textes distincts) contre 9,1 % (transfer_rumour) et 5,1 % (veteran_leadership) tant que ces deux événements n'avaient pas de variantes. Écart avec `main` sur les autres métriques : inférieur à une graine de bruit (choix de variantes différents, effets équivalents), tout reste dans les cibles.
+Généré le 2026-12-13 à la tête de la branche FOO-52 (basée sur `main` bda9145) avec `cargo run --release -p fl-simulation-cli -- balance-report` (seed 42, 2000 matchs, 200 carrières). Nouvelle métrique FOO-52 (carrières complètes) : part du texte d'événement le plus fréquent, variantes comprises, cible ≤ 5 % ; mesurée à 3,5 % (74 textes distincts) contre 9,1 % (transfer_rumour) et 5,1 % (veteran_leadership) tant que ces deux événements n'avaient pas de variantes.
+
+Analyse d'impact (main bda9145 contre la PR, graines 42 et 99, tout dans les cibles) : les choix propres aux variantes (`promise_rematch`, `take_blame`, `stay_positive`, `patience`, `ask_minutes`) reprennent désormais exactement les effets du choix de base qu'ils remplacent (`tease`, `team_first`, `ambition`), donc le seul changement de règle est le texte et la condition d'affichage. Les métriques de match sont identiques à la virgule près (buts par match 2,967 et 3,082). Seule la carrière complète bouge, parce que les tirages de texte déplacent les flux aléatoires : legacy moyen 343 → 345 (graine 42) et 337 → 341 (graine 99). Les rapports legacy/attaquant se déplacent dans le bruit d'une graine, dans les deux sens : graine 42, Cm 1,204 → 1,077 et Cb 1,259 → 1,172 ; graine 99, Cm 1,221 → 1,225 et Cb 1,506 (hors cible sur `main`) → 1,445. Aucune tendance : ce sont des écarts de tirage, pas un effet des variantes.
 
 ```
 # Balance report (seed 42, 2000 matches, 200 careers)
@@ -36,7 +38,7 @@ Targets are game-design hypotheses for 11-a-side U14 football (2x35 min), not ve
   narrative events per season               6.535   target [3, 9] OK
   event frequency: {"bench_frustration": 4, "captain_for_a_day": 8, "captain_noticed": 5, "coach_extra_drills": 16, "coach_the_kids": 64, "decisive_goal": 2, "derby_hype": 46, "first_day": 200, "friend_birthday": 64, "futsal_tournament": 26, "grandparents_visit": 67, "heavy_defeat": 35, "injured_teammate": 57, "late_night_games": 50, "local_newspaper": 4, "mentor_farewell": 4, "mentor_session": 12, "new_boots": 57, "older_player_advice": 53, "parent_pressure": 3, "rain_training": 60, "referee_controversy": 27, "rival_after_meeting": 66, "rival_banter": 61, "rival_rematch": 17, "school_test": 86, "scout_in_stands": 27, "struggling_teammate": 51, "struggling_teammate_later": 9, "struggling_teammate_thanks": 20, "study_group": 15, "tactical_suggestion": 55, "video_analysis": 34, "yellow_card_talk": 2}
   max share of careers with a given event    0.430   target [0, 0.6] OK
-  timing: 6.0 ms per simulated season
+  timing: 6.5 ms per simulated season
 
 ## Other positions (character on autopilot, 1 season each)
   W: appearances / 6                        5.940   target [3, 6] OK
@@ -46,11 +48,11 @@ Targets are game-design hypotheses for 11-a-side U14 football (2x35 min), not ve
   W: tackles+interceptions+saves per season 12.3
   Cm: appearances / 6                       5.830   target [3, 6] OK
   Cm: average rating                        6.741   target [6, 7.2] OK
-  Cm: interventions (last match, >=30 min)    6.943   target [1, 14] OK
-  Cm: QTE per 90 min (last match, >=30 min)   10.393   target [9, 11] OK
-  Cm: tackles+interceptions+saves per season 33.9
+  Cm: interventions (last match, >=30 min)    6.977   target [1, 14] OK
+  Cm: QTE per 90 min (last match, >=30 min)   10.391   target [9, 11] OK
+  Cm: tackles+interceptions+saves per season 34.0
   Cb: appearances / 6                       5.890   target [3, 6] OK
-  Cb: average rating                        6.338   target [6, 7.2] OK
+  Cb: average rating                        6.339   target [6, 7.2] OK
   Cb: interventions (last match, >=30 min)    5.689   target [1, 14] OK
   Cb: QTE per 90 min (last match, >=30 min)   10.385   target [9, 11] OK
   Cb: tackles+interceptions+saves per season 39.3
@@ -62,23 +64,23 @@ Targets are game-design hypotheses for 11-a-side U14 football (2x35 min), not ve
 
 ## Youth pathway (striker, 4 seasons + start of the 5th, autopilot with random choices)
   scouted 0.41, trial 0.24, admitted 0.14, joined 0.07
-  share of careers scouted in 3 seasons     0.410   target [0.3, 0.9] OK
+  share of careers scouted in 3 seasons     0.405   target [0.3, 0.9] OK
   academy admission rate after a trial      0.571   target [0.3, 0.8] OK
   share of careers joining an academy       0.065   target [0.02, 0.45] OK
 
 ## First professional contract (striker, 6 seasons, autopilot)
-  agent 0.71, offer at 17 0.46, offer by 18 0.49, released 0.01, first wage 1806
-  share of careers with an agent by 18      0.710   target [0.4, 1] OK
-  share of careers offered a pro contract by 18    0.490   target [0.2, 0.8] OK
+  agent 0.70, offer at 17 0.46, offer by 18 0.50, released 0.01, first wage 1801
+  share of careers with an agent by 18      0.700   target [0.4, 1] OK
+  share of careers offered a pro contract by 18    0.500   target [0.2, 0.8] OK
   share of careers released by an academy    0.010   target [0, 0.25] OK
-  first monthly salary (EUR)             1806.122   target [1200, 6000] OK
+  first monthly salary (EUR)             1801.000   target [1200, 6000] OK
 
 ## Senior pyramid (striker, 8 seasons, autopilot signs the first offer)
-  senior at 19 1.00, pro club at 20 0.46, loan 0.34, transfer 0.00, promoted/relegated 0.16
+  senior at 19 1.00, pro club at 20 0.44, loan 0.34, transfer 0.00, promoted/relegated 0.16
   share of careers in senior football at 19    1.000   target [0.95, 1] OK
-  share of careers at a pro club at 20      0.460   target [0.15, 0.75] OK
-  senior seasons: appearances               6.733   target [4, 10] OK
-  senior seasons: average rating            6.929   target [6, 7.4] OK
+  share of careers at a pro club at 20      0.440   target [0.15, 0.75] OK
+  senior seasons: appearances               6.740   target [4, 10] OK
+  senior seasons: average rating            6.922   target [6, 7.4] OK
   Pro League 1: goals per match             3.024   target [2, 3.6] OK
   loans and transfers are reported, not targeted (autopilot accepts any offer)
 
@@ -86,38 +88,38 @@ Targets are game-design hypotheses for 11-a-side U14 football (2x35 min), not ve
   youth caps 0.42, senior caps 0.00, tournament won 0.14
   share of careers with a youth cap         0.420   target [0.1, 0.7] OK
   share of careers with a senior cap by 20    0.000   target [0, 0.25] OK
-  youth internationals: average rating      6.916   target [5.8, 7.6] OK
+  youth internationals: average rating      6.885   target [5.8, 7.6] OK
 
 ## Rival, media and money (striker, 8 seasons, autopilot)
-  rival met 3+ times 0.98, rival in the same league 1.00, sponsor 0.56, headlines/season 2.1, savings at 20 13649
+  rival met 3+ times 0.98, rival in the same league 1.00, sponsor 0.56, headlines/season 2.2, savings at 20 14928
   share of careers meeting the rival 3+ times    0.980   target [0.5, 1] OK
   seasons with the rival in the same league    1.000   target [0.8, 1] OK
   share of careers with a sponsor by 20     0.560   target [0.1, 0.8] OK
-  headlines per season                      2.143   target [0.5, 5] OK
-  savings at 20 (EUR)                    13648.680   target [0, 400000] OK
+  headlines per season                      2.167   target [0.5, 5] OK
+  savings at 20 (EUR)                    14928.240   target [0, 400000] OK
 
 ## Whole careers (striker, autopilot until retirement)
-  retired 20/20, seasons 22.9, legacy 343
-  2292 event texts, 74 distinct; most frequent:
-    events.press_conference.variants.benched.text 81 (3.5 %)
+  retired 20/20, seasons 22.9, legacy 345
+  2287 event texts, 74 distinct; most frequent:
     events.rival_press_comparison.text 80 (3.5 %)
-    events.rival_after_meeting.variants.narrow_defeat.text 78 (3.4 %)
-    events.bench_frustration.text 74 (3.2 %)
-    events.rival_after_meeting.variants.win.text 74 (3.2 %)
+    events.press_conference.variants.benched.text 79 (3.5 %)
+    events.veteran_leadership.text 79 (3.5 %)
+    events.bench_frustration.text 76 (3.3 %)
     events.transfer_rumour.variants.prime.text 74 (3.2 %)
     events.transfer_rumour.variants.veteran.text 74 (3.2 %)
-    events.veteran_leadership.text 73 (3.2 %)
+    events.rival_after_meeting.variants.win.text 72 (3.1 %)
+    events.rival_after_meeting.variants.narrow_defeat.text 70 (3.1 %)
   whole careers: share of the most frequent event text    0.035   target [0, 0.05] OK
-  retirement age                           34.900   target [33, 40] OK
+  retirement age                           34.850   target [33, 40] OK
   age reaching the peak level (within 1 point)   26.050   target [23, 30] OK
-  overall change from 28 to 33             -1.678   target [-12, -1] OK
-  career goals per appearance (striker)     0.413   target [0.2, 0.9] OK
+  overall change from 28 to 33             -1.695   target [-12, -1] OK
+  career goals per appearance (striker)     0.415   target [0.2, 0.9] OK
   narrative events per season by age (informative; adult target 6 to 7):
     13-15   5.68 (341 events, 60 seasons)
     16-18   5.45 (327 events, 60 seasons)
     19-24   4.63 (556 events, 120 seasons)
-    25-29   3.81 (381 events, 100 seasons)
-    30+     3.36 (397 events, 118 seasons)
+    25-29   3.80 (380 events, 100 seasons)
+    30+     3.36 (393 events, 117 seasons)
 
 ## Youth events at 30 (striker forced to 30, 200 seasons, autopilot)
   200 seasons, 1276 events, 20 youth events watched (incl. older_player_advice, scout_in_stands)
@@ -125,19 +127,19 @@ Targets are game-design hypotheses for 11-a-side U14 football (2x35 min), not ve
   seasons simulated at 30+                200.000   target [200, 200] OK
 
 ## Senior narrative (striker, 18 to 27, autopilot)
-  400 events in 90 senior seasons, 24 distinct, save size at 26 1565 kB
-  senior seasons: narrative events per season    4.444   target [2, 8] OK
-  senior seasons: share of the most frequent event    0.165   target [0, 0.25] OK
-  save size at 26 (kB)                   1564.575   target [0, 2500] OK
+  397 events in 90 senior seasons, 24 distinct, save size at 26 1568 kB
+  senior seasons: narrative events per season    4.411   target [2, 8] OK
+  senior seasons: share of the most frequent event    0.164   target [0, 0.25] OK
+  save size at 26 (kB)                   1567.963   target [0, 2500] OK
 
 ## Legacy by position (whole careers, autopilot)
-  St: legacy 330
-  Cm: legacy 380
-  Cb: legacy 465
-  Gk: legacy 301
-  Cm legacy / striker legacy                1.149   target [0.6, 1.5] OK
-  Cb legacy / striker legacy                1.409   target [0.6, 1.5] OK
-  Gk legacy / striker legacy                0.911   target [0.6, 1.5] OK
+  St: legacy 356
+  Cm: legacy 384
+  Cb: legacy 418
+  Gk: legacy 309
+  Cm legacy / striker legacy                1.077   target [0.6, 1.5] OK
+  Cb legacy / striker legacy                1.172   target [0.6, 1.5] OK
+  Gk legacy / striker legacy                0.868   target [0.6, 1.5] OK
 
 ## World renewal (12 seasons, autopilot)
   players in the save after 12 seasons 775
