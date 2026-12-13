@@ -571,8 +571,38 @@ body[data-busy='true'] {
 /* ---------- Match ---------- */
 .match {
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: auto auto 1fr;
   height: 100%;
+}
+/* FOO-49: live team statistics under the score, and the replay between interventions. */
+.live-stats {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 2px 24px;
+  padding: 6px 32px;
+  font-size: var(--fs-s);
+  color: var(--chalk-dim);
+  border-bottom: 1px solid var(--line);
+  text-align: center;
+}
+.live-stats .num:nth-child(3n + 1) {
+  text-align: right;
+}
+.live-stats .num:nth-child(3n) {
+  text-align: left;
+}
+.replay-clock {
+  margin: 0;
+  font: 700 var(--fs-3xl) / 1 var(--font-display);
+  color: var(--flood);
+}
+.replay-last {
+  margin: 0;
+  min-height: 3em;
+  font: 600 var(--fs-xl) / 1.2 var(--font-display);
+}
+.replay-last.goal {
+  color: var(--flood);
 }
 .scorebar {
   display: grid;

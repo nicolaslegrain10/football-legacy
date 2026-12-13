@@ -851,6 +851,22 @@ export function SettingsPage({
             />
             {t('settings.reduced_motion')}
           </label>
+          {s && (
+            <label className="field">
+              {t('settings.replay_speed')}
+              <select
+                value={s.replay_speed}
+                onChange={(e) => update({ replay_speed: e.target.value as Settings['replay_speed'] })}
+                data-testid="replay-speed"
+              >
+                {(['slow', 'normal', 'fast'] as const).map((v) => (
+                  <option key={v} value={v}>
+                    {t(`settings.replay_speed.${v}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <label className="field">
             {t('settings.text_size')}
             <select

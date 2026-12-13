@@ -287,6 +287,7 @@ function fixtureInput(seed: number): NewCareerInput {
       untimed_qte: false,
       auto_qte: true,
       language: 'fr',
+      replay_speed: 'normal',
     },
   };
 }

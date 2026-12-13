@@ -89,6 +89,7 @@ export type { QteKey } from './generated/QteKey';
 export type { QteKind } from './generated/QteKind';
 export type { QteSpec } from './generated/QteSpec';
 export type { Relationship } from './generated/Relationship';
+export type { ReplaySpeed } from './generated/ReplaySpeed';
 export type { Response } from './generated/Response';
 export type { RetirementView } from './generated/RetirementView';
 export type { RivalView } from './generated/RivalView';
