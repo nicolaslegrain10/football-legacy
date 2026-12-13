@@ -148,21 +148,25 @@ export function LiveStats({ m }: { m: MatchView }) {
   const a = m.away_stats;
   return (
     <section className="live-stats" aria-label={t('match.live_stats')} data-testid="live-stats">
-      <span className="num" data-testid="stat-shots-home">
-        {h.shots} ({h.shots_on_target})
+      <span className="stat">
+        <span className="num" data-testid="stat-shots-home">
+          {h.shots} ({h.shots_on_target})
+        </span>
+        <span>
+          {t('match.stat.shots')} ({t('match.stat.on_target')})
+        </span>
+        <span className="num" data-testid="stat-shots-away">
+          {a.shots} ({a.shots_on_target})
+        </span>
       </span>
-      <span>
-        {t('match.stat.shots')} ({t('match.stat.on_target')})
-      </span>
-      <span className="num" data-testid="stat-shots-away">
-        {a.shots} ({a.shots_on_target})
-      </span>
-      <span className="num" data-testid="stat-possession-home">
-        {possessionShare(h, a)} %
-      </span>
-      <span>{t('match.stat.possession')}</span>
-      <span className="num" data-testid="stat-possession-away">
-        {possessionShare(a, h)} %
+      <span className="stat">
+        <span className="num" data-testid="stat-possession-home">
+          {possessionShare(h, a)} %
+        </span>
+        <span>{t('match.stat.possession')}</span>
+        <span className="num" data-testid="stat-possession-away">
+          {possessionShare(a, h)} %
+        </span>
       </span>
     </section>
   );
