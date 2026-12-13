@@ -7,6 +7,7 @@ import type { Headline } from "./Headline";
 import type { Honour } from "./Honour";
 import type { JournalEntry } from "./JournalEntry";
 import type { Loan } from "./Loan";
+import type { MatchRecords } from "./MatchRecords";
 import type { PlayerContract } from "./PlayerContract";
 import type { ProgressPoint } from "./ProgressPoint";
 import type { Relationship } from "./Relationship";
@@ -38,7 +39,11 @@ momentum: number, momentum_weeks_left: number,
 /**
  * One-shot training multiplier granted by events.
  */
-training_bonus: number, benched_streak: number, career_totals: SeasonStats, season_history: Array<SeasonRecord>, scout_interest: number, 
+training_bonus: number, benched_streak: number, career_totals: SeasonStats, season_history: Array<SeasonRecord>, 
+/**
+ * Personal single-match records (FOO-56). Added after V0.1: defaults empty.
+ */
+match_records: MatchRecords, scout_interest: number, 
 /**
  * Weekly snapshots for progression charts (added after V0.1: defaults empty).
  */
