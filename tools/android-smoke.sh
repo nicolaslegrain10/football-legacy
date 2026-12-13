@@ -148,6 +148,10 @@ SETTINGS_RE="Contraste élevé|High contrast"
 # Back button: a sub-screen (Settings) consumes it and returns to the title screen;
 # the app must stay alive. Before that, the title screen has no handler by design.
 if tap_text "Paramètres|Settings" && wait_for "$SETTINGS_RE" 10; then
+  # Keep the evidence of the Back press (the log is cleared before the Home step):
+  # a failure here used to leave no trace of why the app process went away.
+  adb logcat -c
+  pid_settings=$(adb shell pidof "$PKG" | tr -d '\r')
   adb shell input keyevent KEYCODE_BACK
   if wait_for "$TITLE_RE" 10 && ! ui_has "$SETTINGS_RE" && [ -n "$(adb shell pidof "$PKG" | tr -d '\r')" ]; then
     note "OK: Back from a sub-screen returned to the title screen, app still alive"
@@ -157,7 +161,11 @@ if tap_text "Paramètres|Settings" && wait_for "$SETTINGS_RE" 10; then
       note "FAIL: the back handler left no trace in logcat"; fail=1
     fi
   else
-    note "FAIL: Back from a sub-screen did not return to the title screen"; fail=1
+    note "FAIL: Back from a sub-screen did not return to the title screen (pid before Back: ${pid_settings:-none}, now: $(adb shell pidof "$PKG" | tr -d '\r'))"; fail=1
+    adb logcat -d > "$OUT/logcat-back.txt"
+    echo "--- logcat after the failed Back (process, activity and console lines) ---"
+    grep -E "footballlegacy|am_proc_died|am_finish|am_kill|Force finishing|Process .* has died|chromium|fl-lifecycle|FATAL|ANR" "$OUT/logcat-back.txt" | head -60
+    ui_texts "UI tree after the failed Back"
   fi
 else
   ui_texts "UI tree after tapping Settings"
