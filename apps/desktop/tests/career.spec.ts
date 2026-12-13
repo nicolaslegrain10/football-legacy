@@ -309,8 +309,11 @@ test('a deterministic 2–1 youth match plays all eight QTEs in automatic mode',
   await page.goto('/');
   await click(page, 'continue');
   await click(page, 'kickoff');
-  // FOO-49: the match unfolds between interventions, so the final score comes after the replay.
-  await expect(page.getByTestId('score')).toContainText(/2\s*[–-]\s*1/, { timeout: 30_000 });
+  // FOO-49: the last result holds the replay; once acknowledged, the end of the match
+  // unfolds and the final score is shown with the full-time panel.
+  await click(page, 'result-continue');
+  await expect(page.getByTestId('see-report')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId('score')).toContainText(/2\s*[–-]\s*1/);
   // Seed 291 gave 4–2 before the shared tactical state (FOO-9) changed the draws.
   await expect(page.getByTestId('qtes-played')).toContainText('8/8');
   await expect(page.getByTestId('simulate-rest')).toHaveCount(0);

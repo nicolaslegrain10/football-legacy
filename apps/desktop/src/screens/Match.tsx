@@ -83,6 +83,7 @@ function Feed({ view, m, count }: { view: GameView; m: MatchView; count: number 
     .filter((e) => e.kind !== 'interception' || e.by_protagonist);
   return (
     <aside className="feed" aria-label={t('a11y.match_feed')} aria-live="polite" tabIndex={0}>
+      <LiveStats m={m} />
       <ul>
         {items.map((e, i) => (
           <li key={i} className={`${e.by_protagonist ? 'mine' : ''}`}>
@@ -453,8 +454,8 @@ export function Match({
         key={m.last_result.intervention}
         r={m.last_result}
         view={view}
-        onContinue={() => (m.finished && !inter ? (ack(), onReport()) : ack())}
-        label={m.finished && !inter ? t('match.see_report') : t('common.continue')}
+        onContinue={ack}
+        label={t('common.continue')}
         reducedMotion={reducedMotion}
       />
     );
@@ -501,7 +502,6 @@ export function Match({
   return (
     <div className="match">
       <Scorebar view={view} m={m} replay={replay} />
-      <LiveStats m={m} />
       <div className="match-body">
         <section className="match-main" ref={main}>
           {body}
