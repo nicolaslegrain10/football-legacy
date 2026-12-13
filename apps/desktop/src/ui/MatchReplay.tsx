@@ -12,7 +12,7 @@ export interface MatchReplay {
   replaying: boolean;
   /** Clock minute shown. */
   minute: number;
-  /** Number of feed events revealed. */
+  /** Events revealed, as an absolute index (see `MatchView.feed_offset`). */
   count: number;
   /** Score as revealed so far. */
   score: [number, number];
@@ -21,8 +21,8 @@ export interface MatchReplay {
 
 /** Where the replay is heading: all new events, or only those up to `holdAt`. */
 function targetOf(m: MatchView, holdAt: number | null): Shown {
-  if (holdAt !== null) return { count: countUpTo(m.feed, holdAt), minute: holdAt };
-  return { count: m.feed.length, minute: m.intervention?.minute ?? m.minute };
+  if (holdAt !== null) return { count: countUpTo(m, holdAt), minute: holdAt };
+  return { count: m.feed_offset + m.feed.length, minute: m.intervention?.minute ?? m.minute };
 }
 
 /**
@@ -53,12 +53,16 @@ export function useMatchReplay(
       setShown({ key, ...target });
       return;
     }
-    const from = { count: Math.min(cur.count, target.count), minute: Math.min(cur.minute, target.minute) };
+    // Events that slid out of the window are considered seen.
+    const from = {
+      count: Math.max(m.feed_offset, Math.min(cur.count, target.count)),
+      minute: Math.min(cur.minute, target.minute),
+    };
     if (!enabled || skipped === m) {
       if (cur.count !== target.count || cur.minute !== target.minute) setShown({ key, ...target });
       return;
     }
-    const steps = planReplay(from, target, m.feed, speed);
+    const steps = planReplay(from, target, m.feed, speed, m.feed_offset);
     if (steps.length === 0) {
       if (cur.count !== target.count || cur.minute !== target.minute) setShown({ key, ...target });
       return;
@@ -110,7 +114,7 @@ export function ReplayPanel({ view, m, replay }: { view: GameView; m: MatchView;
   const { t } = useI18n();
   const text = useEventText();
   const names = view.players as unknown as Record<string, string>;
-  const last = replay.count > 0 ? m.feed[replay.count - 1] : null;
+  const last = replay.count > m.feed_offset ? m.feed[replay.count - m.feed_offset - 1] : null;
   const shownLast = last && (last.kind !== 'interception' || last.by_protagonist) ? last : null;
   return (
     <div className="stack replay" data-testid="replay">

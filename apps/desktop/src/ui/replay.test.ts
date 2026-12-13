@@ -1,14 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MatchEvent, MatchView, ReplaySpeed } from '@fl/game-contracts';
-import {
-  GOAL_PAUSE_MS,
-  REPLAY_BUDGET_MS,
-  countUpTo,
-  newEvents,
-  planDuration,
-  planReplay,
-  scoreAt,
-} from './replay';
+import { GOAL_PAUSE_MS, REPLAY_BUDGET_MS, countUpTo, planReplay, scoreAt } from './replay';
 
 const ev = (
   minute: number,
@@ -39,15 +31,8 @@ const NEW = [
 ];
 const FEED = [...OLD, ...NEW];
 
-describe('newEvents (RG1)', () => {
-  it('returns exactly the events appended since the previous view, in order', () => {
-    expect(newEvents(OLD, FEED)).toEqual(NEW);
-  });
-  it('returns nothing when the feed did not grow or shrank', () => {
-    expect(newEvents(FEED, FEED)).toEqual([]);
-    expect(newEvents(FEED, OLD)).toEqual([]);
-  });
-});
+/** Summed delays of a plan, in ms. */
+const planDuration = (steps: readonly { delay: number }[]) => steps.reduce((t, x) => t + x.delay, 0);
 
 describe('planReplay', () => {
   const from = { count: OLD.length, minute: 23 };
@@ -75,7 +60,7 @@ describe('planReplay', () => {
 
   it('shows a goal in the score at its own step, not before', () => {
     const steps = planReplay(from, to, FEED, 'normal');
-    const view = { feed: FEED, home_goals: 1, away_goals: 1 } as unknown as MatchView;
+    const view = { feed: FEED, feed_offset: 0, home_goals: 1, away_goals: 1 } as unknown as MatchView;
     const before = steps.filter((s) => s.shown.minute < 29);
     expect(before.every((s) => scoreAt(view, s.shown.count)[0] === 0)).toBe(true);
     const goalStep = steps.find((s) => s.shown.count === FEED.indexOf(NEW[2]!) + 1);
@@ -118,9 +103,34 @@ describe('planReplay', () => {
   });
 });
 
+const fv = (feed: MatchEvent[], feed_offset: number) => ({ feed, feed_offset }) as unknown as MatchView;
+
+describe('sliding feed window (absolute indices)', () => {
+  // 100 events seen, then 3 new ones while the 40-event window slides by 3.
+  const filler = Array.from({ length: 100 }, (_, i) => ev(i < 50 ? 10 : 20));
+  const added = [ev(25, 'corner'), ev(26, 'goal', 'home'), ev(27, 'foul')];
+  const window = [...filler, ...added].slice(-40);
+  const m = { feed: window, feed_offset: 63, home_goals: 1, away_goals: 0 } as unknown as MatchView;
+
+  it('scores relative to the absolute count', () => {
+    expect(scoreAt(m, 100)).toEqual([0, 0]);
+    expect(scoreAt(m, 101)).toEqual([0, 0]);
+    expect(scoreAt(m, 102)).toEqual([1, 0]);
+  });
+
+  it('plans only the new events, one at a time', () => {
+    const steps = planReplay({ count: 100, minute: 24 }, { count: 103, minute: 27 }, window, 'normal', 63);
+    expect(steps.map((x) => x.shown.count).filter((c, i, a) => c !== a[i - 1])).toEqual([100, 101, 102, 103]);
+  });
+
+  it('counts up to a minute as an absolute index', () => {
+    expect(countUpTo(m, 26)).toBe(102);
+  });
+});
+
 describe('countUpTo', () => {
   it('counts the leading events up to a minute', () => {
-    expect(countUpTo(FEED, 24)).toBe(OLD.length + 1);
-    expect(countUpTo(FEED, 4)).toBe(0);
+    expect(countUpTo(fv(FEED, 0), 24)).toBe(OLD.length + 1);
+    expect(countUpTo(fv(FEED, 0), 4)).toBe(0);
   });
 });

@@ -7,7 +7,16 @@ import type { MatchEvent } from "./MatchEvent";
 import type { Side } from "./Side";
 import type { TeamStats } from "./TeamStats";
 
-export type MatchView = { fixture: Fixture, minute: number, total_minutes: number, home_goals: number, away_goals: number, protagonist_side: Side, protagonist_on_pitch: boolean, feed: Array<MatchEvent>, home_stats: TeamStats, away_stats: TeamStats, intervention: Intervention | null, last_result: InterventionResult | null, finished: boolean, lineup: LineupView, 
+export type MatchView = { fixture: Fixture, minute: number, total_minutes: number, home_goals: number, away_goals: number, protagonist_side: Side, protagonist_on_pitch: boolean, 
+/**
+ * Last events of the match (sliding window).
+ */
+feed: Array<MatchEvent>, 
+/**
+ * Absolute index, in the match's events, of `feed[0]`: lets the UI follow
+ * events across views when the window slides.
+ */
+feed_offset: number, home_stats: TeamStats, away_stats: TeamStats, intervention: Intervention | null, last_result: InterventionResult | null, finished: boolean, lineup: LineupView, 
 /**
  * QTEs played by the character so far (choices without QTE excluded).
  */

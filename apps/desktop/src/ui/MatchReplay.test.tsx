@@ -17,13 +17,14 @@ const ev = (minute: number, kind: MatchEvent['kind'], side: 'home' | 'away' = 'h
 const stats = (shots: number, onTarget: number, possessions: number) =>
   ({ shots, shots_on_target: onTarget, possessions }) as unknown as MatchView['home_stats'];
 
-function view(minute: number, feed: MatchEvent[], goals: [number, number]): MatchView {
+function view(minute: number, feed: MatchEvent[], goals: [number, number], feed_offset = 0): MatchView {
   return {
     fixture: { id: 1, home: 1, away: 2 },
     minute,
     home_goals: goals[0],
     away_goals: goals[1],
     feed,
+    feed_offset,
     home_stats: stats(5, 2, 60),
     away_stats: stats(3, 1, 40),
     intervention: { minute } as MatchView['intervention'],
@@ -130,6 +131,35 @@ describe('useMatchReplay (FOO-49)', () => {
     expect(read('replaying')).toBe('true');
     advance(10_000);
     expect(read('minute')).toBe('41');
+  });
+});
+
+describe('useMatchReplay with a sliding feed window', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
+
+  it('replays new events and holds the new goal back once the window has slid', () => {
+    const old = Array.from({ length: 50 }, () => ev(10, 'corner'));
+    const first = view(23, old.slice(-40), [0, 0], 10);
+    const added = [ev(30, 'foul'), ev(31, 'goal'), ev(32, 'foul')];
+    const second = view(41, [...old, ...added].slice(-40), [1, 0], 13);
+    const { rerender } = render(<Probe m={first} />);
+    expect(read('count')).toBe('50');
+    rerender(<Probe m={second} />);
+    expect(read('replaying')).toBe('true');
+    expect(read('count')).toBe('50');
+    expect(read('score')).toBe('0-0');
+    const scores: string[] = [];
+    for (let i = 0; i < 100 && read('replaying') === 'true'; i++) {
+      advance(50);
+      scores.push(`${read('minute')}:${read('score')}`);
+    }
+    expect(scores.filter((s) => s.endsWith('1-0')).every((s) => Number(s.split(':')[0]) >= 31)).toBe(true);
+    expect(read('count')).toBe('53');
+    expect(read('score')).toBe('1-0');
   });
 });
 

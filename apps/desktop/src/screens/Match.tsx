@@ -77,16 +77,18 @@ function Feed({ view, m, count }: { view: GameView; m: MatchView; count: number 
   const { t } = useI18n();
   const text = useEventText();
   const names = view.players as unknown as Record<string, string>;
+  // The key is the event's absolute index: stable while the feed grows or slides.
   const items = m.feed
-    .slice(0, count)
+    .slice(0, Math.max(0, count - m.feed_offset))
+    .map((e, i) => ({ e, id: m.feed_offset + i }))
     .reverse()
-    .filter((e) => e.kind !== 'interception' || e.by_protagonist);
+    .filter(({ e }) => e.kind !== 'interception' || e.by_protagonist);
   return (
     <aside className="feed" aria-label={t('a11y.match_feed')} aria-live="polite" tabIndex={0}>
       <LiveStats m={m} />
       <ul>
-        {items.map((e, i) => (
-          <li key={i} className={`${e.by_protagonist ? 'mine' : ''}`}>
+        {items.map(({ e, id }) => (
+          <li key={id} className={`${e.by_protagonist ? 'mine' : ''}`}>
             <span className="min">{e.minute}'</span>
             <span className={e.kind === 'goal' || e.kind === 'penalty_goal' ? 'goal' : ''}>
               <Crest club={clubById(view, e.side === 'home' ? m.fixture.home : m.fixture.away)} />
@@ -419,7 +421,7 @@ export function Match({
     () =>
       m && {
         ...m,
-        feed: m.feed.slice(0, replay.count),
+        feed: m.feed.slice(0, Math.max(0, replay.count - m.feed_offset)),
         home_goals: replay.score[0],
         away_goals: replay.score[1],
         finished: m.finished && !replay.replaying,
