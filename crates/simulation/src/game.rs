@@ -410,6 +410,8 @@ pub fn view_with(s: &GameState, data: &GameData) -> GameView {
         biography: crate::legacy::biography(s),
         position_options: crate::legacy::position_options(s),
         retirement: crate::legacy::retirement_view(s),
+        career_table: crate::career_table::career_table(s),
+        report_milestones: crate::career_table::report_milestones(s),
         match_team: s
             .session
             .as_ref()

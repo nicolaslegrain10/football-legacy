@@ -8,6 +8,7 @@ pub mod autoplay;
 pub mod cadence;
 pub mod calendar;
 pub mod career;
+pub mod career_table;
 pub mod data;
 pub mod defending;
 pub mod defensive_qte;
