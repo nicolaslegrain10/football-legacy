@@ -918,6 +918,11 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
             0.5,
             1.0,
         );
+        // The share alone does not see a window that no longer opens: the
+        // tournaments alone still select 100 % of star careers. What the
+        // window brings is the yearly match: 7.7 caps per career over 3 senior
+        // seasons with it, 4.9 without (`reserved_weeks` returning week 0).
+        ok &= check("senior caps per star career", caps.mean(), 6.0, 10.0);
     }
 
     println!("\n## Rival, media and money (striker, 8 seasons, autopilot)");
@@ -1295,8 +1300,8 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
 
     println!("\n## Legacy by position (whole careers, autopilot)");
     {
-        // 40 careers per position (20 before FOO-10 review 2): with 20 the ratios
-        // moved by +-0.15 between two runs of the same code with a different calendar.
+        // 8 careers per position by default (`careers / 25`; 4 before FOO-10 review 2,
+        // and 4 in CI with `--careers 100`).
         let n = (careers / 25).max(4);
         let mut by_pos: Vec<(Position, f64)> = Vec::new();
         for pos in [Position::St, Position::Cm, Position::Cb, Position::Gk] {
