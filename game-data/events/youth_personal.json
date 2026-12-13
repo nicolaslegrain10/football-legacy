@@ -253,14 +253,14 @@
               "outcome_key": "events.rival_after_meeting.variants.defeat.outcomes.promise_rematch",
               "effects": [
                 {
-                  "type": "stat",
-                  "stat": "motivation",
-                  "delta": 4
-                },
-                {
                   "type": "relationship",
                   "character": "rival",
-                  "affinity": -3
+                  "affinity": -10
+                },
+                {
+                  "type": "stat",
+                  "stat": "morale",
+                  "delta": 4
                 },
                 {
                   "type": "clear_flag",
@@ -279,6 +279,12 @@
               "metric": "goal_difference",
               "op": "lt",
               "value": 0
+            },
+            {
+              "type": "last_match",
+              "metric": "goal_difference",
+              "op": "ge",
+              "value": -2
             }
           ],
           "text_key": "events.rival_after_meeting.variants.narrow_defeat.text",
@@ -318,14 +324,14 @@
               "outcome_key": "events.rival_after_meeting.variants.defeat.outcomes.promise_rematch",
               "effects": [
                 {
-                  "type": "stat",
-                  "stat": "motivation",
-                  "delta": 4
-                },
-                {
                   "type": "relationship",
                   "character": "rival",
-                  "affinity": -3
+                  "affinity": -10
+                },
+                {
+                  "type": "stat",
+                  "stat": "morale",
+                  "delta": 4
                 },
                 {
                   "type": "clear_flag",
@@ -650,7 +656,7 @@
                 {
                   "type": "stat",
                   "stat": "cohesion",
-                  "delta": 2
+                  "delta": 3
                 }
               ]
             },
@@ -661,13 +667,13 @@
               "effects": [
                 {
                   "type": "stat",
-                  "stat": "morale",
-                  "delta": 2
+                  "stat": "reputation_local",
+                  "delta": 3
                 },
                 {
                   "type": "stat",
                   "stat": "cohesion",
-                  "delta": 2
+                  "delta": -2
                 }
               ]
             },
@@ -694,6 +700,12 @@
               "metric": "goal_difference",
               "op": "lt",
               "value": 0
+            },
+            {
+              "type": "last_match",
+              "metric": "goal_difference",
+              "op": "ge",
+              "value": -2
             }
           ],
           "text_key": "events.press_conference.variants.narrow_defeat.text"
@@ -749,7 +761,7 @@
                 {
                   "type": "stat",
                   "stat": "cohesion",
-                  "delta": 1
+                  "delta": 3
                 }
               ]
             },
@@ -761,12 +773,12 @@
                 {
                   "type": "stat",
                   "stat": "reputation_local",
-                  "delta": 2
+                  "delta": 3
                 },
                 {
                   "type": "stat",
-                  "stat": "coach_confidence",
-                  "delta": -3
+                  "stat": "cohesion",
+                  "delta": -2
                 }
               ]
             },
@@ -788,6 +800,14 @@
           "id": "goalless_run",
           "weight": 3,
           "conditions": [
+            {
+              "type": "position",
+              "positions": [
+                "st",
+                "w",
+                "am"
+              ]
+            },
             {
               "type": "stat",
               "stat": "season_goals",

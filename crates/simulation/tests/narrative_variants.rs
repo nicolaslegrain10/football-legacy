@@ -132,12 +132,12 @@ fn a_choice_that_assumes_a_win_requires_one() {
 
 #[test]
 fn the_last_variant_is_not_drawn_again_when_another_is_eligible() {
-    // Heavy defeat 0-4: heavy_defeat and narrow_defeat are both eligible.
+    // 2-5 with a goal: heavy_defeat and after_goal are both eligible.
     for seed in 0..60u32 {
         let mut e = engine(4);
         let s = st(&mut e);
         s.seed = seed as u64;
-        play(s, 0, 4, 0, true);
+        play(s, 2, 5, 1, true);
         s.narrative
             .last_variant
             .insert("press_conference".into(), "heavy_defeat".into());
@@ -147,12 +147,82 @@ fn the_last_variant_is_not_drawn_again_when_another_is_eligible() {
             "seed {seed}: {}",
             v.text_key
         );
-        // The draw is remembered for the next time.
-        assert_eq!(
-            s.narrative.last_variant["press_conference"],
-            "narrow_defeat"
-        );
+        // The variant just drawn is remembered for the next time.
+        assert_eq!(s.narrative.last_variant["press_conference"], "after_goal");
     }
+}
+
+#[test]
+fn a_narrow_defeat_text_never_follows_a_heavy_defeat_and_vice_versa() {
+    for id in ["press_conference", "rival_after_meeting"] {
+        for (goals_against, forbidden) in [(4u8, "narrow_defeat"), (1, "heavy_defeat")] {
+            for seed in 0..60u32 {
+                let mut e = engine(8);
+                let s = st(&mut e);
+                s.seed = seed as u64;
+                s.career.set_flag("rival_met");
+                play(s, 0, goals_against, 0, true);
+                // Whatever was drawn last, the other text must stay out.
+                s.narrative.last_variant.clear();
+                let v = fire(s, id);
+                assert!(
+                    !v.text_key.contains(forbidden),
+                    "{id} 0-{goals_against} seed {seed}: {}",
+                    v.text_key
+                );
+            }
+        }
+    }
+}
+
+fn veteran_texts(age: u8, gf: u8, ga: u8) -> Vec<String> {
+    (0..60u32)
+        .map(|seed| {
+            let mut e = engine(9);
+            let s = st(&mut e);
+            s.seed = seed as u64;
+            s.protagonist_mut().age = age;
+            play(s, gf, ga, 0, true);
+            fire(s, "veteran_leadership").text_key
+        })
+        .collect()
+}
+
+#[test]
+fn the_veterans_defeat_text_needs_a_real_defeat_not_a_draw() {
+    const DEFEAT: &str = "events.veteran_leadership.variants.after_defeat.text";
+    assert!(
+        veteran_texts(32, 1, 1).iter().all(|k| k != DEFEAT),
+        "after a draw"
+    );
+    assert!(
+        veteran_texts(32, 0, 1).iter().any(|k| k == DEFEAT),
+        "after a defeat"
+    );
+}
+
+#[test]
+fn the_goalless_run_text_is_for_attacking_positions_only() {
+    const RUN: &str = "events.press_conference.variants.goalless_run.text";
+    let texts = |position: Position| -> Vec<String> {
+        (0..60u32)
+            .map(|seed| {
+                let mut e = engine(10);
+                let s = st(&mut e);
+                s.seed = seed as u64;
+                let me = s.protagonist_mut();
+                me.position = position;
+                me.season.goals = 0;
+                me.season.appearances = 8;
+                // A clean-sheet win without a goal of his own.
+                play(s, 1, 0, 0, true);
+                fire(s, "press_conference").text_key
+            })
+            .collect()
+    };
+    assert!(texts(Position::Gk).iter().all(|k| k != RUN), "goalkeeper");
+    assert!(texts(Position::Cb).iter().all(|k| k != RUN), "centre-back");
+    assert!(texts(Position::St).iter().any(|k| k == RUN), "striker");
 }
 
 #[test]
@@ -185,7 +255,8 @@ fn without_any_eligible_variant_the_base_version_shows() {
 fn variant_choices_replace_the_base_choices_only_when_declared() {
     let mut e = engine(7);
     let s = st(&mut e);
-    play(s, 0, 4, 0, true);
+    // 1-4 with a goal: heavy_defeat (own choices) or after_goal (base choices).
+    play(s, 1, 4, 1, true);
     let mut seen_own = false;
     let mut seen_base = false;
     for seed in 0..60u32 {

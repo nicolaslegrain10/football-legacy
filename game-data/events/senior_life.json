@@ -337,8 +337,8 @@
             },
             {
               "type": "last_match",
-              "metric": "won",
-              "op": "eq",
+              "metric": "goal_difference",
+              "op": "lt",
               "value": 0
             }
           ],
