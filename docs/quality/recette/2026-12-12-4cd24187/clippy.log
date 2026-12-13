@@ -1,0 +1,16 @@
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:25:1
+   |
+25 | rust-version = "1.80"
+   | ^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.rust-version`
+warning: workspace (manifest) generated 1 warning
+    Blocking waiting for file lock on build directory
+    Checking fl-domain v0.1.0 (crates/domain)
+    Checking fl-simulation v0.1.0 (crates/simulation)
+    Checking fl-persistence v0.1.0 (crates/persistence)
+    Checking fl-game-api v0.1.0 (crates/game-api)
+    Checking fl-simulation-cli v0.1.0 (crates/simulation-cli)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 22.39s

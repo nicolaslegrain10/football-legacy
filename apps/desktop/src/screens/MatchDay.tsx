@@ -170,6 +170,11 @@ export function PostMatch({ view, report }: { view: GameView; report: MatchRepor
           <Crest club={away} />
         </span>
       </div>
+      {view.report_milestones.length > 0 && (
+        <p className="panel" role="status" data-testid="report-milestones" style={{ fontWeight: 600 }}>
+          {view.report_milestones.map((j) => t('report.milestone', { text: t(j.key, j.params) })).join(' · ')}
+        </p>
+      )}
       <div className="grid-2">
         <div className="stack">
           <section className="panel" aria-labelledby="ym">

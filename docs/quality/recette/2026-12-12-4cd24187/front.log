@@ -1,0 +1,33 @@
+Scope: 3 of 4 workspace projects
+packages/game-contracts typecheck$ tsc --noEmit -p .
+packages/game-contracts typecheck: Done
+packages/qte typecheck$ tsc --noEmit -p .
+packages/qte typecheck: Done
+apps/desktop typecheck$ tsc --noEmit -p .
+apps/desktop typecheck: Done
+Scope: 3 of 4 workspace projects
+packages/game-contracts lint$ echo 'generated contracts: no lint'
+packages/game-contracts lint: generated contracts: no lint
+packages/game-contracts lint: Done
+packages/qte lint$ eslint src
+packages/qte lint: Done
+apps/desktop lint$ eslint src tests recette
+apps/desktop lint: Done
+Scope: 3 of 4 workspace projects
+packages/game-contracts test$ echo 'contracts are tested from Rust (cargo test -p fl-domain)'
+packages/game-contracts test: contracts are tested from Rust (cargo test -p fl-domain)
+packages/game-contracts test: Done
+packages/qte test$ vitest run
+packages/qte test:  RUN  v4.1.12 packages/qte
+packages/qte test:  Test Files  11 passed (11)
+packages/qte test:       Tests  137 passed (137)
+packages/qte test:    Start at  18:12:15
+packages/qte test:    Duration  332ms (transform 1.20s, setup 0ms, import 1.52s, tests 101ms, environment 1ms)
+packages/qte test: Done
+apps/desktop test$ vitest run
+apps/desktop test:  RUN  v4.1.12 apps/desktop
+apps/desktop test:  Test Files  16 passed (16)
+apps/desktop test:       Tests  87 passed (87)
+apps/desktop test:    Start at  18:12:15
+apps/desktop test:    Duration  1.34s (transform 1.33s, setup 0ms, import 2.54s, tests 1.47s, environment 8.27s)
+apps/desktop test: Done

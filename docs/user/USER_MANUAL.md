@@ -36,6 +36,9 @@ Si tu es retenu, tu joues un match international en semaine 7, puis les tournois
 ## Vie, rival et médias (onglet Vie)
 Un rival de ta génération te suit toute ta carrière. La presse réagit à tes matchs, des marques te sponsorisent, et dès 18 ans tu gères tes économies et ton train de vie.
 
+## Historique de carrière (page Joueur, onglet Carrière)
+Après chaque saison terminée, une ligne s'ajoute au tableau : saison, âge, club, compétition, matchs, titularisations, buts, passes, note moyenne et classement. Les colonnes se trient, une ligne de total apparaît par club et pour toute la carrière, et l'encart Records montre ta meilleure saison et tes records sur un match. Avant la fin de la première saison, l'onglet est vide. Quand tu franchis un cap (buts 25, 50, 100, 150, 200 ; matchs 100, 200, 300, 400 ; sélections 10, 25, 50), il est inscrit au journal et rappelé dans le résumé du match.
+
 ## Fin de carrière
 Dès 30 ans, ton corps décline ; un changement de poste (page Joueur) peut prolonger ta carrière. Tu peux prendre ta retraite à chaque bilan dès 30 ans (obligatoire à 40). Ta biographie (onglet Journal) et ton score d'héritage entrent au Hall of Fame, commun à toutes tes parties (écran titre).
 

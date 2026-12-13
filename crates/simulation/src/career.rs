@@ -339,6 +339,13 @@ pub fn apply_report(s: &mut GameState, r: &MatchReport, involves_me: bool) {
         if r.man_of_the_match == Some(me) {
             t.motm += 1;
         }
+        crate::career_table::update_match_records(s, l, &opp_name);
+        crate::career_table::goal_milestones(s, before_totals.goals, s.career.career_totals.goals);
+        crate::career_table::app_milestones(
+            s,
+            before_totals.appearances,
+            s.career.career_totals.appearances,
+        );
         let opp = ("opponent", opp_name.clone());
         if before_totals.appearances == 0 {
             journal(s, "journal.first_match", std::slice::from_ref(&opp), 2);

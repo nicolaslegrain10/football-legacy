@@ -219,6 +219,9 @@ pub struct Career {
     pub benched_streak: u8,
     pub career_totals: crate::player::SeasonStats,
     pub season_history: Vec<SeasonRecord>,
+    /// Personal single-match records (FOO-56). Added after V0.1: defaults empty.
+    #[serde(default)]
+    pub match_records: MatchRecords,
     pub scout_interest: f32,
     /// Weekly snapshots for progression charts (added after V0.1: defaults empty).
     #[serde(default)]
@@ -307,4 +310,22 @@ pub struct SeasonRecord {
 
 fn full_pace() -> f32 {
     1.0
+}
+
+/// One personal single-match record.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct MatchRecordEntry {
+    pub value: f32,
+    pub season: u16,
+    pub opponent: String,
+}
+
+/// Personal records over a single match, recorded from simulated match lines.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct MatchRecords {
+    pub most_goals: Option<MatchRecordEntry>,
+    pub most_assists: Option<MatchRecordEntry>,
+    pub best_rating: Option<MatchRecordEntry>,
 }
