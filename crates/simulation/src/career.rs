@@ -186,6 +186,10 @@ pub fn simulate_fixtures_where(s: &mut GameState, pick: impl Fn(&Fixture) -> boo
 /// progression and career consequences.
 pub fn apply_report(s: &mut GameState, r: &MatchReport, involves_me: bool) {
     let mut total = s.competition.half_length_minutes * 2;
+    // What a match brings depends on the length of the season of ITS
+    // competition, not of the character's (senior divisions run in the
+    // background while he is still in a youth league).
+    let mut season_len = s.competition.weeks_in_season;
     for c in std::iter::once(&mut s.competition).chain(s.leagues.iter_mut()) {
         if let Some(f) = c.fixtures.iter_mut().find(|f| f.id == r.fixture) {
             f.result = Some(FixtureResult {
@@ -193,11 +197,12 @@ pub fn apply_report(s: &mut GameState, r: &MatchReport, involves_me: bool) {
                 away_goals: r.away_goals,
             });
             total = c.half_length_minutes * 2;
+            season_len = c.weeks_in_season;
             break;
         }
     }
     let me = s.career.player;
-    let pace = calendar::match_pace(s.competition.weeks_in_season);
+    let pace = calendar::match_pace(season_len);
     for l in &r.lines {
         let Some(p) = s.players.get_mut(&l.player) else {
             continue;
@@ -239,7 +244,7 @@ pub fn apply_report(s: &mut GameState, r: &MatchReport, involves_me: bool) {
             training::match_experience(p, l.minutes, total, l.rating, None, pace);
             // Coaches revise their judgement of everyone, not only of the character.
             p.state.coach_confidence =
-                (p.state.coach_confidence + (l.rating - 6.4) * 4.0).clamp(0.0, 100.0);
+                (p.state.coach_confidence + (l.rating - 6.4) * 4.0 * pace).clamp(0.0, 100.0);
         }
     }
     if !involves_me {
@@ -285,7 +290,7 @@ pub fn apply_report(s: &mut GameState, r: &MatchReport, involves_me: bool) {
                 st.confidence = (st.confidence + (l.rating - 6.3) * 6.0 + l.goals as f32 * 3.0)
                     .clamp(0.0, 100.0);
                 st.coach_confidence =
-                    (st.coach_confidence + (l.rating - 6.4) * 5.0).clamp(0.0, 100.0);
+                    (st.coach_confidence + (l.rating - 6.4) * 5.0 * pace).clamp(0.0, 100.0);
                 st.reputation_local = (st.reputation_local
                     + calendar::reputation_pace(weeks)
                         * (l.goals as f32 * 1.5

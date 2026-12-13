@@ -87,6 +87,35 @@ fn every_division_calendar_fits_the_season_without_overflow() {
 }
 
 #[test]
+fn no_club_match_falls_in_an_international_window() {
+    // Regression (FOO-10 review 2): week 7 was a match day for all 18 clubs of
+    // every senior division, so `open_window` was never reached for a senior.
+    let reserved = fl_simulation::calendar::reserved_weeks();
+    assert!(reserved.contains(&fl_simulation::international::window_week()));
+    for d in &GameData::embedded().competitions {
+        let n = d.clubs.len() as u16;
+        let ids: Vec<u16> = (1..=n).collect();
+        let c = generate(d, &ids, 1);
+        assert!(!c.fixtures.is_empty(), "{}", d.id);
+        for f in &c.fixtures {
+            assert!(
+                !reserved.contains(&f.week),
+                "{}: match in reserved week {}",
+                d.id,
+                f.week
+            );
+        }
+        // The season length the validation and the pace rely on is the real one.
+        assert_eq!(
+            fl_simulation::calendar::season_weeks(d, &reserved),
+            c.weeks_in_season,
+            "{}",
+            d.id
+        );
+    }
+}
+
+#[test]
 fn a_long_season_does_not_yield_more_than_a_short_one() {
     assert_eq!(season_pace(REFERENCE_SEASON_WEEKS), 1.0);
     assert_eq!(season_pace(11), 1.0);
@@ -270,4 +299,109 @@ fn official_name_comparison_ignores_accents_case_and_punctuation() {
         n("sporting clube de  portugal")
     );
     assert_ne!(n("AS Saint-Étienne"), n("AS Saint-Étienne B"));
+}
+#[test]
+fn a_match_brings_the_same_experience_whatever_the_competition_of_the_character() {
+    // Regression (FOO-10 review 2): the experience pace of a background senior
+    // match came from the character's competition: x3.39 while he was in a
+    // youth league.
+    let mut e = world();
+    let s = e.state.as_mut().unwrap();
+    pyramid::ensure_clubs(s);
+    let d = pyramid::def("ligue_pro_1").unwrap();
+    let ids = fl_simulation::career::ensure_competition_clubs(
+        s,
+        d,
+        &mut fl_simulation::rng::Rng::stream(1, "t", &[]),
+    );
+    let league = generate(d, &ids, 100_000);
+    let fixture = league.fixtures[0].id;
+    assert_eq!(league.weeks_in_season, 37);
+    s.leagues = vec![league];
+    let mut youth = s.clone();
+    let mut senior_hero = s.clone();
+    assert_eq!(youth.competition.weeks_in_season, 11);
+    senior_hero.competition.weeks_in_season = 37;
+    for st in [&mut youth, &mut senior_hero] {
+        fl_simulation::career::simulate_fixtures_where(st, |f| f.id == fixture);
+    }
+    let before = s.players.clone();
+    let gained = |st: &fl_simulation::GameState| -> f32 {
+        st.players
+            .values()
+            .map(|p| {
+                let b = &before[&p.id];
+                fl_domain::attributes::Attr::ALL
+                    .iter()
+                    .map(|a| p.attributes.get(*a) - b.attributes.get(*a))
+                    .sum::<f32>()
+            })
+            .sum()
+    };
+    assert!(gained(&youth) > 0.1, "the match must teach something");
+    assert_eq!(gained(&youth), gained(&senior_hero));
+}
+
+#[test]
+fn a_season_record_stores_the_pace_of_the_season_it_was_played_in() {
+    // Regression (FOO-10 review 2): replacing the stored value by 1.0 left the
+    // whole suite green.
+    let mut e = world();
+    fl_simulation::autoplay::play_season(&mut e, 11, 5000);
+    let s = e.state.as_mut().unwrap();
+    assert_eq!(s.competition.weeks_in_season, 11);
+    assert_eq!(s.career.season_history.last().unwrap().match_pace, 1.0);
+    s.protagonist_mut().age = 17;
+    s.offers.clear();
+    e.apply(&Command::StartNextSeason).unwrap();
+    fl_simulation::autoplay::play_season(&mut e, 11, 5000);
+    let s = e.state.as_ref().unwrap();
+    assert_eq!(s.competition.weeks_in_season, 37);
+    let last = s.career.season_history.last().unwrap();
+    assert!(
+        (last.match_pace - 10.0 / 34.0).abs() < 1e-4,
+        "{}",
+        last.match_pace
+    );
+}
+#[test]
+fn what_a_match_tells_the_coach_follows_the_pace_of_the_season() {
+    // FOO-10 (review 2): coach confidence moved by a full step after each of the
+    // 34 match days, so the character (and the squad) reached it saturated: the
+    // character started 0.79 of his appearances instead of 0.50-0.70.
+    let mut e = world();
+    let s = e.state.as_mut().unwrap();
+    pyramid::ensure_clubs(s);
+    let d = pyramid::def("ligue_pro_1").unwrap();
+    let ids = fl_simulation::career::ensure_competition_clubs(
+        s,
+        d,
+        &mut fl_simulation::rng::Rng::stream(1, "t", &[]),
+    );
+    let league = generate(d, &ids, 100_000);
+    let fixture = league.fixtures[0].id;
+    s.leagues = vec![league];
+    let before = s.players.clone();
+    let mut short = s.clone();
+    short.leagues[0].weeks_in_season = 13;
+    let mut long = s.clone();
+    for st in [&mut short, &mut long] {
+        fl_simulation::career::simulate_fixtures_where(st, |f| f.id == fixture);
+    }
+    let moved = |st: &fl_simulation::GameState| -> f32 {
+        st.players
+            .values()
+            .map(|p| (p.state.coach_confidence - before[&p.id].state.coach_confidence).abs())
+            .sum()
+    };
+    assert!(
+        moved(&short) > 1.0,
+        "the match must move the coach's opinion"
+    );
+    let ratio = moved(&long) / moved(&short);
+    assert!(
+        (ratio - match_pace(37)).abs() < 0.02,
+        "ratio {ratio}, expected {}",
+        match_pace(37)
+    );
 }
