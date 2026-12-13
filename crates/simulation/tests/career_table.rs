@@ -36,6 +36,7 @@ fn record(season: u16, club: &str, apps: u32, goals: u32, rating: f32) -> Season
             ..Default::default()
         },
         overall_end: 50.0,
+        match_pace: 1.0,
     }
 }
 
