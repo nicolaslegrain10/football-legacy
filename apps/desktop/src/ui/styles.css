@@ -1506,7 +1506,8 @@ body {
   border: 1px solid var(--line-strong);
   border-radius: 8px;
   padding: 8px 16px;
-  min-height: 44px;
+  min-height: 48px;
+  min-width: 48px;
   cursor: pointer;
 }
 .tabs .tab.active {
@@ -1522,6 +1523,7 @@ body {
   font: inherit;
   cursor: pointer;
   white-space: nowrap;
+  min-height: 48px;
 }
 table.data tfoot th,
 table.data tbody th[scope='row'] {
