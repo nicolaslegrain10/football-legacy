@@ -10,6 +10,7 @@
     "lint": "pnpm -r lint",
     "test": "pnpm -r test",
     "e2e": "pnpm --filter @fl/desktop e2e",
+    "e2e:local": "bash tools/e2e.sh",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "bridge": "pnpm --filter @fl/desktop bridge"

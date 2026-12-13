@@ -1,5 +1,12 @@
 import { defineConfig, devices } from '@playwright/test';
 
+// Ports are configurable so that several worktrees can run their E2E at the
+// same time (tools/e2e.sh picks free ports). Servers are never reused: an
+// already running bridge or Vite may serve another branch's code, so a busy
+// port makes Playwright fail with an explicit message instead.
+const bridgePort = Number(process.env.FL_E2E_BRIDGE_PORT ?? 7878);
+const vitePort = Number(process.env.FL_E2E_VITE_PORT ?? 5173);
+
 // E2E tests of the web UI against the real Rust engine through the dev bridge.
 // They do NOT exercise the Tauri runtime (see docs/quality/TEST_STRATEGY.md).
 export default defineConfig({
@@ -9,7 +16,7 @@ export default defineConfig({
   workers: 1,
   reporter: [['list']],
   use: {
-    baseURL: 'http://localhost:5173',
+    baseURL: `http://localhost:${vitePort}`,
     viewport: { width: 1280, height: 720 },
     screenshot: 'only-on-failure',
     launchOptions: process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {},
@@ -26,17 +33,17 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command:
-        'cargo run -q --release -p fl-simulation-cli -- serve --port 7878 --db target/e2e-saves.sqlite',
+      command: `cargo run -q --release -p fl-simulation-cli -- serve --port ${bridgePort} --db target/e2e-saves.sqlite`,
       cwd: '../..',
-      url: 'http://127.0.0.1:7878/api/health',
-      reuseExistingServer: true,
+      url: `http://127.0.0.1:${bridgePort}/api/health`,
+      reuseExistingServer: false,
       timeout: 600_000,
     },
     {
-      command: 'pnpm exec vite --port 5173',
-      url: 'http://localhost:5173',
-      reuseExistingServer: true,
+      command: `pnpm exec vite --port ${vitePort} --strictPort`,
+      url: `http://localhost:${vitePort}`,
+      env: { FL_BRIDGE_PORT: String(bridgePort) },
+      reuseExistingServer: false,
       timeout: 60_000,
     },
   ],

@@ -9,7 +9,8 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: true,
-    proxy: { '/api': 'http://127.0.0.1:7878' },
+    // FL_BRIDGE_PORT lets the E2E of several worktrees run side by side.
+    proxy: { '/api': `http://127.0.0.1:${process.env.FL_BRIDGE_PORT ?? 7878}` },
   },
   build: { target: 'es2022', chunkSizeWarningLimit: 2000 },
   test: { environment: 'jsdom', include: ['src/**/*.test.{ts,tsx}'] },

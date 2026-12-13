@@ -17,10 +17,11 @@ const SCENES = [
   'faceoff',
 ];
 
-test('the gallery falls back to the SVG scenes without any external request', async ({ page }) => {
+test('the gallery falls back to the SVG scenes without any external request', async ({ page, baseURL }) => {
   const external: string[] = [];
+  const origin = new URL(baseURL ?? 'http://localhost:5173').origin;
   page.on('request', (r) => {
-    if (!r.url().startsWith('http://localhost:5173') && !r.url().startsWith('data:')) external.push(r.url());
+    if (!r.url().startsWith(origin) && !r.url().startsWith('data:')) external.push(r.url());
   });
   await page.goto('/?gallery');
   await expect(page.getByTestId('gallery-strike')).toBeVisible();
