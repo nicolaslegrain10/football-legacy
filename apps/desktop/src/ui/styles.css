@@ -574,7 +574,7 @@ body[data-busy='true'] {
   grid-template-rows: auto 1fr;
   height: 100%;
 }
-/* FOO-49: live team statistics under the score, and the replay between interventions. */
+/* FOO-49: live team statistics at the top of the feed, and the replay between interventions. */
 .live-stats {
   display: flex;
   flex-direction: column;

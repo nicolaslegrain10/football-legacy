@@ -70,7 +70,7 @@ test('the match unfolds between interventions and can be skipped', async ({ page
   await page.getByTestId('kickoff').click();
   await idle(page);
 
-  // Live statistics are shown under the score, read from the engine view.
+  // Live statistics are shown at the top of the feed, read from the engine view.
   await expect(page.getByTestId('live-stats')).toBeVisible();
   await expect(page.getByTestId('stat-possession-home')).toHaveText(/^\d+ %$/);
 
@@ -96,11 +96,16 @@ test('the match unfolds between interventions and can be skipped', async ({ page
   expect([...minutes].sort((a, b) => a - b)).toEqual(minutes);
 
   // Escape shows the next step at once.
-  if (await page.getByTestId('replay').isVisible()) await page.keyboard.press('Escape');
+  const nextStep = page.locator(
+    '[data-testid="intervention"], [data-testid="result-continue"], [data-testid="see-report"]',
+  );
+  await page.keyboard.press('Escape');
   await expect(page.getByTestId('replay')).toBeHidden();
-  await expect(
-    page
-      .locator('[data-testid="intervention"], [data-testid="result-continue"], [data-testid="see-report"]')
-      .first(),
-  ).toBeVisible({ timeout: 15_000 });
+  await expect(nextStep.first()).toBeVisible({ timeout: 15_000 });
+
+  // The "Skip" button does the same for the next replay.
+  await reachReplay(page);
+  await page.getByTestId('skip-replay').click();
+  await expect(page.getByTestId('replay')).toBeHidden();
+  await expect(nextStep.first()).toBeVisible({ timeout: 15_000 });
 });

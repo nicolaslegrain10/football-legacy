@@ -199,10 +199,8 @@ async function career(page: Page, position: 'cb' | 'gk', gestures: Gesture[]): P
       }
       const cont = page.getByTestId('result-continue');
       if (await cont.isVisible()) {
-        const label = await cont.innerText();
         await cont.click();
         await idle(page);
-        if (/résumé|report/i.test(label)) break;
         continue;
       }
       const inter = page.getByTestId('intervention');
