@@ -28,6 +28,7 @@ Voir le schéma dans [NARRATIVE_DESIGN.md](../product/NARRATIVE_DESIGN.md). Tout
 **Âge obligatoire** : chaque événement déclare les âges pour lesquels il est écrit, sinon `validate-data` échoue en citant le fichier et l'identifiant (`youth_life.json: event 'x' needs an age_between condition or the any_age tag`).
 - `{"type": "age_between", "min": 13, "max": 17}` dans `conditions` pour un événement lié à un âge ;
 - ou le tag `any_age` pour un événement valable à tout âge (vestiaire, coach, presse, blessure…).
+**Variantes** (`variants`, facultatif) : liste de `{ id, conditions, weight?, title_key?, text_key, choices? }`. Le moteur tire, parmi les variantes dont toutes les conditions tiennent, une variante différente de la dernière vue (si possible) ; sans variante éligible, la version de base s'affiche. `choices`, s'il est déclaré, remplace ceux de l'événement. `validate-data` vérifie les identifiants uniques, les personnages liés et que chaque clé de texte (variantes comprises) existe en `fr` et en `en`. Détail dans `docs/product/NARRATIVE_DESIGN.md`.
 - Les événements de formation (centre, U17, recruteurs de centre) s'arrêtent à 18 ans au plus et portent le tag `youth_only` (borne ≤ 21 exigée).
 - Les suites (`follow_up_only`) voient leurs conditions réévaluées : donner au moins la borne du parent + 1 an.
 

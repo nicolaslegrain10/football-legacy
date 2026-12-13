@@ -1,6 +1,6 @@
 # Rapport d'équilibrage
 
-Généré le 2026-12-10 à la tête de la branche FOO-5 (fusionnée avec `main` a79b2d3) avec `cargo run --release -p fl-simulation-cli -- balance-report` (seed 42, 2000 matchs, 200 carrières). Vérifié aussi avec `--seed 7` et `--seed 99` (mêmes paramètres) : ALL WITHIN TARGETS sur les trois graines.
+Généré le 2026-12-13 à la tête de la branche FOO-52 (basée sur `main` bda9145) avec `cargo run --release -p fl-simulation-cli -- balance-report` (seed 42, 2000 matchs, 200 carrières). Nouvelle métrique FOO-52 (carrières complètes) : part du texte d'événement le plus fréquent, variantes comprises, cible ≤ 5 % ; mesurée à 3,5 % (74 textes distincts) contre 9,1 % (transfer_rumour) et 5,1 % (veteran_leadership) tant que ces deux événements n'avaient pas de variantes. Écart avec `main` sur les autres métriques : inférieur à une graine de bruit (choix de variantes différents, effets équivalents), tout reste dans les cibles.
 
 ```
 # Balance report (seed 42, 2000 matches, 200 careers)
@@ -26,114 +26,124 @@ Targets are game-design hypotheses for 11-a-side U14 football (2x35 min), not ve
   goals by position: {"Am": 176, "Cb": 477, "Cm": 727, "Dm": 204, "Fb": 297, "St": 2255, "W": 1799}
 
 ## Careers (character on autopilot, 1 season each)
-  character appearances / 6                 5.845   target [3.6, 6] OK
-  character starts / 6                      2.655   target [2.1, 4.8] OK
-  character goals per season                1.125   target [1, 6] OK
-  character average rating                  6.434   target [6.1, 7.2] OK
-  interventions in last match               4.385   target [1, 14] OK
-  QTE per 90 min (last match, >=30 min)    10.565   target [9, 11] OK
-  overall gain over a season                1.785   target [1.5, 6] OK
-  narrative events per season               6.530   target [3, 9] OK
-  event frequency: {"bench_frustration": 4, "captain_for_a_day": 10, "captain_noticed": 7, "coach_extra_drills": 17, "coach_the_kids": 53, "derby_hype": 59, "fatigue_warning": 1, "first_day": 200, "friend_birthday": 66, "futsal_tournament": 26, "grandparents_visit": 69, "heavy_defeat": 47, "injured_teammate": 54, "late_night_games": 55, "local_newspaper": 6, "mentor_farewell": 4, "mentor_session": 10, "new_boots": 53, "older_player_advice": 52, "parent_pressure": 2, "rain_training": 63, "referee_controversy": 32, "rival_after_meeting": 54, "rival_banter": 57, "rival_rematch": 15, "school_test": 92, "scout_in_stands": 25, "struggling_teammate": 50, "struggling_teammate_later": 10, "struggling_teammate_thanks": 19, "study_group": 15, "tactical_suggestion": 49, "video_analysis": 27, "yellow_card_talk": 3}
-  max share of careers with a given event    0.460   target [0, 0.6] OK
-  timing: 5.9 ms per simulated season
+  character appearances / 6                 5.855   target [3.6, 6] OK
+  character starts / 6                      2.565   target [2.1, 4.8] OK
+  character goals per season                1.195   target [1, 6] OK
+  character average rating                  6.413   target [6.1, 7.2] OK
+  interventions in last match               4.470   target [1, 14] OK
+  QTE per 90 min (last match, >=30 min)    10.666   target [9, 11] OK
+  overall gain over a season                1.788   target [1.5, 6] OK
+  narrative events per season               6.535   target [3, 9] OK
+  event frequency: {"bench_frustration": 4, "captain_for_a_day": 8, "captain_noticed": 5, "coach_extra_drills": 16, "coach_the_kids": 64, "decisive_goal": 2, "derby_hype": 46, "first_day": 200, "friend_birthday": 64, "futsal_tournament": 26, "grandparents_visit": 67, "heavy_defeat": 35, "injured_teammate": 57, "late_night_games": 50, "local_newspaper": 4, "mentor_farewell": 4, "mentor_session": 12, "new_boots": 57, "older_player_advice": 53, "parent_pressure": 3, "rain_training": 60, "referee_controversy": 27, "rival_after_meeting": 66, "rival_banter": 61, "rival_rematch": 17, "school_test": 86, "scout_in_stands": 27, "struggling_teammate": 51, "struggling_teammate_later": 9, "struggling_teammate_thanks": 20, "study_group": 15, "tactical_suggestion": 55, "video_analysis": 34, "yellow_card_talk": 2}
+  max share of careers with a given event    0.430   target [0, 0.6] OK
+  timing: 6.0 ms per simulated season
 
 ## Other positions (character on autopilot, 1 season each)
-  W: appearances / 6                        5.960   target [3, 6] OK
-  W: average rating                         6.701   target [6, 7.2] OK
-  W: interventions (last match, >=30 min)    5.588   target [1, 14] OK
-  W: QTE per 90 min (last match, >=30 min)   10.629   target [9, 11] OK
-  W: tackles+interceptions+saves per season 11.8
-  Cm: appearances / 6                       5.770   target [3, 6] OK
-  Cm: average rating                        6.712   target [6, 7.2] OK
-  Cm: interventions (last match, >=30 min)    7.045   target [1, 14] OK
-  Cm: QTE per 90 min (last match, >=30 min)   10.329   target [9, 11] OK
-  Cm: tackles+interceptions+saves per season 32.5
+  W: appearances / 6                        5.940   target [3, 6] OK
+  W: average rating                         6.743   target [6, 7.2] OK
+  W: interventions (last match, >=30 min)    5.552   target [1, 14] OK
+  W: QTE per 90 min (last match, >=30 min)   10.729   target [9, 11] OK
+  W: tackles+interceptions+saves per season 12.3
+  Cm: appearances / 6                       5.830   target [3, 6] OK
+  Cm: average rating                        6.741   target [6, 7.2] OK
+  Cm: interventions (last match, >=30 min)    6.943   target [1, 14] OK
+  Cm: QTE per 90 min (last match, >=30 min)   10.393   target [9, 11] OK
+  Cm: tackles+interceptions+saves per season 33.9
   Cb: appearances / 6                       5.890   target [3, 6] OK
-  Cb: average rating                        6.412   target [6, 7.2] OK
-  Cb: interventions (last match, >=30 min)    5.861   target [1, 14] OK
-  Cb: QTE per 90 min (last match, >=30 min)   10.446   target [9, 11] OK
-  Cb: tackles+interceptions+saves per season 41.7
-  Gk: appearances / 6                       4.440   target [3, 6] OK
-  Gk: average rating                        6.372   target [6, 7.2] OK
-  Gk: interventions (last match, >=30 min)    8.029   target [1, 14] OK
+  Cb: average rating                        6.338   target [6, 7.2] OK
+  Cb: interventions (last match, >=30 min)    5.689   target [1, 14] OK
+  Cb: QTE per 90 min (last match, >=30 min)   10.385   target [9, 11] OK
+  Cb: tackles+interceptions+saves per season 39.3
+  Gk: appearances / 6                       4.550   target [3, 6] OK
+  Gk: average rating                        6.443   target [6, 7.2] OK
+  Gk: interventions (last match, >=30 min)    8.054   target [1, 14] OK
   Gk: QTE per 90 min (last match, >=30 min)   10.286   target [9, 11] OK
-  Gk: tackles+interceptions+saves per season 19.6
+  Gk: tackles+interceptions+saves per season 21.4
 
 ## Youth pathway (striker, 4 seasons + start of the 5th, autopilot with random choices)
-  scouted 0.36, trial 0.25, admitted 0.12, joined 0.07
-  share of careers scouted in 3 seasons     0.365   target [0.3, 0.9] OK
-  academy admission rate after a trial      0.460   target [0.3, 0.8] OK
+  scouted 0.41, trial 0.24, admitted 0.14, joined 0.07
+  share of careers scouted in 3 seasons     0.410   target [0.3, 0.9] OK
+  academy admission rate after a trial      0.571   target [0.3, 0.8] OK
   share of careers joining an academy       0.065   target [0.02, 0.45] OK
 
 ## First professional contract (striker, 6 seasons, autopilot)
-  agent 0.76, offer at 17 0.56, offer by 18 0.57, released 0.02, first wage 1749
-  share of careers with an agent by 18      0.760   target [0.4, 1] OK
-  share of careers offered a pro contract by 18    0.570   target [0.2, 0.8] OK
-  share of careers released by an academy    0.020   target [0, 0.25] OK
-  first monthly salary (EUR)             1749.123   target [1200, 6000] OK
+  agent 0.71, offer at 17 0.46, offer by 18 0.49, released 0.01, first wage 1806
+  share of careers with an agent by 18      0.710   target [0.4, 1] OK
+  share of careers offered a pro contract by 18    0.490   target [0.2, 0.8] OK
+  share of careers released by an academy    0.010   target [0, 0.25] OK
+  first monthly salary (EUR)             1806.122   target [1200, 6000] OK
 
 ## Senior pyramid (striker, 8 seasons, autopilot signs the first offer)
-  senior at 19 1.00, pro club at 20 0.46, loan 0.38, transfer 0.00, promoted/relegated 0.22
+  senior at 19 1.00, pro club at 20 0.46, loan 0.34, transfer 0.00, promoted/relegated 0.16
   share of careers in senior football at 19    1.000   target [0.95, 1] OK
   share of careers at a pro club at 20      0.460   target [0.15, 0.75] OK
-  senior seasons: appearances               6.400   target [4, 10] OK
-  senior seasons: average rating            6.819   target [6, 7.4] OK
-  Pro League 1: goals per match             3.023   target [2, 3.6] OK
+  senior seasons: appearances               6.733   target [4, 10] OK
+  senior seasons: average rating            6.929   target [6, 7.4] OK
+  Pro League 1: goals per match             3.024   target [2, 3.6] OK
   loans and transfers are reported, not targeted (autopilot accepts any offer)
 
 ## National teams (striker, 8 seasons, autopilot)
   youth caps 0.42, senior caps 0.00, tournament won 0.14
   share of careers with a youth cap         0.420   target [0.1, 0.7] OK
   share of careers with a senior cap by 20    0.000   target [0, 0.25] OK
-  youth internationals: average rating      7.039   target [5.8, 7.6] OK
+  youth internationals: average rating      6.916   target [5.8, 7.6] OK
 
 ## Rival, media and money (striker, 8 seasons, autopilot)
-  rival met 3+ times 1.00, rival in the same league 1.00, sponsor 0.54, headlines/season 2.0, savings at 20 18039
-  share of careers meeting the rival 3+ times    1.000   target [0.5, 1] OK
+  rival met 3+ times 0.98, rival in the same league 1.00, sponsor 0.56, headlines/season 2.1, savings at 20 13649
+  share of careers meeting the rival 3+ times    0.980   target [0.5, 1] OK
   seasons with the rival in the same league    1.000   target [0.8, 1] OK
-  share of careers with a sponsor by 20     0.540   target [0.1, 0.8] OK
-  headlines per season                      2.013   target [0.5, 5] OK
-  savings at 20 (EUR)                    18039.120   target [0, 400000] OK
+  share of careers with a sponsor by 20     0.560   target [0.1, 0.8] OK
+  headlines per season                      2.143   target [0.5, 5] OK
+  savings at 20 (EUR)                    13648.680   target [0, 400000] OK
 
 ## Whole careers (striker, autopilot until retirement)
-  retired 20/20, seasons 22.9, legacy 368
+  retired 20/20, seasons 22.9, legacy 343
+  2292 event texts, 74 distinct; most frequent:
+    events.press_conference.variants.benched.text 81 (3.5 %)
+    events.rival_press_comparison.text 80 (3.5 %)
+    events.rival_after_meeting.variants.narrow_defeat.text 78 (3.4 %)
+    events.bench_frustration.text 74 (3.2 %)
+    events.rival_after_meeting.variants.win.text 74 (3.2 %)
+    events.transfer_rumour.variants.prime.text 74 (3.2 %)
+    events.transfer_rumour.variants.veteran.text 74 (3.2 %)
+    events.veteran_leadership.text 73 (3.2 %)
+  whole careers: share of the most frequent event text    0.035   target [0, 0.05] OK
   retirement age                           34.900   target [33, 40] OK
-  age reaching the peak level (within 1 point)   26.000   target [23, 30] OK
-  overall change from 28 to 33             -1.700   target [-12, -1] OK
-  career goals per appearance (striker)     0.451   target [0.2, 0.9] OK
+  age reaching the peak level (within 1 point)   26.050   target [23, 30] OK
+  overall change from 28 to 33             -1.678   target [-12, -1] OK
+  career goals per appearance (striker)     0.413   target [0.2, 0.9] OK
   narrative events per season by age (informative; adult target 6 to 7):
-    13-15   5.65 (339 events, 60 seasons)
-    16-18   5.28 (317 events, 60 seasons)
-    19-24   4.61 (553 events, 120 seasons)
-    25-29   3.99 (399 events, 100 seasons)
-    30+     3.50 (413 events, 118 seasons)
+    13-15   5.68 (341 events, 60 seasons)
+    16-18   5.45 (327 events, 60 seasons)
+    19-24   4.63 (556 events, 120 seasons)
+    25-29   3.81 (381 events, 100 seasons)
+    30+     3.36 (397 events, 118 seasons)
 
 ## Youth events at 30 (striker forced to 30, 200 seasons, autopilot)
-  200 seasons, 1282 events, 20 youth events watched (incl. older_player_advice, scout_in_stands)
+  200 seasons, 1276 events, 20 youth events watched (incl. older_player_advice, scout_in_stands)
   youth events fired at 30+                 0.000   target [0, 0] OK
   seasons simulated at 30+                200.000   target [200, 200] OK
 
 ## Senior narrative (striker, 18 to 27, autopilot)
-  386 events in 90 senior seasons, 26 distinct, save size at 26 1562 kB
-  senior seasons: narrative events per season    4.289   target [2, 8] OK
-  senior seasons: share of the most frequent event    0.163   target [0, 0.25] OK
-  save size at 26 (kB)                   1561.680   target [0, 2500] OK
+  400 events in 90 senior seasons, 24 distinct, save size at 26 1565 kB
+  senior seasons: narrative events per season    4.444   target [2, 8] OK
+  senior seasons: share of the most frequent event    0.165   target [0, 0.25] OK
+  save size at 26 (kB)                   1564.575   target [0, 2500] OK
 
 ## Legacy by position (whole careers, autopilot)
-  St: legacy 350
-  Cm: legacy 449
-  Cb: legacy 448
-  Gk: legacy 273
-  Cm legacy / striker legacy                1.281   target [0.6, 1.5] OK
-  Cb legacy / striker legacy                1.279   target [0.6, 1.5] OK
-  Gk legacy / striker legacy                0.780   target [0.6, 1.5] OK
+  St: legacy 330
+  Cm: legacy 380
+  Cb: legacy 465
+  Gk: legacy 301
+  Cm legacy / striker legacy                1.149   target [0.6, 1.5] OK
+  Cb legacy / striker legacy                1.409   target [0.6, 1.5] OK
+  Gk legacy / striker legacy                0.911   target [0.6, 1.5] OK
 
 ## World renewal (12 seasons, autopilot)
-  players in the save after 12 seasons 772
-  senior squads: players per club after 12 seasons   17.039   target [16.5, 18.5] OK
-  senior squads: average age after 12 seasons   25.906   target [22, 28] OK
-  leagues abroad (statistical level): goals per match    2.837   target [2.2, 3.4] OK
+  players in the save after 12 seasons 775
+  senior squads: players per club after 12 seasons   17.044   target [16.5, 18.5] OK
+  senior squads: average age after 12 seasons   25.888   target [22, 28] OK
+  leagues abroad (statistical level): goals per match    2.834   target [2.2, 3.4] OK
 
 RESULT: ALL WITHIN TARGETS
 ```

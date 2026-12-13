@@ -244,6 +244,50 @@ fn cmd_benchmark(careers: u32) -> i32 {
     0
 }
 
+/// FOO-52: every key an event or one of its variants refers to exists in both
+/// languages. Checked against the embedded localisation, or the one next to a
+/// data folder when it ships `localization/{fr,en}.json`.
+fn event_localisation_problems(d: &GameData, data_dir: Option<&str>) -> Vec<String> {
+    let embedded = [
+        (
+            "fr",
+            include_str!("../../../game-data/localization/fr.json").to_string(),
+        ),
+        (
+            "en",
+            include_str!("../../../game-data/localization/en.json").to_string(),
+        ),
+    ];
+    let mut out = Vec::new();
+    for (lang, text) in embedded {
+        let text = match data_dir {
+            Some(dir) => {
+                let path = std::path::Path::new(dir).join(format!("localization/{lang}.json"));
+                match std::fs::read_to_string(path) {
+                    Ok(t) => t,
+                    Err(_) => continue,
+                }
+            }
+            None => text,
+        };
+        let Ok(map) = serde_json::from_str::<BTreeMap<String, String>>(&text) else {
+            out.push(format!("localization/{lang}.json is not a flat string map"));
+            continue;
+        };
+        for e in &d.events {
+            for k in e.localisation_keys() {
+                if !map.contains_key(&k) {
+                    out.push(format!(
+                        "event '{}': key '{k}' missing in {lang}.json",
+                        e.id
+                    ));
+                }
+            }
+        }
+    }
+    out
+}
+
 fn cmd_validate(data_dir: Option<&str>) -> i32 {
     let loaded;
     let d = match data_dir {
@@ -261,7 +305,8 @@ fn cmd_validate(data_dir: Option<&str>) -> i32 {
             }
         },
     };
-    let p = d.validate();
+    let mut p = d.validate();
+    p.extend(event_localisation_problems(d, data_dir));
     if p.is_empty() {
         println!(
             "OK — {} clubs, {} competitions, {} events, {} agents, {} name pools, {} countries, data version {}",
@@ -974,6 +1019,8 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
             ("30+", 30, u8::MAX),
         ];
         let mut by_bracket = [(0u32, 0u32); 5];
+        // FOO-52: every text shown over the whole careers (variants included).
+        let mut texts: BTreeMap<String, u32> = BTreeMap::new();
         for i in 0..n {
             let mut e = new_engine(seed.wrapping_mul(43).wrapping_add(i), Position::St);
             let mut best = (0.0f32, 0u8);
@@ -1039,6 +1086,9 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
             if let (Some(o28), Some(o33)) = (at(28), at(33)) {
                 decline.add((o33 - o28) as f64);
             }
+            for (k, v) in &s.narrative.text_counts {
+                *texts.entry(k.clone()).or_default() += *v as u32;
+            }
             let t = &s.career.career_totals;
             goals_per_app.add(t.goals as f64 / t.appearances.max(1) as f64);
             legacy.add(fl_simulation::legacy::legacy_score(s) as f64);
@@ -1049,6 +1099,26 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
             retire_age.n,
             seasons_played.mean(),
             legacy.mean()
+        );
+        // FOO-52 (RG4): no text above 5 % of the events seen over whole careers.
+        let seen: u32 = texts.values().sum();
+        let mut ranked: Vec<(&String, &u32)> = texts.iter().collect();
+        ranked.sort_by(|a, b| b.1.cmp(a.1).then(a.0.cmp(b.0)));
+        println!(
+            "  {seen} event texts, {} distinct; most frequent:",
+            texts.len()
+        );
+        for (key, count) in ranked.iter().take(8) {
+            println!(
+                "    {key} {count} ({:.1} %)",
+                100.0 * **count as f64 / seen.max(1) as f64
+            );
+        }
+        ok &= check(
+            "whole careers: share of the most frequent event text",
+            texts.values().copied().max().unwrap_or(0) as f64 / seen.max(1) as f64,
+            0.0,
+            0.05,
         );
         ok &= check("retirement age", retire_age.mean(), 33.0, 40.0);
         ok &= check(

@@ -88,7 +88,7 @@
     },
     {
       "id": "rival_after_meeting",
-      "version": 2,
+      "version": 3,
       "category": "rivalry",
       "priority": 30,
       "weight": 1,
@@ -171,6 +171,235 @@
       "tags": [
         "rivalry",
         "any_age"
+      ],
+      "variants": [
+        {
+          "id": "big_win",
+          "weight": 2,
+          "conditions": [
+            {
+              "type": "last_match",
+              "metric": "won",
+              "op": "eq",
+              "value": 1
+            },
+            {
+              "type": "last_match",
+              "metric": "goal_difference",
+              "op": "ge",
+              "value": 3
+            }
+          ],
+          "text_key": "events.rival_after_meeting.variants.big_win.text"
+        },
+        {
+          "id": "win",
+          "weight": 1,
+          "conditions": [
+            {
+              "type": "last_match",
+              "metric": "won",
+              "op": "eq",
+              "value": 1
+            }
+          ],
+          "text_key": "events.rival_after_meeting.variants.win.text"
+        },
+        {
+          "id": "heavy_defeat",
+          "weight": 2,
+          "conditions": [
+            {
+              "type": "last_match",
+              "metric": "goal_difference",
+              "op": "le",
+              "value": -3
+            }
+          ],
+          "text_key": "events.rival_after_meeting.variants.heavy_defeat.text",
+          "choices": [
+            {
+              "id": "shake_hands",
+              "text_key": "events.rival_after_meeting.variants.defeat.choices.shake_hands",
+              "outcome_key": "events.rival_after_meeting.variants.defeat.outcomes.shake_hands",
+              "effects": [
+                {
+                  "type": "relationship",
+                  "character": "rival",
+                  "affinity": 10,
+                  "trust": 5,
+                  "memory": "memory.rival_handshake"
+                },
+                {
+                  "type": "clear_flag",
+                  "flag": "rival_met"
+                }
+              ]
+            },
+            {
+              "id": "ignore",
+              "text_key": "events.rival_after_meeting.choices.ignore",
+              "outcome_key": "events.rival_after_meeting.outcomes.ignore",
+              "effects": [
+                {
+                  "type": "clear_flag",
+                  "flag": "rival_met"
+                }
+              ]
+            },
+            {
+              "id": "promise_rematch",
+              "text_key": "events.rival_after_meeting.variants.defeat.choices.promise_rematch",
+              "outcome_key": "events.rival_after_meeting.variants.defeat.outcomes.promise_rematch",
+              "effects": [
+                {
+                  "type": "stat",
+                  "stat": "motivation",
+                  "delta": 4
+                },
+                {
+                  "type": "relationship",
+                  "character": "rival",
+                  "affinity": -3
+                },
+                {
+                  "type": "clear_flag",
+                  "flag": "rival_met"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "narrow_defeat",
+          "weight": 2,
+          "conditions": [
+            {
+              "type": "last_match",
+              "metric": "goal_difference",
+              "op": "lt",
+              "value": 0
+            }
+          ],
+          "text_key": "events.rival_after_meeting.variants.narrow_defeat.text",
+          "choices": [
+            {
+              "id": "shake_hands",
+              "text_key": "events.rival_after_meeting.variants.defeat.choices.shake_hands",
+              "outcome_key": "events.rival_after_meeting.variants.defeat.outcomes.shake_hands",
+              "effects": [
+                {
+                  "type": "relationship",
+                  "character": "rival",
+                  "affinity": 10,
+                  "trust": 5,
+                  "memory": "memory.rival_handshake"
+                },
+                {
+                  "type": "clear_flag",
+                  "flag": "rival_met"
+                }
+              ]
+            },
+            {
+              "id": "ignore",
+              "text_key": "events.rival_after_meeting.choices.ignore",
+              "outcome_key": "events.rival_after_meeting.outcomes.ignore",
+              "effects": [
+                {
+                  "type": "clear_flag",
+                  "flag": "rival_met"
+                }
+              ]
+            },
+            {
+              "id": "promise_rematch",
+              "text_key": "events.rival_after_meeting.variants.defeat.choices.promise_rematch",
+              "outcome_key": "events.rival_after_meeting.variants.defeat.outcomes.promise_rematch",
+              "effects": [
+                {
+                  "type": "stat",
+                  "stat": "motivation",
+                  "delta": 4
+                },
+                {
+                  "type": "relationship",
+                  "character": "rival",
+                  "affinity": -3
+                },
+                {
+                  "type": "clear_flag",
+                  "flag": "rival_met"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "draw",
+          "weight": 2,
+          "conditions": [
+            {
+              "type": "last_match",
+              "metric": "goal_difference",
+              "op": "eq",
+              "value": 0
+            }
+          ],
+          "text_key": "events.rival_after_meeting.variants.draw.text",
+          "choices": [
+            {
+              "id": "shake_hands",
+              "text_key": "events.rival_after_meeting.choices.shake_hands",
+              "outcome_key": "events.rival_after_meeting.outcomes.shake_hands",
+              "effects": [
+                {
+                  "type": "relationship",
+                  "character": "rival",
+                  "affinity": 10,
+                  "trust": 5,
+                  "memory": "memory.rival_handshake"
+                },
+                {
+                  "type": "clear_flag",
+                  "flag": "rival_met"
+                }
+              ]
+            },
+            {
+              "id": "ignore",
+              "text_key": "events.rival_after_meeting.choices.ignore",
+              "outcome_key": "events.rival_after_meeting.outcomes.ignore",
+              "effects": [
+                {
+                  "type": "clear_flag",
+                  "flag": "rival_met"
+                }
+              ]
+            },
+            {
+              "id": "next_time",
+              "text_key": "events.rival_after_meeting.variants.draw.choices.next_time",
+              "outcome_key": "events.rival_after_meeting.variants.draw.outcomes.next_time",
+              "effects": [
+                {
+                  "type": "stat",
+                  "stat": "motivation",
+                  "delta": 3
+                },
+                {
+                  "type": "relationship",
+                  "character": "rival",
+                  "affinity": -3
+                },
+                {
+                  "type": "clear_flag",
+                  "flag": "rival_met"
+                }
+              ]
+            }
+          ]
+        }
       ]
     },
     {
@@ -246,7 +475,7 @@
     },
     {
       "id": "press_conference",
-      "version": 2,
+      "version": 3,
       "category": "media",
       "priority": 15,
       "weight": 1,
@@ -317,6 +546,288 @@
       "tags": [
         "media",
         "any_age"
+      ],
+      "variants": [
+        {
+          "id": "hat_trick",
+          "weight": 3,
+          "conditions": [
+            {
+              "type": "last_match",
+              "metric": "goals",
+              "op": "ge",
+              "value": 3
+            }
+          ],
+          "text_key": "events.press_conference.variants.hat_trick.text"
+        },
+        {
+          "id": "big_win",
+          "weight": 2,
+          "conditions": [
+            {
+              "type": "last_match",
+              "metric": "won",
+              "op": "eq",
+              "value": 1
+            },
+            {
+              "type": "last_match",
+              "metric": "goal_difference",
+              "op": "ge",
+              "value": 3
+            }
+          ],
+          "text_key": "events.press_conference.variants.big_win.text"
+        },
+        {
+          "id": "decisive_goal",
+          "weight": 3,
+          "conditions": [
+            {
+              "type": "last_match",
+              "metric": "goals",
+              "op": "ge",
+              "value": 1
+            },
+            {
+              "type": "last_match",
+              "metric": "won",
+              "op": "eq",
+              "value": 1
+            },
+            {
+              "type": "last_match",
+              "metric": "goal_difference",
+              "op": "eq",
+              "value": 1
+            }
+          ],
+          "text_key": "events.press_conference.variants.decisive_goal.text"
+        },
+        {
+          "id": "after_goal",
+          "weight": 3,
+          "conditions": [
+            {
+              "type": "last_match",
+              "metric": "goals",
+              "op": "ge",
+              "value": 1
+            },
+            {
+              "type": "last_match",
+              "metric": "won",
+              "op": "eq",
+              "value": 0
+            }
+          ],
+          "text_key": "events.press_conference.variants.after_goal.text"
+        },
+        {
+          "id": "heavy_defeat",
+          "weight": 3,
+          "conditions": [
+            {
+              "type": "last_match",
+              "metric": "goal_difference",
+              "op": "le",
+              "value": -3
+            }
+          ],
+          "text_key": "events.press_conference.variants.heavy_defeat.text",
+          "choices": [
+            {
+              "id": "take_blame",
+              "text_key": "events.press_conference.variants.heavy_defeat.choices.take_blame",
+              "outcome_key": "events.press_conference.variants.heavy_defeat.outcomes.take_blame",
+              "effects": [
+                {
+                  "type": "stat",
+                  "stat": "coach_confidence",
+                  "delta": 3
+                },
+                {
+                  "type": "stat",
+                  "stat": "cohesion",
+                  "delta": 2
+                }
+              ]
+            },
+            {
+              "id": "stay_positive",
+              "text_key": "events.press_conference.variants.heavy_defeat.choices.stay_positive",
+              "outcome_key": "events.press_conference.variants.heavy_defeat.outcomes.stay_positive",
+              "effects": [
+                {
+                  "type": "stat",
+                  "stat": "morale",
+                  "delta": 2
+                },
+                {
+                  "type": "stat",
+                  "stat": "cohesion",
+                  "delta": 2
+                }
+              ]
+            },
+            {
+              "id": "no_comment",
+              "text_key": "events.press_conference.choices.no_comment",
+              "outcome_key": "events.press_conference.outcomes.no_comment",
+              "effects": [
+                {
+                  "type": "stat",
+                  "stat": "reputation_local",
+                  "delta": -1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "narrow_defeat",
+          "weight": 1,
+          "conditions": [
+            {
+              "type": "last_match",
+              "metric": "goal_difference",
+              "op": "lt",
+              "value": 0
+            }
+          ],
+          "text_key": "events.press_conference.variants.narrow_defeat.text"
+        },
+        {
+          "id": "blank_draw",
+          "weight": 1,
+          "conditions": [
+            {
+              "type": "last_match",
+              "metric": "goal_difference",
+              "op": "eq",
+              "value": 0
+            },
+            {
+              "type": "last_match",
+              "metric": "goals",
+              "op": "eq",
+              "value": 0
+            },
+            {
+              "type": "last_match",
+              "metric": "started",
+              "op": "eq",
+              "value": 1
+            }
+          ],
+          "text_key": "events.press_conference.variants.blank_draw.text"
+        },
+        {
+          "id": "benched",
+          "weight": 4,
+          "conditions": [
+            {
+              "type": "last_match",
+              "metric": "started",
+              "op": "eq",
+              "value": 0
+            }
+          ],
+          "text_key": "events.press_conference.variants.benched.text",
+          "choices": [
+            {
+              "id": "patience",
+              "text_key": "events.press_conference.variants.benched.choices.patience",
+              "outcome_key": "events.press_conference.variants.benched.outcomes.patience",
+              "effects": [
+                {
+                  "type": "stat",
+                  "stat": "coach_confidence",
+                  "delta": 3
+                },
+                {
+                  "type": "stat",
+                  "stat": "cohesion",
+                  "delta": 1
+                }
+              ]
+            },
+            {
+              "id": "ask_minutes",
+              "text_key": "events.press_conference.variants.benched.choices.ask_minutes",
+              "outcome_key": "events.press_conference.variants.benched.outcomes.ask_minutes",
+              "effects": [
+                {
+                  "type": "stat",
+                  "stat": "reputation_local",
+                  "delta": 2
+                },
+                {
+                  "type": "stat",
+                  "stat": "coach_confidence",
+                  "delta": -3
+                }
+              ]
+            },
+            {
+              "id": "no_comment",
+              "text_key": "events.press_conference.choices.no_comment",
+              "outcome_key": "events.press_conference.outcomes.no_comment",
+              "effects": [
+                {
+                  "type": "stat",
+                  "stat": "reputation_local",
+                  "delta": -1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "goalless_run",
+          "weight": 3,
+          "conditions": [
+            {
+              "type": "stat",
+              "stat": "season_goals",
+              "op": "eq",
+              "value": 0
+            },
+            {
+              "type": "stat",
+              "stat": "season_appearances",
+              "op": "ge",
+              "value": 4
+            },
+            {
+              "type": "last_match",
+              "metric": "goals",
+              "op": "eq",
+              "value": 0
+            },
+            {
+              "type": "last_match",
+              "metric": "started",
+              "op": "eq",
+              "value": 1
+            }
+          ],
+          "text_key": "events.press_conference.variants.goalless_run.text"
+        },
+        {
+          "id": "solid_win",
+          "weight": 1,
+          "conditions": [
+            {
+              "type": "last_match",
+              "metric": "won",
+              "op": "eq",
+              "value": 1
+            }
+          ],
+          "text_key": "events.press_conference.variants.solid_win.text"
+        }
       ]
     },
     {
