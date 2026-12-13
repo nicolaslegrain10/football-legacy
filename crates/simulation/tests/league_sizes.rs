@@ -50,7 +50,8 @@ fn senior_clubs_have_real_cities_unique_identities_and_no_official_name() {
                 !data
                     .excluded_names
                     .iter()
-                    .any(|n| n.eq_ignore_ascii_case(&c.name)),
+                    .any(|n| fl_simulation::data::normalize_name(n)
+                        == fl_simulation::data::normalize_name(&c.name)),
                 "{} reuses an official name",
                 c.name
             );
@@ -257,4 +258,16 @@ fn a_full_season_of_the_top_division_is_simulable() {
     let c = generate(d, &ids, 1);
     assert_eq!(c.fixtures.len(), 18 * 17);
     assert_eq!(c.weeks_in_season, 37);
+}
+
+#[test]
+fn official_name_comparison_ignores_accents_case_and_punctuation() {
+    // Regression (FOO-10 review): "AS Saint-Etienne" passed against "AS Saint-Étienne".
+    use fl_simulation::data::normalize_name as n;
+    assert_eq!(n("AS Saint-Étienne"), n("AS Saint-Etienne"));
+    assert_eq!(
+        n("Sporting Clube de Portugal"),
+        n("sporting clube de  portugal")
+    );
+    assert_ne!(n("AS Saint-Étienne"), n("AS Saint-Étienne B"));
 }

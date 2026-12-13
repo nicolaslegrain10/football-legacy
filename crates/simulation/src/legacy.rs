@@ -195,6 +195,16 @@ fn add(t: &mut SeasonStats, x: &SeasonStats) {
     t.rating_sum += x.rating_sum;
 }
 
+fn add_counting(t: &mut SeasonStats, x: &SeasonStats) {
+    t.appearances += x.appearances;
+    t.goals += x.goals;
+    t.assists += x.assists;
+    t.clean_sheets += x.clean_sheets;
+    t.tackles += x.tackles;
+    t.interceptions += x.interceptions;
+    t.saves += x.saves;
+}
+
 /// Legacy score: production, longevity, international career and honours.
 pub fn legacy_score(s: &GameState) -> f32 {
     let t = &s.career.career_totals;
@@ -206,33 +216,34 @@ pub fn legacy_score(s: &GameState) -> f32 {
         .filter(|r| r.stats.appearances >= 4)
         .map(|r| r.stats.avg_rating())
         .fold(0.0f32, f32::max);
-    // Counting stats come with the number of matches: a long season weighs
-    // like a short one (appearance-weighted average pace over the career).
-    let pace = {
-        let data = crate::data::GameData::embedded();
-        let (mut sum, mut apps) = (0.0f32, 0.0f32);
-        for r in &s.career.season_history {
-            let a = r.stats.appearances as f32;
-            let p = data
-                .competitions
-                .iter()
-                .find(|c| c.name_key == r.competition_key)
-                .map(|c| crate::calendar::match_pace(crate::calendar::season_weeks(c)))
-                .unwrap_or(1.0);
-            sum += p * a;
-            apps += a;
-        }
-        if apps > 0.0 {
-            sum / apps
-        } else {
-            1.0
-        }
+    // Counting stats come with the number of matches: each season weighs by the
+    // pace it was played at (stored in its record), so adding a long season
+    // never discounts an earlier one. What the history does not hold yet (the
+    // season in progress) uses the current competition's pace.
+    let counting = |x: &SeasonStats| {
+        let defensive = (x.tackles + x.interceptions) as f32 * 0.15
+            + x.saves as f32 * 0.5
+            + x.clean_sheets as f32 * 1.5;
+        x.goals as f32 + x.assists as f32 * 0.6 + x.appearances as f32 * 0.15 + defensive
     };
-    let defensive = (t.tackles + t.interceptions) as f32 * 0.15
-        + t.saves as f32 * 0.5
-        + t.clean_sheets as f32 * 1.5;
-    let score = (t.goals as f32 + t.assists as f32 * 0.6 + t.appearances as f32 * 0.15 + defensive)
-        * pace
+    let mut counted = SeasonStats::default();
+    let mut production = 0.0f32;
+    for r in &s.career.season_history {
+        production += counting(&r.stats) * r.match_pace;
+        add_counting(&mut counted, &r.stats);
+    }
+    let rest = SeasonStats {
+        appearances: t.appearances.saturating_sub(counted.appearances),
+        goals: t.goals.saturating_sub(counted.goals),
+        assists: t.assists.saturating_sub(counted.assists),
+        clean_sheets: t.clean_sheets.saturating_sub(counted.clean_sheets),
+        tackles: t.tackles.saturating_sub(counted.tackles),
+        interceptions: t.interceptions.saturating_sub(counted.interceptions),
+        saves: t.saves.saturating_sub(counted.saves),
+        ..SeasonStats::default()
+    };
+    production += counting(&rest) * crate::calendar::match_pace(s.competition.weeks_in_season);
+    let score = production
         + i.appearances as f32 * 1.5
         + i.goals as f32 * 2.0
         + s.career.honours.len() as f32 * 8.0

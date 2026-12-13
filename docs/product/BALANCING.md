@@ -74,7 +74,7 @@ Mesuré par `balance-report` (attaquant, 8 saisons, pilote automatique qui accep
 | Carrières avec 3 duels ou plus contre le rival | 50 à 100 % | 100 % |
 | Saisons où le rival joue dans la même compétition | 80 à 100 % | 100 % |
 | Carrières avec un sponsor avant 20 ans | 10 à 80 % | 76 % |
-| Gros titres par saison | 0,5 à 5 | 2,3 |
+| Gros titres par saison | 0,5 à 8 (5 avant FOO-10) | 2,3 |
 | Économies moyennes à 20 ans | 0 à 400 000 € | environ 18 000 € |
 
 Les centres de formation ne recrutent plus d'adultes : offre pro avant 18 ans 57 % (contre 73 %), club pro à 20 ans 46 % (contre 72 %). Les transferts mesurés au lot 10 étaient surtout des passages par un centre ; un vrai transfert vers un club plus réputé n'arrive pas avant 20 ans avec le pilote automatique.
@@ -159,3 +159,19 @@ Les divisions seniors comptent 18 clubs (34 journées, 37 semaines) au lieu de 6
 Cibles modifiées dans `balance-report` : apparitions par saison senior 4-10 → 14-34 ; taille de sauvegarde à 26 ans 2 500 → 5 000 ko (90 clubs seniors au lieu de 30, 3 620 ko ; limite d'import 16 Mo).
 
 Mesure (graine par défaut, avant → après) : sponsors avant 20 ans 56 % → 68 % ; événements par saison senior 4,5 → 5,4 ; héritage attaquant 345 → 367 ; note moyenne senior 6,94 → 7,16 ; buts par match en première division 3,02 → 3,19 ; effectifs par club 17,0 → 17,0.
+
+### Analyse d'impact des dérives par rapport à `main` (FOO-10, revue 1)
+Mesure : `balance-report` graine par défaut, `main` (eb83729) et tête, avec les mêmes lignes de mesure ajoutées aux deux (voir ci-dessous). ALL WITHIN TARGETS sur la tête.
+
+| Indicateur | `main` | Tête | Lecture |
+|---|---|---|---|
+| Gros titres par saison (mesurés à chaque fin de saison) | 2,10 | 4,77 | voir 1 |
+| Buts par apparition, carrière complète d'attaquant | 0,414 | 0,546 | voir 2 |
+| dont saisons jeunes / seniors | 0,325 / 0,436 | 0,325 / 0,560 | voir 2 |
+| Héritage Gk / attaquant | 0,874 | 0,657 | voir 3 |
+
+1. **Titres de presse.** Les titres naissent de performances par match (doublé, triplé, note ≥ 8, mauvais match, banc). La règle par match n'a pas changé ; une saison compte 3,4 fois plus de matchs (34 contre 10), donc plus de titres : 2,1 → 4,8 (× 2,3 seulement, car la plupart des titres de saison, de transfert ou de rival ne dépendent pas du nombre de matchs). L'ancienne mesure (taille du fil ÷ 8) était plafonnée par la limite d'affichage de 40 titres (`HEADLINE_LIMIT`), donc par construction ≤ 5 : le contrôle ne pouvait jamais échouer. Elle compte maintenant les titres de la saison jouée à chaque fin de saison, et la borne haute passe de 5 à 8 (un titre pour 7 matchs environ). Choix assumé : ne pas atténuer les titres par match, un joueur qui joue 34 matchs fait plus la une.
+2. **Buts par apparition.** Les saisons jeunes sont inchangées (0,325). La hausse vient des saisons seniors (0,436 → 0,560) : buts par match de la première division 3,02 → 3,19 (+ 6 %), et surtout 576 apparitions par carrière au lieu de 191 (le plafond de 10 journées empêchait un attaquant de profiter de sa maturité). Un attaquant à 297 buts en 576 apparitions est réaliste (0,52) ; l'ancien 86 buts en 191 apparitions l'était moins. Valeur dans la cible 0,2 à 0,9. La part exacte de chaque cause n'a pas été isolée.
+3. **Héritage du gardien.** Attaquant 345 → 357, gardien 301 → 235. Par carrière, le gardien passe de 425 à 955 arrêts (× 2,2) alors que l'attaquant passe de 86 à 297 buts (× 3,5) : les arrêts par apparition baissent (3,4 → 2,8) pendant que les buts par apparition montent (point 2). Le ratio de 0,657 reste au-dessus du plancher de 0,6 (marge 0,057) ; l'échantillon est petit (`careers / 50` carrières par poste). **À surveiller**. Constat connu non traité ici : le gardien cumule environ 1 clean sheet par carrière (contre 54 pour l'attaquant), sur `main` comme sur la tête ; une correction relèverait son héritage, c'est une règle distincte à ouvrir en ticket.
+
+Correction de revue : l'héritage pondère chaque saison par son propre rythme enregistré (`SeasonRecord.match_pace`, 1 par défaut pour une ancienne sauvegarde) au lieu d'une moyenne recalculée avec les données actuelles. Le match international annuel n'est plus divisé par `match_pace`.

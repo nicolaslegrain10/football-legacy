@@ -540,6 +540,7 @@ fn season_end(s: &mut GameState) {
         league_position: position,
         stats: me.season.clone(),
         overall_end: me.overall(),
+        match_pace: calendar::match_pace(s.competition.weeks_in_season),
     });
     s.season_summary = Some(SeasonSummary {
         season: s.date.season,

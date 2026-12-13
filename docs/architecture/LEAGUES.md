@@ -11,11 +11,11 @@ Saison de référence : **2026/27**. Les noms de clubs, écussons, maillots, jou
 
 ## Calendrier et rythme
 
-18 clubs, aller-retour : 34 journées, 37 semaines de jeu (première journée en semaine 2, une semaine de repos entre l'aller et le retour, semaine de bilan). Les rythmes hebdomadaires (entraînement, croissance des PNJ, expérience de match, événements narratifs, blessures d'entraînement, mode de vie) sont multipliés par `calendar::season_pace` (13 semaines de référence divisées par la durée de la saison) pour que ce qu'une saison rapporte ne dépende pas de sa longueur.
+18 clubs, aller-retour : 34 journées, 37 semaines de jeu (première journée en semaine 2, une semaine de repos entre l'aller et le retour, semaine de bilan). Les rythmes hebdomadaires (entraînement, croissance des PNJ, expérience de match, événements narratifs, blessures d'entraînement, mode de vie) sont multipliés par `calendar::season_pace` (13 semaines de référence divisées par la durée de la saison). Ce que rapporte un match (expérience de match, réputation, scouting, comptes de l'héritage) suit `calendar::match_pace` (10 journées de référence), la réputation passant par `reputation_pace` (`match_pace` minoré de 25 %). Le match international annuel garde un rythme de 1. L'héritage pondère chaque saison par son propre `SeasonRecord.match_pace` (1 par défaut dans une ancienne sauvegarde).
 
 ## Migration des sauvegardes
 
-Le format d'état ne change pas. À la prochaine saison, `pyramid::top_up_divisions` complète chaque division d'une partie ancienne (6 clubs) jusqu'à l'effectif réel avec les clubs des données absents de toute division, dans l'ordre des données ; les clubs déjà présents gardent leur place. Les clubs existants prennent la ville et les couleurs des nouvelles données. La saison en cours d'une partie ancienne se termine avec ses 6 clubs. Testé dans `crates/simulation/tests/league_sizes.rs`.
+`SeasonRecord` gagne `match_pace` (`serde(default)` = 1) : une ancienne sauvegarde se charge telle quelle. À la prochaine saison, `pyramid::top_up_divisions` complète chaque division d'une partie ancienne (6 clubs) jusqu'à l'effectif réel avec les clubs des données absents de toute division, dans l'ordre des données ; les clubs déjà présents gardent leur place. Les clubs existants prennent la ville et les couleurs des nouvelles données. La saison en cours d'une partie ancienne se termine avec ses 6 clubs. Testé dans `crates/simulation/tests/league_sizes.rs`.
 
 ## Table de correspondance interne (sourcée)
 

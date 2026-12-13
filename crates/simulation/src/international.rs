@@ -346,7 +346,8 @@ pub fn apply_window_report(s: &mut GameState, r: &MatchReport) {
         NationalCategory::Senior => add_line(&mut s.career.international_totals, &line, motm),
     }
     let total = r.lines.iter().map(|l| l.minutes).max().unwrap_or(90);
-    let pace = crate::calendar::match_pace(s.competition.weeks_in_season);
+    // One match a year, whatever the length of the league season: full weight.
+    let pace = 1.0;
     {
         let p = s.protagonist_mut();
         let st = &mut p.state;

@@ -410,6 +410,27 @@ fn name_files(e: String, m: &Manifest) -> String {
     e
 }
 
+/// Name comparison key: lower case, no accent, no punctuation or space.
+pub fn normalize_name(s: &str) -> String {
+    s.to_lowercase()
+        .chars()
+        .map(|c| match c {
+            'à' | 'á' | 'â' | 'ã' | 'ä' | 'å' => 'a',
+            'ç' | 'ć' | 'č' => 'c',
+            'è' | 'é' | 'ê' | 'ë' | 'ě' => 'e',
+            'ì' | 'í' | 'î' | 'ï' => 'i',
+            'ñ' => 'n',
+            'ò' | 'ó' | 'ô' | 'õ' | 'ö' | 'ø' => 'o',
+            'ù' | 'ú' | 'û' | 'ü' => 'u',
+            'ý' | 'ÿ' => 'y',
+            'š' | 'ś' => 's',
+            'ž' | 'ź' => 'z',
+            c => c,
+        })
+        .filter(|c| c.is_alphanumeric())
+        .collect()
+}
+
 impl GameData {
     /// Embedded data set (fallback for the modules not yet migrated to the
     /// injected data, FOO-20).
@@ -792,12 +813,7 @@ impl GameData {
         /// Longest season the calendar accepts (match weeks plus the closing one).
         const MAX_SEASON_WEEKS: usize = 52;
         let mut p = Vec::new();
-        let norm = |s: &str| -> String {
-            s.to_lowercase()
-                .chars()
-                .filter(|c| c.is_alphanumeric())
-                .collect()
-        };
+        let norm = |s: &str| normalize_name(s);
         let mut source_ids = std::collections::BTreeSet::new();
         for s in &self.sources {
             if !source_ids.insert(s.id.as_str()) {
