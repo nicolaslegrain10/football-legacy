@@ -270,6 +270,7 @@ async function tryPenaltySeed(page: Page, seed: number) {
         untimed_qte: true,
         auto_qte: false,
         language: 'fr',
+        replay_speed: 'normal',
       },
     },
   });

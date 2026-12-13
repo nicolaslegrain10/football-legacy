@@ -49,6 +49,7 @@ export function CreateCareer({ onCancel, onCreated }: { onCancel: () => void; on
       untimed_qte: false,
       auto_qte: false,
       language: lang,
+      replay_speed: 'normal',
     },
   }));
   const [error, setError] = useState<string | null>(null);

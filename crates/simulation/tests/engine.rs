@@ -1053,3 +1053,37 @@ fn weekly_progress_is_recorded_for_charts() {
         .all(|p| p.attributes.len() == pos_keys));
     assert_eq!(e.view().unwrap().progress.len(), weeks);
 }
+
+/// FOO-49: the live feed is a sliding window; `feed_offset` is the absolute
+/// index of its first event, so the UI can follow events across views.
+#[test]
+fn live_feed_exposes_its_window_offset() {
+    let mut slid = false;
+    for seed in 0..10 {
+        let mut e = manual_engine(seed);
+        for _ in 0..200 {
+            let v = e.view().unwrap();
+            if let Some(m) = v.live_match.as_ref() {
+                assert!(m.feed.len() <= 40);
+                assert!(m.feed_offset == 0 || m.feed.len() == 40);
+                slid |= m.feed_offset > 0;
+            }
+            let cmd = match v.phase {
+                Phase::Week => match &v.pending_event {
+                    Some(ev) => Command::ResolveEvent {
+                        choice: ev.choices[0].id.clone(),
+                    },
+                    None => Command::AdvanceWeek,
+                },
+                Phase::PreMatch => Command::StartMatch,
+                Phase::Match => Command::MatchSimulateRest,
+                Phase::PostMatch => {
+                    break;
+                }
+                _ => break,
+            };
+            e.apply(&cmd).unwrap();
+        }
+    }
+    assert!(slid, "no match produced more than 40 events in 10 seeds");
+}

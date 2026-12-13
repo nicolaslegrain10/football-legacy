@@ -345,7 +345,11 @@ pub struct MatchView {
     pub away_goals: u8,
     pub protagonist_side: Side,
     pub protagonist_on_pitch: bool,
+    /// Last events of the match (sliding window).
     pub feed: Vec<MatchEvent>,
+    /// Absolute index, in the match's events, of `feed[0]`: lets the UI follow
+    /// events across views when the window slides.
+    pub feed_offset: u32,
     pub home_stats: TeamStats,
     pub away_stats: TeamStats,
     pub intervention: Option<Intervention>,

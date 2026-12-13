@@ -190,12 +190,17 @@ async function career(page: Page, position: 'cb' | 'gk', gestures: Gesture[]): P
 
     for (let i = 0; i < 60; i++) {
       if (await page.getByTestId('see-report').isVisible()) break;
+      // FOO-49: the match unfolds between interventions; this test is about the gestures.
+      const skip = page.getByTestId('skip-replay');
+      if (await skip.isVisible()) {
+        await skip.click();
+        await idle(page);
+        continue;
+      }
       const cont = page.getByTestId('result-continue');
       if (await cont.isVisible()) {
-        const label = await cont.innerText();
         await cont.click();
         await idle(page);
-        if (/résumé|report/i.test(label)) break;
         continue;
       }
       const inter = page.getByTestId('intervention');

@@ -12,6 +12,7 @@ function view(p: Partial<MatchView>): MatchView {
     protagonist_side: 'home',
     protagonist_on_pitch: true,
     feed: [],
+    feed_offset: 0,
     home_stats: {} as MatchView['home_stats'],
     away_stats: {} as MatchView['away_stats'],
     intervention: null,

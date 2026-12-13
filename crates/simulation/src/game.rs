@@ -339,6 +339,7 @@ pub fn view_with(s: &GameState, data: &GameData) -> GameView {
                     .unwrap_or(fl_domain::matchday::Side::Home),
                 protagonist_on_pitch: m.protagonist_on_pitch(),
                 feed: m.events[feed_from..].to_vec(),
+                feed_offset: feed_from as u32,
                 home_stats: m.sides[0].stats.clone(),
                 away_stats: m.sides[1].stats.clone(),
                 intervention: m.pending.as_ref().map(|x| x.view.clone()),
