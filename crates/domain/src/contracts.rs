@@ -469,6 +469,8 @@ pub struct CareerTableRow {
     pub age: u8,
     pub club_name: String,
     pub competition_key: String,
+    /// Value of the `{age}` placeholder of the competition label (youth categories).
+    pub competition_age: u8,
     pub appearances: u32,
     pub starts: u32,
     pub goals: u32,

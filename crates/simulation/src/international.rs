@@ -508,11 +508,16 @@ pub fn season_tournaments(s: &mut GameState) {
             if let Some(team) = my_team {
                 s.club_by_id_mut(team).squad.retain(|x| *x != me);
             }
+            let caps_before = s.career.international_totals.appearances;
             let totals = match t.category {
                 NationalCategory::U17 => &mut s.career.youth_international_totals,
                 NationalCategory::Senior => &mut s.career.international_totals,
             };
             merge(totals, &stats);
+            if t.category == NationalCategory::Senior {
+                let caps_after = s.career.international_totals.appearances;
+                crate::career_table::cap_milestones(s, caps_before, caps_after);
+            }
         }
         let nation_played = t.nations.contains(&my_nation);
         let winner_name = nation(&champion.0)

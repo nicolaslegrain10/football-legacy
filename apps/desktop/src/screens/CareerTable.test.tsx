@@ -6,11 +6,18 @@ import { CareerTab } from './CareerTable';
 
 // FOO-56: season-by-season table, totals, records and empty state (fr and en).
 
-const row = (season: number, club: string, goals: number, avg: number | null) => ({
+const row = (
+  season: number,
+  club: string,
+  goals: number,
+  avg: number | null,
+  comp = 'competition.regional_u14',
+) => ({
   season,
   age: 15 + season,
   club_name: club,
-  competition_key: 'competition.test',
+  competition_key: comp,
+  competition_age: 15 + season + 1,
   appearances: avg == null ? 0 : 20,
   starts: avg == null ? 0 : 12,
   goals,
@@ -106,5 +113,25 @@ describe('CareerTab', () => {
     show(table([row(1, 'US Bellerive', 3, 6.5)]), 'en');
     expect(screen.getByTestId('career-total').textContent).toContain('Career total');
     expect(screen.getByRole('button', { name: /Sort by Goals/ })).toBeTruthy();
+  });
+
+  it('renders the competition label with its age class, never a raw placeholder', () => {
+    show(table([row(1, 'US Bellerive', 3, 6.5)]));
+    const cell = screen.getByTestId('career-row').textContent ?? '';
+    expect(cell).toContain('Ligue régionale U17');
+    expect(cell).not.toContain('{');
+  });
+
+  it('sorts the competition column on the displayed label', () => {
+    // fr: "Ligue régionale U.." < "National amateur" although the keys sort the other way.
+    show(
+      table([
+        row(1, 'US Bellerive', 1, 6, 'competition.national'),
+        row(2, 'US Bellerive', 2, 6, 'competition.regional_u14'),
+      ]),
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Trier par Compétition/ }));
+    const seasons = screen.getAllByTestId('career-row').map((r) => r.querySelector('th')?.textContent);
+    expect(seasons).toEqual(['2', '1']);
   });
 });

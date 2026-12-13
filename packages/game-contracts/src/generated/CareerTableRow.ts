@@ -3,7 +3,11 @@
 /**
  * One finished season (one row per `SeasonRecord`).
  */
-export type CareerTableRow = { season: number, age: number, club_name: string, competition_key: string, appearances: number, starts: number, goals: number, assists: number, 
+export type CareerTableRow = { season: number, age: number, club_name: string, competition_key: string, 
+/**
+ * Value of the `{age}` placeholder of the competition label (youth categories).
+ */
+competition_age: number, appearances: number, starts: number, goals: number, assists: number, 
 /**
  * `None` for a season without a match.
  */

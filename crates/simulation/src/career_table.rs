@@ -58,6 +58,8 @@ pub fn career_table(s: &GameState) -> CareerTable {
             age: r.age,
             club_name: r.club_name.clone(),
             competition_key: r.competition_key.clone(),
+            // Same convention as the league page and the honours: age class of the season.
+            competition_age: r.age + 1,
             appearances: r.stats.appearances,
             starts: r.stats.starts,
             goals: r.stats.goals,

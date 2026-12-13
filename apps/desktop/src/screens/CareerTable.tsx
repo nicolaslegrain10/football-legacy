@@ -19,7 +19,11 @@ const COLUMNS: { key: SortKey; numeric: boolean }[] = [
 ];
 
 /** Display-only sort value: no game rule, the engine provides every figure. */
-function sortValue(r: CareerTableRow, k: SortKey): number | string {
+function sortValue(
+  r: CareerTableRow,
+  k: SortKey,
+  competition: (r: CareerTableRow) => string,
+): number | string {
   switch (k) {
     case 'season':
       return r.season;
@@ -28,7 +32,7 @@ function sortValue(r: CareerTableRow, k: SortKey): number | string {
     case 'club':
       return r.club_name;
     case 'competition':
-      return r.competition_key;
+      return competition(r);
     case 'apps':
       return r.appearances;
     case 'starts':
@@ -55,10 +59,11 @@ export function CareerTab({ table }: { table: CareerTable }) {
       </section>
     );
   }
+  const competition = (r: CareerTableRow) => t(r.competition_key, { age: r.competition_age });
   const rating = (v: number | null) => (v == null ? t('career_table.no_rating') : num(v, 2));
   const rows = [...table.rows].sort((a, b) => {
-    const x = sortValue(a, sort.key);
-    const y = sortValue(b, sort.key);
+    const x = sortValue(a, sort.key, competition);
+    const y = sortValue(b, sort.key, competition);
     const c = typeof x === 'string' ? x.localeCompare(y as string) : x - (y as number);
     return sort.dir === 'asc' ? c : -c;
   });
@@ -138,7 +143,7 @@ export function CareerTab({ table }: { table: CareerTable }) {
                   </th>
                   <td className="n">{r.age}</td>
                   <td>{r.club_name}</td>
-                  <td>{t(r.competition_key)}</td>
+                  <td>{competition(r)}</td>
                   <td className="n">{r.appearances}</td>
                   <td className="n">{r.starts}</td>
                   <td className="n">{r.goals}</td>

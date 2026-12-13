@@ -184,3 +184,49 @@ fn a_real_report_with_the_49th_goal_triggers_the_milestone_and_the_records() {
     assert_eq!(v.report_milestones.len(), 1);
     assert_eq!(v.report_milestones[0].params["count"], "50");
 }
+
+#[test]
+fn a_tournament_that_brings_the_tenth_cap_creates_the_milestone() {
+    let mut input = default_input(3, Position::St);
+    input.nationality = "CAN".into();
+    let mut e = Engine::new();
+    e.apply(&Command::NewCareer { input }).unwrap();
+    let s = st(&mut e);
+    s.narrative.active = None;
+    let p = s.protagonist_mut();
+    p.age = 24;
+    p.attributes = fl_domain::Attributes::uniform(85.0);
+    s.career.international_totals.appearances = 9;
+    s.date.season = 2;
+    fl_simulation::international::season_tournaments(s);
+    let caps = s.career.international_totals.appearances;
+    assert!(caps >= 10, "the tournament adds caps: {caps}");
+    assert_eq!(journal_count(s, "journal.milestone.caps"), 1);
+    // The threshold is not written twice.
+    fl_simulation::international::season_tournaments(s);
+    assert_eq!(journal_count(s, "journal.milestone.caps"), 1);
+}
+
+#[test]
+fn a_save_without_match_records_still_loads() {
+    let mut e = engine(3);
+    let mut json = serde_json::to_value(st(&mut e)).unwrap();
+    json["career"]
+        .as_object_mut()
+        .unwrap()
+        .remove("match_records");
+    let s: GameState = serde_json::from_value(json).unwrap();
+    assert!(s.career.match_records.most_goals.is_none());
+    assert!(s.career.match_records.best_rating.is_none());
+    let e2 = Engine::from_state(s);
+    assert!(e2.view().unwrap().career_table.rows.is_empty());
+}
+
+#[test]
+fn the_row_carries_the_age_class_of_a_youth_competition_label() {
+    let mut e = engine(11);
+    let s = st(&mut e);
+    s.career.season_history = vec![record(1, "Alpha", 20, 4, 6.0)];
+    let t = career_table::career_table(s);
+    assert_eq!(t.rows[0].competition_age, t.rows[0].age + 1);
+}
