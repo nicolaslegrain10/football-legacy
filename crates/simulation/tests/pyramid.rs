@@ -70,11 +70,11 @@ fn at_eighteen_an_unsigned_player_joins_the_senior_pyramid() {
     assert_eq!(
         ids,
         vec![
-            ("liga_costa_atlantica".into(), 6),
-            ("ligue_deux_rives".into(), 6),
-            ("ligue_pro_1".into(), 6),
-            ("ligue_pro_2".into(), 6),
-            ("national".into(), 6)
+            ("liga_costa_atlantica".into(), 18),
+            ("ligue_deux_rives".into(), 18),
+            ("ligue_pro_1".into(), 18),
+            ("ligue_pro_2".into(), 18),
+            ("national".into(), 18)
         ]
     );
     // Fixture ids are unique across divisions.
@@ -153,10 +153,12 @@ fn promotion_and_relegation_swap_clubs_between_divisions() {
         members("ligue_pro_2"),
         members("national"),
     );
-    assert!(n1.contains(&d2[0]) && !n1.contains(&d1[5]));
-    assert!(n2.contains(&d1[5]) && n2.contains(&d3[0]) && !n2.contains(&d2[5]));
-    assert!(n3.contains(&d2[5]) && !n3.contains(&d3[0]));
-    assert_eq!((n1.len(), n2.len(), n3.len()), (6, 6, 6));
+    // Two clubs go up and two go down between neighbouring divisions.
+    assert!(d2[..2].iter().all(|c| n1.contains(c)));
+    assert!(d1[16..].iter().all(|c| !n1.contains(c) && n2.contains(c)));
+    assert!(d3[..2].iter().all(|c| n2.contains(c) && !n3.contains(c)));
+    assert!(d2[16..].iter().all(|c| !n2.contains(c) && n3.contains(c)));
+    assert_eq!((n1.len(), n2.len(), n3.len()), (18, 18, 18));
 }
 
 #[test]

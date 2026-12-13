@@ -128,6 +128,7 @@ pub fn apply_week(s: &mut GameState) -> TrainingReport {
     let bonus = s.career.training_bonus;
     s.career.training_bonus = 1.0;
 
+    let pace = crate::calendar::season_pace(s.competition.weeks_in_season);
     let before = s.players[&me_id].clone();
     let mut notes = Vec::new();
     let mut career = s.career.clone();
@@ -179,6 +180,7 @@ pub fn apply_week(s: &mut GameState) -> TrainingReport {
                     * momentum
                     * bonus
                     * morale_mult
+                    * pace
                     * headroom(v, ceil, tb.headroom_exponent);
                 g += if in_focus { rng.normal() * 0.04 } else { 0.0 };
                 if attr.group() == AttrGroup::Goalkeeping && p.position != Position::Gk {
@@ -279,7 +281,8 @@ pub fn apply_week(s: &mut GameState) -> TrainingReport {
         .min(100.0);
         // Injury risk when overloaded.
         if st.injury_weeks == 0 && st.fatigue > tb.injury_fatigue_threshold {
-            let risk = (st.fatigue - tb.injury_fatigue_threshold) * tb.injury_chance_per_point;
+            let risk =
+                (st.fatigue - tb.injury_fatigue_threshold) * tb.injury_chance_per_point * pace;
             if rng.chance(risk) {
                 st.injury_weeks = rng.range_u32(1, 3) as u8;
                 notes.push("training.note.injury".to_string());
@@ -329,6 +332,7 @@ pub fn npc_week(s: &mut GameState) {
         "npc-growth",
         &[s.date.season as u64, s.date.week as u64],
     );
+    let pace = crate::calendar::season_pace(s.competition.weeks_in_season);
     let facilities: std::collections::BTreeMap<_, _> = s
         .clubs
         .iter()
@@ -351,6 +355,7 @@ pub fn npc_week(s: &mut GameState) {
             let k = if keys.contains(&attr) { 1.7 } else { 0.35 };
             let ceil = ceiling(p, attr, None);
             let g = tb.npc_weekly_gain
+                * pace
                 * k
                 * quality
                 * age_factor(p.age)
@@ -373,6 +378,7 @@ pub fn match_experience(
     total: u8,
     rating: f32,
     archetype: Option<Archetype>,
+    pace: f32,
 ) {
     let tb = &GameData::embedded().balancing.training;
     if minutes == 0 {
@@ -387,6 +393,7 @@ pub fn match_experience(
     {
         let ceil = ceiling(p, attr, archetype);
         let g = tb.match_experience_gain
+            * pace
             * share
             * perf
             * age_factor(p.age)

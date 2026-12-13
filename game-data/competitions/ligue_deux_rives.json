@@ -10,16 +10,31 @@
   "points_win": 3,
   "points_draw": 1,
   "clubs": [
-    "kv_scheldeboord",
-    "rfc_hautes_fagnes",
-    "sk_kempenland",
-    "royal_entre_sambre",
+    "sporting_marolles",
     "fc_dunes_noires",
-    "union_ardenne"
+    "kv_scheldeboord",
+    "royal_soignes",
+    "sk_kempenland",
+    "ksv_artevelde",
+    "rfc_hautes_fagnes",
+    "royal_entre_sambre",
+    "koninklijke_reien",
+    "union_ardenne",
+    "vv_haspengouw",
+    "krc_dijlestad",
+    "alma_mater_fc",
+    "cercle_du_centre",
+    "sv_gaverbeek",
+    "sv_leiedal",
+    "kfc_poldervogels",
+    "cercle_nethe"
   ],
   "pro_contracts": true,
   "tier": 1,
   "promoted": 0,
   "relegated": 0,
-  "country": "BEL"
+  "country": "BEL",
+  "official_size": 18,
+  "reference_season": "2026/27",
+  "source": "src_bel_pl"
 }

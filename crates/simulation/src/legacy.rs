@@ -206,13 +206,33 @@ pub fn legacy_score(s: &GameState) -> f32 {
         .filter(|r| r.stats.appearances >= 4)
         .map(|r| r.stats.avg_rating())
         .fold(0.0f32, f32::max);
+    // Counting stats come with the number of matches: a long season weighs
+    // like a short one (appearance-weighted average pace over the career).
+    let pace = {
+        let data = crate::data::GameData::embedded();
+        let (mut sum, mut apps) = (0.0f32, 0.0f32);
+        for r in &s.career.season_history {
+            let a = r.stats.appearances as f32;
+            let p = data
+                .competitions
+                .iter()
+                .find(|c| c.name_key == r.competition_key)
+                .map(|c| crate::calendar::match_pace(crate::calendar::season_weeks(c)))
+                .unwrap_or(1.0);
+            sum += p * a;
+            apps += a;
+        }
+        if apps > 0.0 {
+            sum / apps
+        } else {
+            1.0
+        }
+    };
     let defensive = (t.tackles + t.interceptions) as f32 * 0.15
         + t.saves as f32 * 0.5
         + t.clean_sheets as f32 * 1.5;
-    let score = t.goals as f32
-        + t.assists as f32 * 0.6
-        + t.appearances as f32 * 0.15
-        + defensive
+    let score = (t.goals as f32 + t.assists as f32 * 0.6 + t.appearances as f32 * 0.15 + defensive)
+        * pace
         + i.appearances as f32 * 1.5
         + i.goals as f32 * 2.0
         + s.career.honours.len() as f32 * 8.0

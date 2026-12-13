@@ -10,16 +10,31 @@
   "points_win": 3,
   "points_draw": 1,
   "clubs": [
-    "sc_ribeira_funda",
-    "atletico_vale_sado",
-    "uniao_serra_alta",
+    "clube_alfama",
+    "academica_tejo",
+    "invicta_fc",
+    "uniao_minhota",
+    "atletico_mouraria",
+    "berco_fc",
     "cd_porto_velho",
+    "atletico_vale_sado",
+    "sc_ribeira_funda",
+    "uniao_serra_alta",
+    "fc_lagoa_azul",
     "gd_cabo_claro",
-    "fc_lagoa_azul"
+    "madeira_atlantico",
+    "viriato_sport",
+    "vimaranes_atletico",
+    "tejo_norte_fc",
+    "clube_falagueira",
+    "barcelense_sporting"
   ],
   "pro_contracts": true,
   "tier": 1,
   "promoted": 0,
   "relegated": 0,
-  "country": "POR"
+  "country": "POR",
+  "official_size": 18,
+  "reference_season": "2026/27",
+  "source": "src_por_pl"
 }

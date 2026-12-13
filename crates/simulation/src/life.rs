@@ -459,14 +459,15 @@ pub fn weekly(s: &mut GameState) {
         return;
     }
     let l = s.career.finances.lifestyle;
+    let pace = crate::calendar::season_pace(s.competition.weeks_in_season);
     let st = &mut s.protagonist_mut().state;
     match l {
         Lifestyle::Modest => {}
-        Lifestyle::Comfortable => st.morale = (st.morale + 0.3).min(100.0),
+        Lifestyle::Comfortable => st.morale = (st.morale + 0.3 * pace).min(100.0),
         Lifestyle::Flashy => {
-            st.morale = (st.morale + 0.8).min(100.0);
+            st.morale = (st.morale + 0.8 * pace).min(100.0);
             // Late nights.
-            st.fatigue = (st.fatigue + 1.0).min(100.0);
+            st.fatigue = (st.fatigue + pace).min(100.0);
         }
     }
 }

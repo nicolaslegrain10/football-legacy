@@ -809,7 +809,8 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
             1.0,
         );
         ok &= check("share of careers at a pro club at 20", f(pro20), 0.15, 0.75);
-        ok &= check("senior seasons: appearances", apps.mean(), 4.0, 10.0);
+        // 34 match days since FOO-10 (10 before): same share of the season.
+        ok &= check("senior seasons: appearances", apps.mean(), 14.0, 34.0);
         ok &= check("senior seasons: average rating", rating.mean(), 6.0, 7.4);
         ok &= check("Pro League 1: goals per match", d1_goals.mean(), 2.0, 3.6);
         println!("  loans and transfers are reported, not targeted (autopilot accepts any offer)");
@@ -1179,7 +1180,9 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
             0.0,
             0.25,
         );
-        ok &= check("save size at 26 (kB)", size.mean() / 1000.0, 0.0, 2500.0);
+        // 90 senior clubs of 18 players, 34-match-day seasons (FOO-10): about 2.3x
+        // the former 30 clubs; the import limit is 16 MB.
+        ok &= check("save size at 26 (kB)", size.mean() / 1000.0, 0.0, 5000.0);
     }
 
     println!("\n## Legacy by position (whole careers, autopilot)");

@@ -17,7 +17,7 @@ RPG de carrière de footballeur (13 ans → retraite). Moteur Rust = source de v
 - Pas d'horloge système ni de RNG global dans `crates/simulation` : utiliser `Rng::stream(seed, usage, contexte)`.
 - Toute statistique doit provenir d'un événement simulé.
 - Tout texte affiché vient de `game-data/localization/{fr,en}.json` (mêmes clés, mêmes placeholders — testé).
-- Données fictives uniquement ; tout asset ajouté est inscrit dans `docs/assets/LICENSES.md`.
+- Données fictives, sauf les **villes** et les **palettes de couleurs** réelles des clubs seniors (décision du 2026-12-10, FOO-10). Restent interdits : noms de clubs, logos, écussons, sponsors, marques, joueurs et entraîneurs réels ; `validate-data` refuse un nom listé dans `excluded_names`. Tout asset ajouté est inscrit dans `docs/assets/LICENSES.md`.
 - Ne jamais inventer un résultat de test ou de build ; ne jamais supprimer un test pour faire passer la CI.
 - Bug corrigé ⇒ test de non-régression. Règle de simulation modifiée ⇒ nouveau `balance-report` + analyse d'impact dans la PR.
 - Conventional Commits, branches par fonctionnalité, pas de push forcé, pas de release publique sans validation.

@@ -11,14 +11,29 @@
   "points_draw": 1,
   "clubs": [
     "sporting_haut_plateau",
-    "atlantique_fc",
     "fc_lac_vert",
-    "sc_hautbourg",
+    "atlantique_fc",
     "rc_belleville_mer",
-    "es_corneilles"
+    "sc_hautbourg",
+    "es_corneilles",
+    "sporting_dauphine",
+    "cercle_mosellan",
+    "auvergne_volcans",
+    "sporting_des_sacres",
+    "union_du_lomont",
+    "cercle_ducal",
+    "union_stanislas",
+    "argoat_sport",
+    "mayenne_athletic",
+    "faubourg_athletic",
+    "cercle_des_falaises",
+    "beam_pyrenees"
   ],
   "pro_contracts": true,
   "tier": 2,
-  "promoted": 1,
-  "relegated": 1
+  "promoted": 2,
+  "relegated": 2,
+  "official_size": 18,
+  "reference_season": "2026/27",
+  "source": "src_fra_l2"
 }

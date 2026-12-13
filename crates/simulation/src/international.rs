@@ -346,6 +346,7 @@ pub fn apply_window_report(s: &mut GameState, r: &MatchReport) {
         NationalCategory::Senior => add_line(&mut s.career.international_totals, &line, motm),
     }
     let total = r.lines.iter().map(|l| l.minutes).max().unwrap_or(90);
+    let pace = crate::calendar::match_pace(s.competition.weeks_in_season);
     {
         let p = s.protagonist_mut();
         let st = &mut p.state;
@@ -353,7 +354,7 @@ pub fn apply_window_report(s: &mut GameState, r: &MatchReport) {
         st.morale = (st.morale + 4.0 + line.goals as f32 * 4.0).clamp(0.0, 100.0);
         st.reputation_local = (st.reputation_local + 2.0 + line.goals as f32 * 2.0).min(100.0);
         st.fatigue = (st.fatigue + line.minutes as f32 / 3.2).min(100.0);
-        crate::training::match_experience(p, line.minutes, total, line.rating, None);
+        crate::training::match_experience(p, line.minutes, total, line.rating, None, pace);
     }
     s.career.scout_interest = (s.career.scout_interest + 3.0).min(100.0);
     if line.goals > 0 && before == 0 {

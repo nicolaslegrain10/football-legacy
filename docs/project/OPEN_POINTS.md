@@ -9,7 +9,7 @@
 6. L'interface démarre toujours sur l'écran titre, même si une partie est en mémoire.
 7. Salaires fictifs en euros bruts mensuels ; premier contrat pro dès 17 ans, au bilan de saison.
 8. À 18 ans, un joueur sans contrat passe en seniors : équipe senior de son club formateur, ou meilleur club de National s'il sort d'un centre de formation.
-9. Les clubs et compétitions seniors sont fictifs ; une division compte 6 clubs (10 journées) et échange 1 club avec la division voisine chaque saison.
+9. Les noms de clubs et de compétitions seniors sont fictifs ; leurs villes et palettes de couleurs sont réelles (saison de référence 2026/27, décision du 2026-12-10). Chaque division compte son effectif réel (18 clubs, 34 journées) et échange 2 clubs avec la division voisine (barrages non modélisés). Détail : `docs/architecture/LEAGUES.md`.
 
 ## Décisions qui nécessitent ton arbitrage
 | # | Question | Options | Recommandation |

@@ -4,6 +4,49 @@ use crate::data::CompetitionDef;
 use fl_domain::world::{Competition, Fixture, TableRow};
 use fl_domain::{ClubId, FixtureId};
 
+/// Length (in weeks) of the short seasons the weekly rates were tuned for.
+pub const REFERENCE_SEASON_WEEKS: u8 = 13;
+
+/// Share of a weekly rate applied each week so that what a season yields
+/// (training, growth, narrative events, injuries) does not grow with its
+/// length: a 34-match-day season is not three times a 10-match-day one. 1 for
+/// seasons up to the reference length.
+pub fn season_pace(weeks_in_season: u8) -> f32 {
+    (REFERENCE_SEASON_WEEKS as f32 / weeks_in_season.max(1) as f32).min(1.0)
+}
+
+/// Same idea for what a match brings (experience, reputation, scouting,
+/// legacy counts): the reference season had 10 match days, the other weeks
+/// being the opening week, the mid-season break and the closing week.
+pub fn match_pace(weeks_in_season: u8) -> f32 {
+    let reference = REFERENCE_SEASON_WEEKS as f32 - 3.0;
+    (reference / (weeks_in_season as f32 - 3.0).max(1.0)).min(1.0)
+}
+
+/// Reputation earned per match in a season longer than the reference one:
+/// `match_pace`, trimmed by 25 %. Calibrated with `balance-report` (FOO-10):
+/// the same performances over 34 match days made the character known faster
+/// than over 10 (more appearances, better ratings), and sponsors came too early.
+pub fn reputation_pace(weeks_in_season: u8) -> f32 {
+    let pace = match_pace(weeks_in_season);
+    if pace < 1.0 {
+        pace * 0.75
+    } else {
+        pace
+    }
+}
+
+/// Weeks a season of this competition takes, the closing week included.
+pub fn season_weeks(def: &CompetitionDef) -> u8 {
+    let n = def.clubs.len();
+    let matchdays = if n.is_multiple_of(2) { n - 1 } else { n };
+    let rounds = def.rounds as usize;
+    let weeks = def.first_match_week as usize
+        + matchdays * rounds
+        + def.rest_weeks_after_round as usize * rounds.saturating_sub(1);
+    weeks.min(u8::MAX as usize) as u8
+}
+
 /// Double (or n-fold) round robin using the circle method. Deterministic.
 pub fn generate(
     def: &CompetitionDef,

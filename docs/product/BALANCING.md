@@ -148,3 +148,14 @@ Tout événement déclare `age_between` ou `any_age` (vérifié par `validate-da
 | 30+ | 3,3 |
 
 La cible indicative de 6 à 7 événements par saison chez les adultes n'est pas atteinte : écart documenté, à combler par le ticket « Écrire la narration de la carrière senior ». Contrôle bloquant : 0 événement de jeunesse sur 200 saisons jouées à partir de 30 ans.
+
+## Saisons de 34 journées (FOO-10)
+Les divisions seniors comptent 18 clubs (34 journées, 37 semaines) au lieu de 6 (10 journées, 13 semaines). Pour que ce qu'une saison rapporte ne dépende pas de sa longueur, les taux sont multipliés par :
+
+- `calendar::season_pace` (13 / semaines de la saison) pour ce qui est hebdomadaire : gain d'entraînement, croissance des PNJ, blessures d'entraînement, probabilité d'événement narratif, mode de vie ; les délais en semaines des événements (cooldowns, suites) sont allongés d'autant ;
+- `calendar::match_pace` (10 / journées de la saison) pour ce qui est par match : expérience de match, intérêt des recruteurs, comptes du score d'héritage ;
+- `calendar::reputation_pace` : `match_pace` réduit de 25 % pour la réputation locale (calibré : sans cela, la réputation et les sponsors arrivaient trop tôt, 86 % de carrières sponsorisées avant 20 ans contre 56 % avant).
+
+Cibles modifiées dans `balance-report` : apparitions par saison senior 4-10 → 14-34 ; taille de sauvegarde à 26 ans 2 500 → 5 000 ko (90 clubs seniors au lieu de 30, 3 620 ko ; limite d'import 16 Mo).
+
+Mesure (graine par défaut, avant → après) : sponsors avant 20 ans 56 % → 68 % ; événements par saison senior 4,5 → 5,4 ; héritage attaquant 345 → 367 ; note moyenne senior 6,94 → 7,16 ; buts par match en première division 3,02 → 3,19 ; effectifs par club 17,0 → 17,0.

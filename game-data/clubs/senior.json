@@ -2,194 +2,413 @@
   "version": 1,
   "clubs": [
     {
-      "key": "racing_opale",
-      "name": "Racing Côte-d'Opale",
-      "short_name": "RCO",
-      "city": "Port-Opale",
-      "primary_color": "#0ea5e9",
-      "secondary_color": "#0f172a",
+      "key": "etoile_lutece",
+      "name": "Étoile de Lutèce",
+      "short_name": "ELU",
+      "city": "Paris",
+      "primary_color": "#1e3a8a",
+      "secondary_color": "#dc2626",
+      "reputation": 94,
+      "facilities": 90,
+      "squad_level": 75,
+      "coach": {
+        "name": "Serge Texier",
+        "philosophy": "counter_attack",
+        "formation": "f442",
+        "quality": 71,
+        "youth_trust": 64
+      },
+      "source": "src_fra_l1"
+    },
+    {
+      "key": "stade_calanques",
+      "name": "Stade des Calanques",
+      "short_name": "SCA",
+      "city": "Marseille",
+      "primary_color": "#f8fafc",
+      "secondary_color": "#0ea5e9",
       "reputation": 86,
-      "facilities": 88,
+      "facilities": 84,
       "squad_level": 72,
       "coach": {
-        "name": "Laurent Mercier",
-        "philosophy": "possession",
-        "formation": "f433",
-        "quality": 80,
-        "youth_trust": 48
-      }
-    },
-    {
-      "key": "fc_vallee_noire",
-      "name": "FC Vallée-Noire",
-      "short_name": "FVN",
-      "city": "Vallée-Noire",
-      "primary_color": "#111827",
-      "secondary_color": "#f59e0b",
-      "reputation": 90,
-      "facilities": 90,
-      "squad_level": 74,
-      "coach": {
-        "name": "Bruno Castel",
-        "philosophy": "pressing",
-        "formation": "f4231",
-        "quality": 82,
-        "youth_trust": 38
-      }
-    },
-    {
-      "key": "olympique_port_galet",
-      "name": "Olympique Port-Galet",
-      "short_name": "OPG",
-      "city": "Port-Galet",
-      "primary_color": "#1e3a8a",
-      "secondary_color": "#facc15",
-      "reputation": 84,
-      "facilities": 82,
-      "squad_level": 71,
-      "coach": {
-        "name": "Nadia Ferhat",
-        "philosophy": "counter_attack",
-        "formation": "f433",
-        "quality": 78,
-        "youth_trust": 44
-      }
-    },
-    {
-      "key": "stade_rivecourt",
-      "name": "Stade de Rivecourt",
-      "short_name": "SDR",
-      "city": "Rivecourt",
-      "primary_color": "#991b1b",
-      "secondary_color": "#fef2f2",
-      "reputation": 80,
-      "facilities": 78,
-      "squad_level": 69,
-      "coach": {
-        "name": "Yves Le Goff",
-        "philosophy": "organised",
-        "formation": "f442",
-        "quality": 75,
-        "youth_trust": 40
-      }
-    },
-    {
-      "key": "as_monts_argent",
-      "name": "AS Monts-d'Argent",
-      "short_name": "AMA",
-      "city": "Monts-d'Argent",
-      "primary_color": "#64748b",
-      "secondary_color": "#f8fafc",
-      "reputation": 78,
-      "facilities": 76,
-      "squad_level": 68,
-      "coach": {
-        "name": "Rémi Dufresne",
+        "name": "Karine Rolland",
         "philosophy": "direct",
-        "formation": "f442",
-        "quality": 73,
-        "youth_trust": 46
-      }
+        "formation": "f4231",
+        "quality": 72,
+        "youth_trust": 62
+      },
+      "source": "src_fra_l1"
     },
     {
       "key": "union_ferrandiere",
       "name": "Union Ferrandière",
       "short_name": "UFE",
-      "city": "La Ferrandière",
-      "primary_color": "#7c2d12",
-      "secondary_color": "#fde68a",
-      "reputation": 79,
-      "facilities": 80,
-      "squad_level": 69,
+      "city": "Décines-Charpieu",
+      "primary_color": "#f1f5f9",
+      "secondary_color": "#1d4ed8",
+      "reputation": 85,
+      "facilities": 87,
+      "squad_level": 71,
       "coach": {
         "name": "Céline Arnaud",
         "philosophy": "possession",
         "formation": "f4231",
         "quality": 76,
         "youth_trust": 55
-      }
+      },
+      "source": "src_fra_l1"
+    },
+    {
+      "key": "cercle_du_rocher",
+      "name": "Cercle du Rocher",
+      "short_name": "CDR",
+      "city": "Monaco",
+      "primary_color": "#dc2626",
+      "secondary_color": "#fafafa",
+      "reputation": 84,
+      "facilities": 88,
+      "squad_level": 71,
+      "coach": {
+        "name": "Gaëlle Mercier",
+        "philosophy": "organised",
+        "formation": "f442",
+        "quality": 64,
+        "youth_trust": 39
+      },
+      "source": "src_fra_l1"
+    },
+    {
+      "key": "union_des_flandres",
+      "name": "Union des Flandres",
+      "short_name": "UDF",
+      "city": "Villeneuve-d'Ascq",
+      "primary_color": "#b91c1c",
+      "secondary_color": "#1e3a8a",
+      "reputation": 83,
+      "facilities": 83,
+      "squad_level": 70,
+      "coach": {
+        "name": "Yves Delmas",
+        "philosophy": "youth_development",
+        "formation": "f433",
+        "quality": 69,
+        "youth_trust": 80
+      },
+      "source": "src_fra_l1"
+    },
+    {
+      "key": "olympique_port_galet",
+      "name": "Olympique Port-Galet",
+      "short_name": "OPG",
+      "city": "Nice",
+      "primary_color": "#dc2626",
+      "secondary_color": "#111827",
+      "reputation": 80,
+      "facilities": 80,
+      "squad_level": 69,
+      "coach": {
+        "name": "Nadia Ferhat",
+        "philosophy": "counter_attack",
+        "formation": "f433",
+        "quality": 78,
+        "youth_trust": 44
+      },
+      "source": "src_fra_l1"
+    },
+    {
+      "key": "sporting_terrils",
+      "name": "Sporting Terrils",
+      "short_name": "STE",
+      "city": "Lens",
+      "primary_color": "#facc15",
+      "secondary_color": "#dc2626",
+      "reputation": 80,
+      "facilities": 78,
+      "squad_level": 69,
+      "coach": {
+        "name": "Hugo Fabre",
+        "philosophy": "organised",
+        "formation": "f4231",
+        "quality": 65,
+        "youth_trust": 59
+      },
+      "source": "src_fra_l1"
+    },
+    {
+      "key": "stade_broceliande",
+      "name": "Stade Brocéliande",
+      "short_name": "SBR",
+      "city": "Rennes",
+      "primary_color": "#ef4444",
+      "secondary_color": "#18181b",
+      "reputation": 79,
+      "facilities": 83,
+      "squad_level": 69,
+      "coach": {
+        "name": "Nadia Vidal",
+        "philosophy": "results_first",
+        "formation": "f433",
+        "quality": 67,
+        "youth_trust": 53
+      },
+      "source": "src_fra_l1"
+    },
+    {
+      "key": "union_cigognes",
+      "name": "Union des Cigognes",
+      "short_name": "UCI",
+      "city": "Strasbourg",
+      "primary_color": "#2563eb",
+      "secondary_color": "#ffffff",
+      "reputation": 76,
+      "facilities": 76,
+      "squad_level": 67,
+      "coach": {
+        "name": "Thomas Noël",
+        "philosophy": "counter_attack",
+        "formation": "f442",
+        "quality": 60,
+        "youth_trust": 36
+      },
+      "source": "src_fra_l1"
+    },
+    {
+      "key": "stade_rivecourt",
+      "name": "Stade de Rivecourt",
+      "short_name": "SDR",
+      "city": "Toulouse",
+      "primary_color": "#6d28d9",
+      "secondary_color": "#f5f3ff",
+      "reputation": 74,
+      "facilities": 74,
+      "squad_level": 67,
+      "coach": {
+        "name": "Yves Le Goff",
+        "philosophy": "organised",
+        "formation": "f442",
+        "quality": 75,
+        "youth_trust": 40
+      },
+      "source": "src_fra_l1"
+    },
+    {
+      "key": "etoile_d_iroise",
+      "name": "Étoile d'Iroise",
+      "short_name": "EDI",
+      "city": "Brest",
+      "primary_color": "#e11d48",
+      "secondary_color": "#fff1f2",
+      "reputation": 73,
+      "facilities": 73,
+      "squad_level": 66,
+      "coach": {
+        "name": "Didier Arnaud",
+        "philosophy": "organised",
+        "formation": "f4231",
+        "quality": 62,
+        "youth_trust": 51
+      },
+      "source": "src_fra_l1"
+    },
+    {
+      "key": "racing_opale",
+      "name": "Racing Côte-d'Opale",
+      "short_name": "RCO",
+      "city": "Le Havre",
+      "primary_color": "#38bdf8",
+      "secondary_color": "#0f172a",
+      "reputation": 70,
+      "facilities": 66,
+      "squad_level": 65,
+      "coach": {
+        "name": "Laurent Mercier",
+        "philosophy": "possession",
+        "formation": "f433",
+        "quality": 80,
+        "youth_trust": 48
+      },
+      "source": "src_fra_l1"
+    },
+    {
+      "key": "as_monts_argent",
+      "name": "AS Monts-d'Argent",
+      "short_name": "AMA",
+      "city": "Angers",
+      "primary_color": "#0f172a",
+      "secondary_color": "#e2e8f0",
+      "reputation": 69,
+      "facilities": 71,
+      "squad_level": 64,
+      "coach": {
+        "name": "Rémi Dufresne",
+        "philosophy": "direct",
+        "formation": "f442",
+        "quality": 73,
+        "youth_trust": 46
+      },
+      "source": "src_fra_l1"
+    },
+    {
+      "key": "fc_vallee_noire",
+      "name": "FC Vallée-Noire",
+      "short_name": "FVN",
+      "city": "Auxerre",
+      "primary_color": "#e0f2fe",
+      "secondary_color": "#1e40af",
+      "reputation": 68,
+      "facilities": 72,
+      "squad_level": 64,
+      "coach": {
+        "name": "Bruno Castel",
+        "philosophy": "pressing",
+        "formation": "f4231",
+        "quality": 82,
+        "youth_trust": 38
+      },
+      "source": "src_fra_l1"
+    },
+    {
+      "key": "blavet_sporting",
+      "name": "Blavet Sporting",
+      "short_name": "BLS",
+      "city": "Lorient",
+      "primary_color": "#ea580c",
+      "secondary_color": "#171717",
+      "reputation": 68,
+      "facilities": 72,
+      "squad_level": 64,
+      "coach": {
+        "name": "Paul Hamon",
+        "philosophy": "organised",
+        "formation": "f4231",
+        "quality": 56,
+        "youth_trust": 54
+      },
+      "source": "src_fra_l1"
+    },
+    {
+      "key": "union_montmartre",
+      "name": "Union Montmartre",
+      "short_name": "UMM",
+      "city": "Paris",
+      "primary_color": "#38bdf8",
+      "secondary_color": "#fefefe",
+      "reputation": 66,
+      "facilities": 68,
+      "squad_level": 63,
+      "coach": {
+        "name": "Serge Castel",
+        "philosophy": "direct",
+        "formation": "f442",
+        "quality": 51,
+        "youth_trust": 60
+      },
+      "source": "src_fra_l1"
+    },
+    {
+      "key": "cenomans_fc",
+      "name": "Cénomans FC",
+      "short_name": "CEN",
+      "city": "Le Mans",
+      "primary_color": "#eab308",
+      "secondary_color": "#b91c1c",
+      "reputation": 62,
+      "facilities": 60,
+      "squad_level": 61,
+      "coach": {
+        "name": "Bruno Hamon",
+        "philosophy": "youth_development",
+        "formation": "f442",
+        "quality": 48,
+        "youth_trust": 79
+      },
+      "source": "src_fra_l1"
+    },
+    {
+      "key": "union_champenoise",
+      "name": "Union Champenoise",
+      "short_name": "UCH",
+      "city": "Troyes",
+      "primary_color": "#1d4ed8",
+      "secondary_color": "#f8fafc",
+      "reputation": 62,
+      "facilities": 64,
+      "squad_level": 61,
+      "coach": {
+        "name": "Rémi Charrier",
+        "philosophy": "organised",
+        "formation": "f433",
+        "quality": 48,
+        "youth_trust": 56
+      },
+      "source": "src_fra_l1"
     },
     {
       "key": "sporting_haut_plateau",
       "name": "Sporting Haut-Plateau",
       "short_name": "SHP",
-      "city": "Haut-Plateau",
+      "city": "Saint-Étienne",
       "primary_color": "#16a34a",
-      "secondary_color": "#fafafa",
-      "reputation": 70,
-      "facilities": 72,
-      "squad_level": 63,
+      "secondary_color": "#f8fafc",
+      "reputation": 68,
+      "facilities": 70,
+      "squad_level": 64,
       "coach": {
         "name": "Michel Arcos",
         "philosophy": "possession",
         "formation": "f433",
         "quality": 70,
         "youth_trust": 62
-      }
-    },
-    {
-      "key": "atlantique_fc",
-      "name": "Atlantique FC",
-      "short_name": "AFC",
-      "city": "Saint-Nazaire-sur-Mer",
-      "primary_color": "#dc2626",
-      "secondary_color": "#f8fafc",
-      "reputation": 72,
-      "facilities": 74,
-      "squad_level": 64,
-      "coach": {
-        "name": "Gaëlle Morin",
-        "philosophy": "results_first",
-        "formation": "f442",
-        "quality": 71,
-        "youth_trust": 45
-      }
+      },
+      "source": "src_fra_l2"
     },
     {
       "key": "fc_lac_vert",
       "name": "FC Lac-Vert",
       "short_name": "FLV",
-      "city": "Lac-Vert",
-      "primary_color": "#065f46",
-      "secondary_color": "#d1fae5",
+      "city": "Annecy",
+      "primary_color": "#dc2626",
+      "secondary_color": "#f1f5f9",
       "reputation": 66,
-      "facilities": 64,
-      "squad_level": 61,
+      "facilities": 68,
+      "squad_level": 63,
       "coach": {
         "name": "Hugo Valette",
         "philosophy": "counter_attack",
         "formation": "f433",
         "quality": 66,
         "youth_trust": 58
-      }
+      },
+      "source": "src_fra_l2"
     },
     {
-      "key": "sc_hautbourg",
-      "name": "SC Hautbourg",
-      "short_name": "SCH",
-      "city": "Hautbourg",
-      "primary_color": "#4338ca",
-      "secondary_color": "#e0e7ff",
-      "reputation": 64,
-      "facilities": 62,
-      "squad_level": 60,
+      "key": "atlantique_fc",
+      "name": "Atlantique FC",
+      "short_name": "AFC",
+      "city": "Nantes",
+      "primary_color": "#facc15",
+      "secondary_color": "#15803d",
+      "reputation": 66,
+      "facilities": 70,
+      "squad_level": 63,
       "coach": {
-        "name": "Fabrice Noël",
-        "philosophy": "organised",
-        "formation": "f4231",
-        "quality": 65,
-        "youth_trust": 50
-      }
+        "name": "Gaëlle Morin",
+        "philosophy": "results_first",
+        "formation": "f442",
+        "quality": 71,
+        "youth_trust": 45
+      },
+      "source": "src_fra_l2"
     },
     {
       "key": "rc_belleville_mer",
       "name": "RC Belleville-sur-Mer",
       "short_name": "RCB",
-      "city": "Belleville-sur-Mer",
-      "primary_color": "#0891b2",
-      "secondary_color": "#ecfeff",
-      "reputation": 68,
-      "facilities": 66,
+      "city": "Dunkirk",
+      "primary_color": "#1d4ed8",
+      "secondary_color": "#ef4444",
+      "reputation": 64,
+      "facilities": 64,
       "squad_level": 62,
       "coach": {
         "name": "Samir Haddad",
@@ -197,71 +416,379 @@
         "formation": "f433",
         "quality": 68,
         "youth_trust": 52
-      }
+      },
+      "source": "src_fra_l2"
+    },
+    {
+      "key": "sc_hautbourg",
+      "name": "SC Hautbourg",
+      "short_name": "SCH",
+      "city": "Montpellier",
+      "primary_color": "#1e3a8a",
+      "secondary_color": "#fb923c",
+      "reputation": 64,
+      "facilities": 68,
+      "squad_level": 62,
+      "coach": {
+        "name": "Fabrice Noël",
+        "philosophy": "organised",
+        "formation": "f4231",
+        "quality": 65,
+        "youth_trust": 50
+      },
+      "source": "src_fra_l2"
     },
     {
       "key": "es_corneilles",
       "name": "ES des Corneilles",
       "short_name": "EDC",
-      "city": "Les Corneilles",
-      "primary_color": "#334155",
-      "secondary_color": "#f97316",
-      "reputation": 63,
+      "city": "Rodez",
+      "primary_color": "#dc2626",
+      "secondary_color": "#fde047",
+      "reputation": 58,
       "facilities": 60,
-      "squad_level": 59,
+      "squad_level": 60,
       "coach": {
         "name": "Julie Perrot",
         "philosophy": "direct",
         "formation": "f442",
         "quality": 63,
         "youth_trust": 60
-      }
+      },
+      "source": "src_fra_l2"
     },
     {
-      "key": "bellerive_athletic",
-      "name": "Bellerive Athletic",
-      "short_name": "BAT",
-      "city": "Bellerive",
-      "primary_color": "#2563eb",
-      "secondary_color": "#f8fafc",
-      "reputation": 40,
-      "facilities": 40,
-      "squad_level": 52,
+      "key": "sporting_dauphine",
+      "name": "Sporting Dauphiné",
+      "short_name": "SDA",
+      "city": "Grenoble",
+      "primary_color": "#1d4ed8",
+      "secondary_color": "#fafafa",
+      "reputation": 62,
+      "facilities": 62,
+      "squad_level": 61,
       "coach": {
-        "name": "Paul Girard",
+        "name": "Franck Texier",
+        "philosophy": "direct",
+        "formation": "f442",
+        "quality": 52,
+        "youth_trust": 61
+      },
+      "source": "src_fra_l2"
+    },
+    {
+      "key": "cercle_mosellan",
+      "name": "Cercle Mosellan",
+      "short_name": "CMO",
+      "city": "Longeville-lès-Metz",
+      "primary_color": "#9f1239",
+      "secondary_color": "#ffffff",
+      "reputation": 63,
+      "facilities": 65,
+      "squad_level": 62,
+      "coach": {
+        "name": "Michel Berthier",
+        "philosophy": "organised",
+        "formation": "f4231",
+        "quality": 48,
+        "youth_trust": 37
+      },
+      "source": "src_fra_l2"
+    },
+    {
+      "key": "auvergne_volcans",
+      "name": "Auvergne Volcans FC",
+      "short_name": "AVF",
+      "city": "Clermont-Ferrand",
+      "primary_color": "#b91c1c",
+      "secondary_color": "#1e40af",
+      "reputation": 61,
+      "facilities": 59,
+      "squad_level": 61,
+      "coach": {
+        "name": "Emmanuelle Pons",
+        "philosophy": "results_first",
+        "formation": "f442",
+        "quality": 52,
+        "youth_trust": 47
+      },
+      "source": "src_fra_l2"
+    },
+    {
+      "key": "sporting_des_sacres",
+      "name": "Sporting des Sacres",
+      "short_name": "SDS",
+      "city": "Reims",
+      "primary_color": "#dc2626",
+      "secondary_color": "#f8fafc",
+      "reputation": 65,
+      "facilities": 63,
+      "squad_level": 63,
+      "coach": {
+        "name": "Aurélie Bouvier",
+        "philosophy": "counter_attack",
+        "formation": "f4231",
+        "quality": 56,
+        "youth_trust": 60
+      },
+      "source": "src_fra_l2"
+    },
+    {
+      "key": "union_du_lomont",
+      "name": "Union du Lomont",
+      "short_name": "ULM",
+      "city": "Montbéliard",
+      "primary_color": "#facc15",
+      "secondary_color": "#1e3a8a",
+      "reputation": 60,
+      "facilities": 62,
+      "squad_level": 61,
+      "coach": {
+        "name": "Didier Rolland",
         "philosophy": "youth_development",
+        "formation": "f442",
+        "quality": 48,
+        "youth_trust": 74
+      },
+      "source": "src_fra_l2"
+    },
+    {
+      "key": "cercle_ducal",
+      "name": "Cercle Ducal",
+      "short_name": "CDU",
+      "city": "Dijon",
+      "primary_color": "#e11d48",
+      "secondary_color": "#fefce8",
+      "reputation": 60,
+      "facilities": 60,
+      "squad_level": 61,
+      "coach": {
+        "name": "Gilles Arcos",
+        "philosophy": "organised",
+        "formation": "f4231",
+        "quality": 52,
+        "youth_trust": 44
+      },
+      "source": "src_fra_l2"
+    },
+    {
+      "key": "union_stanislas",
+      "name": "Union Stanislas",
+      "short_name": "UST",
+      "city": "Tomblaine",
+      "primary_color": "#f1f5f9",
+      "secondary_color": "#dc2626",
+      "reputation": 59,
+      "facilities": 61,
+      "squad_level": 60,
+      "coach": {
+        "name": "Didier Charrier",
+        "philosophy": "pressing",
         "formation": "f433",
-        "quality": 55,
-        "youth_trust": 75
-      }
+        "quality": 48,
+        "youth_trust": 64
+      },
+      "source": "src_fra_l2"
+    },
+    {
+      "key": "argoat_sport",
+      "name": "Argoat Sport",
+      "short_name": "ARG",
+      "city": "Guingamp",
+      "primary_color": "#ef4444",
+      "secondary_color": "#0a0a0a",
+      "reputation": 57,
+      "facilities": 59,
+      "squad_level": 59,
+      "coach": {
+        "name": "Yves Girard",
+        "philosophy": "counter_attack",
+        "formation": "f442",
+        "quality": 48,
+        "youth_trust": 40
+      },
+      "source": "src_fra_l2"
+    },
+    {
+      "key": "mayenne_athletic",
+      "name": "Mayenne Athletic",
+      "short_name": "MYA",
+      "city": "Laval",
+      "primary_color": "#ea580c",
+      "secondary_color": "#1c1917",
+      "reputation": 56,
+      "facilities": 58,
+      "squad_level": 59,
+      "coach": {
+        "name": "Nadia Mercier",
+        "philosophy": "possession",
+        "formation": "f4231",
+        "quality": 49,
+        "youth_trust": 65
+      },
+      "source": "src_fra_l2"
+    },
+    {
+      "key": "faubourg_athletic",
+      "name": "Faubourg Athletic",
+      "short_name": "FAU",
+      "city": "Saint-Ouen-sur-Seine",
+      "primary_color": "#166534",
+      "secondary_color": "#fafafa",
+      "reputation": 55,
+      "facilities": 51,
+      "squad_level": 58,
+      "coach": {
+        "name": "Franck Girard",
+        "philosophy": "direct",
+        "formation": "f433",
+        "quality": 48,
+        "youth_trust": 55
+      },
+      "source": "src_fra_l2"
+    },
+    {
+      "key": "cercle_des_falaises",
+      "name": "Cercle des Falaises",
+      "short_name": "CDF",
+      "city": "Boulogne-sur-Mer",
+      "primary_color": "#f43f5e",
+      "secondary_color": "#f8fafc",
+      "reputation": 54,
+      "facilities": 50,
+      "squad_level": 58,
+      "coach": {
+        "name": "Agnès Royer",
+        "philosophy": "youth_development",
+        "formation": "f442",
+        "quality": 48,
+        "youth_trust": 72
+      },
+      "source": "src_fra_l2"
+    },
+    {
+      "key": "beam_pyrenees",
+      "name": "Béarn Pyrénées Athletic",
+      "short_name": "BPA",
+      "city": "Pau",
+      "primary_color": "#15803d",
+      "secondary_color": "#fde047",
+      "reputation": 53,
+      "facilities": 49,
+      "squad_level": 58,
+      "coach": {
+        "name": "Mathieu Bouvier",
+        "philosophy": "counter_attack",
+        "formation": "f442",
+        "quality": 48,
+        "youth_trust": 53
+      },
+      "source": "src_fra_l2"
     },
     {
       "key": "rochebrune_olympique",
       "name": "Rochebrune Olympique",
       "short_name": "ROL",
-      "city": "Rochebrune",
+      "city": "Valenciennes",
       "primary_color": "#b91c1c",
       "secondary_color": "#111827",
-      "reputation": 48,
-      "facilities": 50,
-      "squad_level": 55,
+      "reputation": 54,
+      "facilities": 52,
+      "squad_level": 58,
       "coach": {
         "name": "Didier Navarro",
         "philosophy": "possession",
         "formation": "f4231",
         "quality": 58,
         "youth_trust": 55
-      }
+      },
+      "source": "src_fra_l3"
+    },
+    {
+      "key": "as_mirabel",
+      "name": "AS Mirabel",
+      "short_name": "ASM",
+      "city": "Amiens",
+      "primary_color": "#a16207",
+      "secondary_color": "#fef9c3",
+      "reputation": 52,
+      "facilities": 54,
+      "squad_level": 57,
+      "coach": {
+        "name": "Serge Lemaire",
+        "philosophy": "organised",
+        "formation": "f442",
+        "quality": 54,
+        "youth_trust": 50
+      },
+      "source": "src_fra_l3"
+    },
+    {
+      "key": "athletic_abbaye",
+      "name": "Athletic Abbaye",
+      "short_name": "AAB",
+      "city": "Caen",
+      "primary_color": "#1d4ed8",
+      "secondary_color": "#dc2626",
+      "reputation": 53,
+      "facilities": 57,
+      "squad_level": 58,
+      "coach": {
+        "name": "Karine Texier",
+        "philosophy": "pressing",
+        "formation": "f4231",
+        "quality": 48,
+        "youth_trust": 49
+      },
+      "source": "src_fra_l3"
+    },
+    {
+      "key": "stade_maquis",
+      "name": "Stade du Maquis",
+      "short_name": "SMQ",
+      "city": "Bastia",
+      "primary_color": "#2563eb",
+      "secondary_color": "#f1f5f9",
+      "reputation": 51,
+      "facilities": 49,
+      "squad_level": 57,
+      "coach": {
+        "name": "Franck Collin",
+        "philosophy": "pressing",
+        "formation": "f442",
+        "quality": 48,
+        "youth_trust": 48
+      },
+      "source": "src_fra_l3"
+    },
+    {
+      "key": "saint_clair_etoile",
+      "name": "Étoile Saint-Clair",
+      "short_name": "ESC",
+      "city": "Cannes",
+      "primary_color": "#ef4444",
+      "secondary_color": "#f8fafc",
+      "reputation": 50,
+      "facilities": 48,
+      "squad_level": 56,
+      "coach": {
+        "name": "Malik Ouedraogo",
+        "philosophy": "pressing",
+        "formation": "f433",
+        "quality": 56,
+        "youth_trust": 60
+      },
+      "source": "src_fra_l3"
     },
     {
       "key": "val_aure_sports",
       "name": "Val-d'Aure Sports",
       "short_name": "VAS",
-      "city": "Val-d'Aure",
+      "city": "Le Puy-en-Velay",
       "primary_color": "#7c3aed",
       "secondary_color": "#fde047",
-      "reputation": 50,
-      "facilities": 52,
+      "reputation": 49,
+      "facilities": 53,
       "squad_level": 56,
       "coach": {
         "name": "Thomas Lebrun",
@@ -269,53 +796,132 @@
         "formation": "f442",
         "quality": 57,
         "youth_trust": 40
-      }
+      },
+      "source": "src_fra_l3"
     },
     {
-      "key": "saint_clair_etoile",
-      "name": "Étoile Saint-Clair",
-      "short_name": "ESC",
-      "city": "Saint-Clair",
-      "primary_color": "#059669",
-      "secondary_color": "#f8fafc",
-      "reputation": 44,
-      "facilities": 44,
-      "squad_level": 53,
+      "key": "sporting_seine_basse",
+      "name": "Sporting Seine-Basse",
+      "short_name": "SSB",
+      "city": "Le Petit-Quevilly",
+      "primary_color": "#dc2626",
+      "secondary_color": "#111827",
+      "reputation": 49,
+      "facilities": 47,
+      "squad_level": 56,
       "coach": {
-        "name": "Malik Ouedraogo",
-        "philosophy": "pressing",
-        "formation": "f433",
-        "quality": 56,
-        "youth_trust": 60
-      }
-    },
-    {
-      "key": "as_mirabel",
-      "name": "AS Mirabel",
-      "short_name": "ASM",
-      "city": "Mirabel",
-      "primary_color": "#a16207",
-      "secondary_color": "#fef9c3",
-      "reputation": 46,
-      "facilities": 46,
-      "squad_level": 54,
-      "coach": {
-        "name": "Serge Lemaire",
+        "name": "Laurent Arcos",
         "philosophy": "organised",
+        "formation": "f4231",
+        "quality": 48,
+        "youth_trust": 37
+      },
+      "source": "src_fra_l3"
+    },
+    {
+      "key": "athletic_cathedrale",
+      "name": "Athletic Cathédrale",
+      "short_name": "ATC",
+      "city": "Rouen",
+      "primary_color": "#e11d48",
+      "secondary_color": "#ffffff",
+      "reputation": 50,
+      "facilities": 50,
+      "squad_level": 56,
+      "coach": {
+        "name": "Julie Castel",
+        "philosophy": "results_first",
+        "formation": "f433",
+        "quality": 48,
+        "youth_trust": 51
+      },
+      "source": "src_fra_l3"
+    },
+    {
+      "key": "olympique_cailles",
+      "name": "Olympique des Cailles",
+      "short_name": "OBC",
+      "city": "Paris",
+      "primary_color": "#0f172a",
+      "secondary_color": "#f59e0b",
+      "reputation": 48,
+      "facilities": 48,
+      "squad_level": 55,
+      "coach": {
+        "name": "Fabrice Delmas",
+        "philosophy": "results_first",
+        "formation": "f4231",
+        "quality": 48,
+        "youth_trust": 51
+      },
+      "source": "src_fra_l3"
+    },
+    {
+      "key": "cercle_trianon",
+      "name": "Cercle Trianon",
+      "short_name": "CTR",
+      "city": "Versailles",
+      "primary_color": "#111827",
+      "secondary_color": "#fafafa",
+      "reputation": 48,
+      "facilities": 50,
+      "squad_level": 55,
+      "coach": {
+        "name": "Karine Haddad",
+        "philosophy": "direct",
+        "formation": "f433",
+        "quality": 48,
+        "youth_trust": 42
+      },
+      "source": "src_fra_l3"
+    },
+    {
+      "key": "stade_ligerien",
+      "name": "Stade Ligérien",
+      "short_name": "SLI",
+      "city": "Orléans",
+      "primary_color": "#dc2626",
+      "secondary_color": "#fefce8",
+      "reputation": 47,
+      "facilities": 49,
+      "squad_level": 55,
+      "coach": {
+        "name": "Samir Pons",
+        "philosophy": "direct",
         "formation": "f442",
-        "quality": 54,
-        "youth_trust": 50
-      }
+        "quality": 48,
+        "youth_trust": 57
+      },
+      "source": "src_fra_l3"
+    },
+    {
+      "key": "stade_bocage",
+      "name": "Stade du Bocage",
+      "short_name": "SBO",
+      "city": "La Roche-sur-Yon",
+      "primary_color": "#f59e0b",
+      "secondary_color": "#1e293b",
+      "reputation": 46,
+      "facilities": 42,
+      "squad_level": 55,
+      "coach": {
+        "name": "Paul Ferhat",
+        "philosophy": "direct",
+        "formation": "f433",
+        "quality": 48,
+        "youth_trust": 37
+      },
+      "source": "src_fra_l3"
     },
     {
       "key": "entente_trois_rivieres",
       "name": "Entente des Trois-Rivières",
       "short_name": "ETR",
-      "city": "Trois-Rivières",
+      "city": "Thionville",
       "primary_color": "#0f766e",
       "secondary_color": "#ccfbf1",
-      "reputation": 47,
-      "facilities": 48,
+      "reputation": 46,
+      "facilities": 50,
       "squad_level": 55,
       "coach": {
         "name": "Agnès Royer",
@@ -323,7 +929,215 @@
         "formation": "f4231",
         "quality": 56,
         "youth_trust": 52
-      }
+      },
+      "source": "src_fra_l3"
+    },
+    {
+      "key": "ville_close_fc",
+      "name": "Ville-Close FC",
+      "short_name": "VCF",
+      "city": "Concarneau",
+      "primary_color": "#0284c7",
+      "secondary_color": "#f8fafc",
+      "reputation": 45,
+      "facilities": 41,
+      "squad_level": 54,
+      "coach": {
+        "name": "Damien Girard",
+        "philosophy": "organised",
+        "formation": "f4231",
+        "quality": 48,
+        "youth_trust": 40
+      },
+      "source": "src_fra_l3"
+    },
+    {
+      "key": "union_beaujolaise",
+      "name": "Union Beaujolaise",
+      "short_name": "UBE",
+      "city": "Villefranche-sur-Saône",
+      "primary_color": "#dc2626",
+      "secondary_color": "#e5e7eb",
+      "reputation": 44,
+      "facilities": 48,
+      "squad_level": 54,
+      "coach": {
+        "name": "Franck Hamon",
+        "philosophy": "pressing",
+        "formation": "f433",
+        "quality": 48,
+        "youth_trust": 57
+      },
+      "source": "src_fra_l3"
+    },
+    {
+      "key": "bresse_athletic",
+      "name": "Bresse Athletic",
+      "short_name": "BRA",
+      "city": "Bourg-en-Bresse",
+      "primary_color": "#15803d",
+      "secondary_color": "#f0fdf4",
+      "reputation": 44,
+      "facilities": 42,
+      "squad_level": 54,
+      "coach": {
+        "name": "Hugo Brunet",
+        "philosophy": "organised",
+        "formation": "f442",
+        "quality": 48,
+        "youth_trust": 63
+      },
+      "source": "src_fra_l3"
+    },
+    {
+      "key": "sporting_orge",
+      "name": "Sporting de l'Orge",
+      "short_name": "SOR",
+      "city": "Fleury-Mérogis",
+      "primary_color": "#475569",
+      "secondary_color": "#fcd34d",
+      "reputation": 42,
+      "facilities": 38,
+      "squad_level": 53,
+      "coach": {
+        "name": "Fabrice Perrot",
+        "philosophy": "organised",
+        "formation": "f4231",
+        "quality": 48,
+        "youth_trust": 44
+      },
+      "source": "src_fra_l3"
+    },
+    {
+      "key": "bellerive_athletic",
+      "name": "Bellerive Athletic",
+      "short_name": "BAT",
+      "city": "Aubagne",
+      "primary_color": "#2563eb",
+      "secondary_color": "#f8fafc",
+      "reputation": 40,
+      "facilities": 42,
+      "squad_level": 52,
+      "coach": {
+        "name": "Paul Girard",
+        "philosophy": "youth_development",
+        "formation": "f433",
+        "quality": 55,
+        "youth_trust": 75
+      },
+      "source": "src_fra_l3"
     }
+  ],
+  "sources": [
+    {
+      "id": "src_fra_l1",
+      "title": "2026-27 Ligue 1 (participating clubs, locations)",
+      "url": "https://en.wikipedia.org/wiki/2026%E2%80%9327_Ligue_1",
+      "consulted": "2026-12-13"
+    },
+    {
+      "id": "src_fra_l2",
+      "title": "2026-27 Ligue 2 (participating clubs, locations)",
+      "url": "https://en.wikipedia.org/wiki/2026%E2%80%9327_Ligue_2",
+      "consulted": "2026-12-13"
+    },
+    {
+      "id": "src_fra_l3",
+      "title": "2026-27 Ligue 3 (participating clubs, locations)",
+      "url": "https://en.wikipedia.org/wiki/2026%E2%80%9327_Ligue_3",
+      "consulted": "2026-12-13"
+    }
+  ],
+  "excluded_names": [
+    "Paris Saint-Germain",
+    "Paris FC",
+    "Olympique de Marseille",
+    "Olympique Lyonnais",
+    "AS Monaco",
+    "OGC Nice",
+    "LOSC Lille",
+    "RC Lens",
+    "Stade Rennais",
+    "RC Strasbourg",
+    "Toulouse FC",
+    "Stade Brestois",
+    "Angers SCO",
+    "AJ Auxerre",
+    "Le Havre AC",
+    "FC Lorient",
+    "Le Mans FC",
+    "ESTAC Troyes",
+    "AS Saint-Étienne",
+    "FC Annecy",
+    "FC Nantes",
+    "USL Dunkerque",
+    "Montpellier HSC",
+    "Rodez AF",
+    "Grenoble Foot 38",
+    "FC Metz",
+    "Clermont Foot",
+    "Stade de Reims",
+    "FC Sochaux-Montbéliard",
+    "Dijon FCO",
+    "AS Nancy-Lorraine",
+    "EA Guingamp",
+    "Stade Lavallois",
+    "Red Star FC",
+    "US Boulogne",
+    "Pau FC",
+    "Amiens SC",
+    "SC Bastia",
+    "Stade Malherbe Caen",
+    "AS Cannes",
+    "US Concarneau",
+    "FC Fleury 91",
+    "Paris 13 Atletico",
+    "US Quevilly-Rouen",
+    "FC Rouen",
+    "FC Versailles",
+    "Valenciennes FC",
+    "FC Villefranche",
+    "US Orléans",
+    "Aubagne FC",
+    "FC Bourg-Péronnas",
+    "Le Puy Foot 43",
+    "La Roche VF",
+    "US Thionville Lusitanos",
+    "SL Benfica",
+    "Sporting CP",
+    "FC Porto",
+    "SC Braga",
+    "Casa Pia AC",
+    "GD Estoril Praia",
+    "CF Estrela da Amadora",
+    "FC Famalicão",
+    "Gil Vicente FC",
+    "CS Marítimo",
+    "Moreirense FC",
+    "CD Nacional",
+    "Rio Ave FC",
+    "CD Santa Clara",
+    "Vitória SC",
+    "Académico de Viseu",
+    "FC Alverca",
+    "FC Arouca",
+    "RSC Anderlecht",
+    "Royal Antwerp FC",
+    "K Beveren",
+    "Cercle Brugge",
+    "Club Brugge",
+    "KRC Genk",
+    "KAA Gent",
+    "KV Kortrijk",
+    "RAAL La Louvière",
+    "Lommel SK",
+    "KV Mechelen",
+    "OH Leuven",
+    "Sint-Truidense VV",
+    "Standard de Liège",
+    "Union Saint-Gilloise",
+    "KVC Westerlo",
+    "SV Zulte Waregem",
+    "Sporting Charleroi"
   ]
 }

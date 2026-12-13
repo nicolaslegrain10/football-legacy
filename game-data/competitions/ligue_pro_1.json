@@ -10,15 +10,30 @@
   "points_win": 3,
   "points_draw": 1,
   "clubs": [
-    "racing_opale",
-    "fc_vallee_noire",
+    "etoile_lutece",
+    "stade_calanques",
+    "union_ferrandiere",
+    "cercle_du_rocher",
+    "union_des_flandres",
     "olympique_port_galet",
+    "sporting_terrils",
+    "stade_broceliande",
+    "union_cigognes",
     "stade_rivecourt",
+    "etoile_d_iroise",
+    "racing_opale",
     "as_monts_argent",
-    "union_ferrandiere"
+    "fc_vallee_noire",
+    "blavet_sporting",
+    "union_montmartre",
+    "cenomans_fc",
+    "union_champenoise"
   ],
   "pro_contracts": true,
   "tier": 1,
   "promoted": 0,
-  "relegated": 1
+  "relegated": 2,
+  "official_size": 18,
+  "reference_season": "2026/27",
+  "source": "src_fra_l1"
 }
