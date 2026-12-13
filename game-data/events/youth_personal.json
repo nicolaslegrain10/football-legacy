@@ -253,14 +253,14 @@
               "outcome_key": "events.rival_after_meeting.variants.defeat.outcomes.promise_rematch",
               "effects": [
                 {
-                  "type": "relationship",
-                  "character": "rival",
-                  "affinity": -10
+                  "type": "stat",
+                  "stat": "motivation",
+                  "delta": 4
                 },
                 {
-                  "type": "stat",
-                  "stat": "morale",
-                  "delta": 4
+                  "type": "relationship",
+                  "character": "rival",
+                  "affinity": -5
                 },
                 {
                   "type": "clear_flag",
@@ -324,14 +324,14 @@
               "outcome_key": "events.rival_after_meeting.variants.defeat.outcomes.promise_rematch",
               "effects": [
                 {
-                  "type": "relationship",
-                  "character": "rival",
-                  "affinity": -10
+                  "type": "stat",
+                  "stat": "motivation",
+                  "delta": 4
                 },
                 {
-                  "type": "stat",
-                  "stat": "morale",
-                  "delta": 4
+                  "type": "relationship",
+                  "character": "rival",
+                  "affinity": -5
                 },
                 {
                   "type": "clear_flag",
@@ -396,7 +396,7 @@
                 {
                   "type": "relationship",
                   "character": "rival",
-                  "affinity": -3
+                  "affinity": -5
                 },
                 {
                   "type": "clear_flag",
@@ -667,13 +667,13 @@
               "effects": [
                 {
                   "type": "stat",
-                  "stat": "reputation_local",
-                  "delta": 3
+                  "stat": "morale",
+                  "delta": 2
                 },
                 {
                   "type": "stat",
                   "stat": "cohesion",
-                  "delta": -2
+                  "delta": 2
                 }
               ]
             },
@@ -777,8 +777,8 @@
                 },
                 {
                   "type": "stat",
-                  "stat": "cohesion",
-                  "delta": -2
+                  "stat": "coach_confidence",
+                  "delta": -3
                 }
               ]
             },

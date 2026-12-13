@@ -328,3 +328,118 @@ fn old_saves_without_variant_fields_still_load() {
     assert!(n.active.unwrap().variant.is_none());
     assert!(n.last_variant.is_empty() && n.text_counts.is_empty());
 }
+
+/// Mean effect of a set of choices, per affected statistic.
+fn mean_effects(choices: &[narrative::ChoiceDef]) -> std::collections::BTreeMap<String, f32> {
+    use narrative::Effect;
+    let mut sums = std::collections::BTreeMap::<String, f32>::new();
+    for c in choices {
+        for e in &c.effects {
+            let (key, delta) = match e {
+                Effect::Stat { stat, delta } => (format!("stat:{stat:?}"), *delta),
+                Effect::Attr { attr, delta } => (format!("attr:{attr:?}"), *delta),
+                Effect::Relationship {
+                    character,
+                    affinity,
+                    ..
+                } => (format!("affinity:{character}"), *affinity),
+                _ => continue,
+            };
+            *sums.entry(key).or_default() += delta;
+        }
+    }
+    let n = choices.len() as f32;
+    sums.into_iter().map(|(k, v)| (k, v / n)).collect()
+}
+
+/// Maximum gap between the mean effect of a variant's own choices and that
+/// of the base choices, per statistic.
+const VARIANT_MEAN_TOLERANCE: f32 = 2.0;
+
+#[test]
+fn own_choices_of_a_variant_stay_equivalent_on_average_to_the_base_choices() {
+    let data = fl_simulation::data::GameData::embedded();
+    let mut checked = 0;
+    for ev in &data.events {
+        let base = mean_effects(&ev.choices);
+        for v in ev.variants.iter().filter(|v| !v.choices.is_empty()) {
+            checked += 1;
+            let own = mean_effects(&v.choices);
+            let keys: std::collections::BTreeSet<&String> = base.keys().chain(own.keys()).collect();
+            for k in keys {
+                let (b, o) = (
+                    base.get(k).copied().unwrap_or(0.0),
+                    own.get(k).copied().unwrap_or(0.0),
+                );
+                assert!(
+                    (b - o).abs() <= VARIANT_MEAN_TOLERANCE,
+                    "{}.{}: mean {k} is {o:+.2} against {b:+.2} in the base choices",
+                    ev.id,
+                    v.id
+                );
+                assert!(
+                    b.abs() < 1.0 || o.abs() < 1.0 || b.signum() == o.signum(),
+                    "{}.{}: mean {k} flips sign ({o:+.2} against {b:+.2})",
+                    ev.id,
+                    v.id
+                );
+            }
+        }
+    }
+    assert!(checked >= 4, "only {checked} variants with own choices");
+}
+
+#[test]
+fn each_own_choice_of_a_variant_does_what_its_text_says() {
+    use narrative::Effect;
+    let data = fl_simulation::data::GameData::embedded();
+    let choice = |event: &str, variant: &str, id: &str| {
+        let ev = data.events.iter().find(|e| e.id == event).unwrap();
+        let v = ev.variants.iter().find(|v| v.id == variant).unwrap();
+        v.choices.iter().find(|c| c.id == id).unwrap().clone()
+    };
+    let stat = |c: &narrative::ChoiceDef, key: &str| -> f32 {
+        c.effects
+            .iter()
+            .filter_map(|e| match e {
+                Effect::Stat { stat, delta } if format!("{stat:?}") == key => Some(*delta),
+                _ => None,
+            })
+            .sum()
+    };
+    let affinity = |c: &narrative::ChoiceDef| -> f32 {
+        c.effects
+            .iter()
+            .filter_map(|e| match e {
+                Effect::Relationship { affinity, .. } => Some(*affinity),
+                _ => None,
+            })
+            .sum()
+    };
+    // Rallying the group never costs cohesion.
+    let rally = choice("press_conference", "heavy_defeat", "stay_positive");
+    assert!(stat(&rally, "Cohesion") > 0.0, "stay_positive");
+    // The outcome says the coach read it: coach confidence is touched.
+    let ask = choice("press_conference", "benched", "ask_minutes");
+    assert!(stat(&ask, "CoachConfidence") < 0.0, "ask_minutes");
+    // A promised rematch is motivation, and milder than outright teasing.
+    let tease = data
+        .events
+        .iter()
+        .find(|e| e.id == "rival_after_meeting")
+        .unwrap()
+        .choices
+        .iter()
+        .find(|c| c.id == "tease")
+        .unwrap()
+        .clone();
+    for (variant, id) in [
+        ("heavy_defeat", "promise_rematch"),
+        ("narrow_defeat", "promise_rematch"),
+        ("draw", "next_time"),
+    ] {
+        let c = choice("rival_after_meeting", variant, id);
+        assert!(stat(&c, "Motivation") > 0.0, "{id}: motivation");
+        assert!(affinity(&c) > affinity(&tease), "{id}: milder than tease");
+    }
+}
