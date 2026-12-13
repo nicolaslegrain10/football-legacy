@@ -6,6 +6,7 @@ RPG de carrière de footballeur (13 ans → retraite). Moteur Rust = source de v
 - Tests Rust : `cargo test` · lint : `cargo clippy --all-targets -- -D warnings` · format : `cargo fmt --all`
 - Front : `pnpm -r typecheck && pnpm -r lint && pnpm -r test`
 - E2E : `pnpm e2e` (lance le pont `football-legacy-sim serve` + Vite)
+- E2E en local ou dans un worktree : `pnpm e2e:local [tests/x.spec.ts]` (ports libres, serveurs jamais réutilisés, `target/` du worktree, journal dans `target/e2e-logs/`)
 - Données : `cargo run -p fl-simulation-cli -- validate-data`
 - Équilibrage : `cargo run --release -p fl-simulation-cli -- balance-report` (doit finir par ALL WITHIN TARGETS)
 - Déterminisme : `cargo run --release -p fl-simulation-cli -- replay-check --seed 7`
