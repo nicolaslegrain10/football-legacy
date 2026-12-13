@@ -1493,3 +1493,43 @@ body {
     max-width: calc(62vh * 640 / 300);
   }
 }
+
+/* ---------- Player page tabs and sortable headers (FOO-56) ---------- */
+.tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.tabs .tab {
+  background: transparent;
+  color: var(--chalk-faint);
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  padding: 8px 16px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.tabs .tab.active {
+  color: var(--chalk);
+  border-color: var(--gold, currentColor);
+  font-weight: 600;
+}
+.btn-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+table.data tfoot th,
+table.data tbody th[scope='row'] {
+  text-align: inherit;
+  font-weight: 500;
+  color: inherit;
+}
+table.data tfoot td,
+table.data tfoot th {
+  border-top: 1px solid var(--line-strong);
+}

@@ -54,5 +54,10 @@
   "narrative": {
     "weekly_event_chance": 0.6,
     "category_cooldown_weeks": 2
+  },
+  "milestones": {
+    "goals": [25, 50, 100, 150, 200],
+    "apps": [100, 200, 300, 400],
+    "caps": [10, 25, 50]
   }
 }

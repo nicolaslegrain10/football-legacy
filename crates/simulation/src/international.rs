@@ -341,9 +341,14 @@ pub fn apply_window_report(s: &mut GameState, r: &MatchReport) {
         NationalCategory::U17 => s.career.youth_international_totals.goals,
         NationalCategory::Senior => s.career.international_totals.goals,
     };
+    let caps_before = s.career.international_totals.appearances;
     match cat {
         NationalCategory::U17 => add_line(&mut s.career.youth_international_totals, &line, motm),
         NationalCategory::Senior => add_line(&mut s.career.international_totals, &line, motm),
+    }
+    if cat == NationalCategory::Senior {
+        let caps_after = s.career.international_totals.appearances;
+        crate::career_table::cap_milestones(s, caps_before, caps_after);
     }
     let total = r.lines.iter().map(|l| l.minutes).max().unwrap_or(90);
     {

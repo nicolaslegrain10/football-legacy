@@ -151,6 +151,15 @@ pub struct NarrativeBalance {
     pub category_cooldown_weeks: u8,
 }
 
+/// Career milestone thresholds (FOO-56): a journal entry is written once when
+/// the career total first reaches each value.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct MilestoneBalance {
+    pub goals: Vec<u32>,
+    pub apps: Vec<u32>,
+    pub caps: Vec<u32>,
+}
+
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Balancing {
     pub version: u32,
@@ -159,6 +168,7 @@ pub struct Balancing {
     pub intervention: InterventionBalance,
     pub training: TrainingBalance,
     pub narrative: NarrativeBalance,
+    pub milestones: MilestoneBalance,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]

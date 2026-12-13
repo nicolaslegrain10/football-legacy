@@ -455,4 +455,60 @@ pub struct GameView {
     pub biography: crate::employment::Biography,
     pub position_options: Vec<crate::employment::PositionOption>,
     pub retirement: crate::employment::RetirementView,
+    /// Season-by-season history, totals and records, computed by the engine (FOO-56).
+    pub career_table: CareerTable,
+    /// Career milestones crossed during the match shown in the report.
+    pub report_milestones: Vec<JournalEntry>,
+}
+
+/// One finished season (one row per `SeasonRecord`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct CareerTableRow {
+    pub season: u16,
+    pub age: u8,
+    pub club_name: String,
+    pub competition_key: String,
+    pub appearances: u32,
+    pub starts: u32,
+    pub goals: u32,
+    pub assists: u32,
+    /// `None` for a season without a match.
+    pub avg_rating: Option<f32>,
+    pub league_position: u8,
+}
+
+/// Totals over a club (or over the whole career when `club_name` is empty).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct CareerTotalRow {
+    pub club_name: String,
+    pub seasons: u16,
+    pub appearances: u32,
+    pub starts: u32,
+    pub goals: u32,
+    pub assists: u32,
+    pub avg_rating: Option<f32>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct BestSeasonView {
+    pub season: u16,
+    pub club_name: String,
+    pub goals: u32,
+    pub avg_rating: Option<f32>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct CareerTable {
+    pub rows: Vec<CareerTableRow>,
+    pub club_totals: Vec<CareerTotalRow>,
+    pub total: Option<CareerTotalRow>,
+    /// Season with the most goals (then the best rating).
+    pub best_season_goals: Option<BestSeasonView>,
+    /// Season with the best average rating.
+    pub best_season_rating: Option<BestSeasonView>,
+    pub match_records: MatchRecords,
 }

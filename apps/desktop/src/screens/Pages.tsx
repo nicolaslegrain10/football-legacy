@@ -17,6 +17,7 @@ import { BiographyPanel, PositionChangePanel } from './Legacy';
 import { useI18n, type Lang } from '../i18n';
 import { clubById, Crest, Meter, signed } from '../ui/components';
 import { LeagueTable } from './MatchDay';
+import { CareerTab } from './CareerTable';
 
 const GROUPS: Record<AttrGroup, Attr[]> = {
   technical: [
@@ -249,6 +250,7 @@ function ProgressPanel({ points }: { points: ProgressPoint[] }) {
 export function PlayerPage({ view }: { view: GameView }) {
   const { t, num } = useI18n();
   const me = view.protagonist;
+  const [tab, setTab] = useState<'profile' | 'career'>('profile');
   const last = new Map((view.last_training?.deltas ?? []).map((d) => [d.attr, d.delta]));
   const groups: AttrGroup[] =
     me.position === 'gk'
@@ -281,71 +283,94 @@ export function PlayerPage({ view }: { view: GameView }) {
           </div>
         </div>
       </div>
-      <div className="grid-2">
-        <section className="panel" aria-labelledby="attrs">
-          <h3 id="attrs">{t('player.attributes')}</h3>
-          <div className="stack">
-            {groups.map((g) => (
-              <div key={g}>
-                <div className="dim" style={{ marginBottom: 4 }}>
-                  {t(`attr_group.${g}`)}
-                </div>
-                <div className="attr-list">
-                  {GROUPS[g].map((a) => {
-                    const v = me.attributes[a] ?? 0;
-                    const d = last.get(a);
-                    return (
-                      <div className="attr" key={a}>
-                        <span>{t(`attr.${a}`)}</span>
-                        <span>
-                          {d ? (
-                            <span
-                              className="delta-up num"
-                              style={{ marginRight: 8, fontSize: 'var(--fs-s)' }}
-                            >
-                              ▲
+      <div className="tabs" role="tablist" aria-label={t('career_table.tabs')}>
+        {(['profile', 'career'] as const).map((k) => (
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            id={`player-tab-${k}`}
+            aria-selected={tab === k}
+            aria-controls="player-tabpanel"
+            className={tab === k ? 'tab active' : 'tab'}
+            data-testid={`player-tab-${k}`}
+            onClick={() => setTab(k)}
+          >
+            {t(`career_table.tab_${k}`)}
+          </button>
+        ))}
+      </div>
+      <div id="player-tabpanel" role="tabpanel" aria-labelledby={`player-tab-${tab}`}>
+        {tab === 'career' ? (
+          <CareerTab table={view.career_table} />
+        ) : (
+          <div className="grid-2">
+            <section className="panel" aria-labelledby="attrs">
+              <h3 id="attrs">{t('player.attributes')}</h3>
+              <div className="stack">
+                {groups.map((g) => (
+                  <div key={g}>
+                    <div className="dim" style={{ marginBottom: 4 }}>
+                      {t(`attr_group.${g}`)}
+                    </div>
+                    <div className="attr-list">
+                      {GROUPS[g].map((a) => {
+                        const v = me.attributes[a] ?? 0;
+                        const d = last.get(a);
+                        return (
+                          <div className="attr" key={a}>
+                            <span>{t(`attr.${a}`)}</span>
+                            <span>
+                              {d ? (
+                                <span
+                                  className="delta-up num"
+                                  style={{ marginRight: 8, fontSize: 'var(--fs-s)' }}
+                                >
+                                  ▲
+                                </span>
+                              ) : null}
+                              <span className="val">{Math.floor(v)}</span>
                             </span>
-                          ) : null}
-                          <span className="val">{Math.floor(v)}</span>
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-        </section>
-        <div className="stack">
-          <section className="panel" data-testid="progress">
-            <h3>{t('progress.title')}</h3>
-            <ProgressPanel points={view.progress} />
-          </section>
-          <section className="panel">
-            <h3>{t('player.potential')}</h3>
-            <Stars low={me.potential.low} high={me.potential.high} />
-            <p className="dim" style={{ fontSize: 'var(--fs-s)', marginTop: 8 }}>
-              {t('player.potential_help')}
-            </p>
-          </section>
-          <section className="panel">
-            <h3>{t('player.season')}</h3>
-            <StatsLine s={me.season} />
-            <h3 style={{ marginTop: 20 }}>{t('player.career')}</h3>
-            <StatsLine s={me.career} />
-          </section>
-          <NationalTeamPanel view={view} />
-          <PositionChangePanel view={view} />
-          <section className="panel">
-            <h3>{t('player.personal')}</h3>
-            <div className="meters">
-              <Meter label={t('state.confidence')} value={me.state.confidence} />
-              <Meter label={t('state.motivation')} value={me.state.motivation} />
-              <Meter label={t('state.cohesion')} value={me.state.cohesion} />
-              <Meter label={t('state.reputation_local')} value={me.state.reputation_local} />
+            </section>
+            <div className="stack">
+              <section className="panel" data-testid="progress">
+                <h3>{t('progress.title')}</h3>
+                <ProgressPanel points={view.progress} />
+              </section>
+              <section className="panel">
+                <h3>{t('player.potential')}</h3>
+                <Stars low={me.potential.low} high={me.potential.high} />
+                <p className="dim" style={{ fontSize: 'var(--fs-s)', marginTop: 8 }}>
+                  {t('player.potential_help')}
+                </p>
+              </section>
+              <section className="panel">
+                <h3>{t('player.season')}</h3>
+                <StatsLine s={me.season} />
+                <h3 style={{ marginTop: 20 }}>{t('player.career')}</h3>
+                <StatsLine s={me.career} />
+              </section>
+              <NationalTeamPanel view={view} />
+              <PositionChangePanel view={view} />
+              <section className="panel">
+                <h3>{t('player.personal')}</h3>
+                <div className="meters">
+                  <Meter label={t('state.confidence')} value={me.state.confidence} />
+                  <Meter label={t('state.motivation')} value={me.state.motivation} />
+                  <Meter label={t('state.cohesion')} value={me.state.cohesion} />
+                  <Meter label={t('state.reputation_local')} value={me.state.reputation_local} />
+                </div>
+              </section>
             </div>
-          </section>
-        </div>
+          </div>
+        )}
       </div>
     </>
   );
