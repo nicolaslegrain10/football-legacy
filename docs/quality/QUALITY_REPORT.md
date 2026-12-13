@@ -15,7 +15,7 @@ Recette rejouée par `tools/recette.sh` (`SKIP_E2E=1`) sur `main` `4cd2418732ed2
 | `demo-saves` | 4 sauvegardes écrites et relues |
 | `pnpm e2e`, captures | **Non lancés** (verrou de ports refusé dans cette session) |
 
-Écart nouveau : les défenseurs marquent désormais 0,23 but par match (RECETTE.md §5, écart 8). Non vérifié : CI GitHub de `main`, Android, revue indépendante (FOO-43), recette humaine (FOO-44).
+Écart nouveau : les défenseurs marquent 0,23 but par match au `4cd24187` (RECETTE.md §5, écart 8 ; mesure antérieure à #34 / FOO-9, non rejouée depuis). Non vérifié : CI GitHub de `main`, Android, revue indépendante (FOO-43), recette humaine (FOO-44).
 
 Historique de la recette du 2026-12-04 (commit `01abd8af`, avant #14 à #19) : [recette/2026-12-04-01abd8af/](recette/2026-12-04-01abd8af/SUMMARY.md), 218 tests Rust et 33 tests Vitest passés.
 

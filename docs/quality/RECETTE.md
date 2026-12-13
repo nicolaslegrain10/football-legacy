@@ -57,7 +57,7 @@ Noter pour chaque scénario la date, le commit (`git rev-parse HEAD`), la machin
 
 ## 3. Résultats mesurés — 2026-12-12, commit `4cd24187`
 
-Exécution : `tools/recette.sh` (avec `SKIP_E2E=1`) lancé le 2026-12-12 à 18:10:04 (+01:00) sur `main` `4cd2418732ed2af7c1a3507406b842b141707808`, qui contient #14 à #19 (cadence, QTE contextualisés, Android, tactile) et #20 à #33, arbre propre. Linux, 16 cœurs, cargo 1.100.1, node 26.8.1, pnpm 10.28.0. Journaux bruts : [recette/2026-12-12-4cd24187/](recette/2026-12-12-4cd24187/SUMMARY.md) (chemins de la machine retirés). **`pnpm e2e` et les captures n'ont pas été rejoués** : la commande de sérialisation des ports (`flock` sur le verrou partagé) a été refusée à l'exécution dans l'environnement de cette session ; ils restent à rejouer (§6).
+Exécution : `tools/recette.sh` (avec `SKIP_E2E=1`) lancé le 2026-12-12 à 18:10:04 (+01:00) sur `main` `4cd2418732ed2af7c1a3507406b842b141707808`, qui contient #14 à #19 (cadence, QTE contextualisés, Android, tactile), #20 à #31 et #33 (#32 a été fermée sans merge), arbre propre. Linux, 16 cœurs, cargo 1.100.1, node 26.8.1, pnpm 10.28.0. Journaux bruts : [recette/2026-12-12-4cd24187/](recette/2026-12-12-4cd24187/SUMMARY.md) (chemins de la machine retirés). **`pnpm e2e` et les captures n'ont pas été rejoués** : la commande de sérialisation des ports (`flock` sur le verrou partagé) a été refusée à l'exécution dans l'environnement de cette session ; ils restent à rejouer (§6).
 
 | Étape | Résultat | Durée |
 |---|---|---|
@@ -165,7 +165,9 @@ Les moyennes à 34 ans ne portent que sur les carrières encore présentes à ce
 
 44 977 saisons simulées en 247,0 s d'horloge (248 s pour l'étape complète dans le récapitulatif). Taille de la sauvegarde JSON à la retraite : médiane 1 628 ko, p95 1 747 ko, max 1 828 ko. Ces durées caractérisent cette exécution sur cette machine, et non le temps CPU du moteur.
 
-## 4. Matrice exigences / code / tests / preuves (état de `main`)
+## 4. Matrice exigences / code / tests / preuves (état de `main` au `4cd24187`)
+
+**Non couvert par cette matrice** : #34 (FOO-9, état tactique unifié, QTE et résolution des actions, `e165a9c`), mergée sur `main` après cette recette. Elle modifie `intervention.rs` et `defensive_qte.rs`, ajoute `tactical_state.rs` et change la résolution des actions (`career.spec.ts` passe de 4-2 à 2-1, la borne de silence de `cadence.rs` de 25 à 27 min). Aucune preuve ci-dessous ne la concerne ; les mesures du §3 et l'écart 8 du §5 datent d'avant #34.
 
 | Exigence (lot) | Code | Tests automatisés | Preuve (2026-12-12, hors E2E non rejoué) |
 |---|---|---|---|
@@ -209,12 +211,13 @@ Les moyennes à 34 ans ne portent que sur les carrières encore présentes à ce
 
 ## 6. Reste à rejouer
 
-Les PR #14 à #19 sont sur `main` au 2026-12-12 ; la recette automatisée du §3 les couvre, sauf ce qui suit.
+Les PR #14 à #19 sont sur `main` au 2026-12-12 ; la recette automatisée du §3 les couvre (état `4cd24187`), sauf ce qui suit. #34 (FOO-9, `e165a9c`) a été mergée ensuite et n'est pas couverte.
 
-1. `pnpm e2e` (en vérifiant que `a11y.spec.ts` est stable : plusieurs relances) et les captures : `tools/recette.sh` sans `SKIP_E2E`, ou `pnpm e2e` sous un verrou quand les ports sont partagés. Versionner les journaux dans `docs/quality/recette/<date>-<sha>/`.
-2. Constater la CI `main` entièrement verte sur GitHub : non vérifié ici.
-3. Recette humaine H1 à H14 (FOO-44), à étendre avec : 10 QTE par match complet (#14), QTE de frappe, penalty, tête, dribble, passe, contrôle, défense et gardien (#15 à #17), APK/AAB et QTE tactiles sur appareil Android (#18, #19). Ces derniers demandent un SDK Android et un appareil, absents de la machine de recette.
-4. Revue indépendante complète du code (FOO-43).
-5. Équilibrage des buts des défenseurs (écart 8).
+1. Rejouer `soak` et `balance-report` après #34 (FOO-9), écart 8 compris, et mettre à jour §3 à §5.
+2. `pnpm e2e` (en vérifiant que `a11y.spec.ts` est stable : plusieurs relances) et les captures : `tools/recette.sh` sans `SKIP_E2E`, ou `pnpm e2e` sous un verrou quand les ports sont partagés. Versionner les journaux dans `docs/quality/recette/<date>-<sha>/`.
+3. Constater la CI `main` entièrement verte sur GitHub : non vérifié ici.
+4. Recette humaine H1 à H14 (FOO-44), à étendre avec : 10 QTE par match complet (#14), QTE de frappe, penalty, tête, dribble, passe, contrôle, défense et gardien (#15 à #17), APK/AAB et QTE tactiles sur appareil Android (#18, #19). Ces derniers demandent un SDK Android et un appareil, absents de la machine de recette.
+5. Revue indépendante complète du code (FOO-43).
+6. Équilibrage des buts des défenseurs (écart 8).
 
 Suivi : FOO-42 (rejeu de la recette intégrée : couvert par le §3 hors E2E, captures et CI), FOO-43 (revue indépendante), FOO-44 (scénarios humains H1 à H14).
