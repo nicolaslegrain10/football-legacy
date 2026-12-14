@@ -809,7 +809,8 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
             1.0,
         );
         ok &= check("share of careers at a pro club at 20", f(pro20), 0.15, 0.75);
-        ok &= check("senior seasons: appearances", apps.mean(), 4.0, 10.0);
+        // 34 match days since FOO-10 (10 before): same share of the season.
+        ok &= check("senior seasons: appearances", apps.mean(), 14.0, 34.0);
         ok &= check("senior seasons: average rating", rating.mean(), 6.0, 7.4);
         ok &= check("Pro League 1: goals per match", d1_goals.mean(), 2.0, 3.6);
         println!("  loans and transfers are reported, not targeted (autopilot accepts any offer)");
@@ -869,6 +870,61 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
         }
     }
 
+    println!("\n## Senior international window (striker forced to a star level, 3 senior seasons)");
+    {
+        // FOO-10 (review 2): once a senior club played every week of the
+        // season, the window never opened for a senior; the check above could
+        // not tell (0.00 on `main` too, a normal career is not good enough by 20).
+        let n = (careers / 4).max(30);
+        let mut capped = 0u32;
+        let mut caps = Acc::default();
+        for i in 0..n {
+            let mut e = new_engine(seed.wrapping_mul(53).wrapping_add(i), Position::St);
+            play_season(&mut e, i as u64 * 10, 5000);
+            {
+                let s = e.state.as_mut().expect("state");
+                s.protagonist_mut().age = 23;
+                s.protagonist_mut().attributes = fl_domain::Attributes::uniform(88.0);
+                s.offers.clear();
+            }
+            let _ = e.apply(&Command::StartNextSeason);
+            for season in 0..3u64 {
+                let s = e.state.as_mut().expect("state");
+                s.protagonist_mut().attributes = fl_domain::Attributes::uniform(88.0);
+                play_season(&mut e, i as u64 * 10 + 1 + season, 5000);
+                if season < 2 {
+                    let _ = e.apply(&Command::StartNextSeason);
+                }
+            }
+            let n_caps = e
+                .state
+                .as_ref()
+                .expect("state")
+                .career
+                .international_totals
+                .appearances;
+            capped += (n_caps > 0) as u32;
+            caps.add(n_caps as f64);
+        }
+        let f = |x: u32| x as f64 / n as f64;
+        println!(
+            "  careers with a senior cap {:.2}, caps per career {:.2}",
+            f(capped),
+            caps.mean()
+        );
+        ok &= check(
+            "share of star careers with a senior cap",
+            f(capped),
+            0.5,
+            1.0,
+        );
+        // The share alone does not see a window that no longer opens: the
+        // tournaments alone still select 100 % of star careers. What the
+        // window brings is the yearly match: 7.7 caps per career over 3 senior
+        // seasons with it, 4.9 without (`reserved_weeks` returning week 0).
+        ok &= check("senior caps per star career", caps.mean(), 6.0, 10.0);
+    }
+
     println!("\n## Rival, media and money (striker, 8 seasons, autopilot)");
     {
         let n = (careers / 4).max(30);
@@ -894,6 +950,14 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
                 }
                 {
                     let s = e.state.as_ref().expect("state");
+                    // Counted per season: the feed itself is capped at 40 items.
+                    headlines.add(
+                        s.career
+                            .headlines
+                            .iter()
+                            .filter(|h| h.season == s.date.season)
+                            .count() as f64,
+                    );
                     if let Some(r) = &s.career.rivalry {
                         seasons += 1;
                         if s.players
@@ -922,7 +986,6 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
                 .journal
                 .iter()
                 .any(|j| j.key == "journal.sponsor_signed") as u32;
-            headlines.add(s.career.headlines.len() as f64 / 8.0);
             savings.add(s.career.finances.savings as f64);
         }
         let f = |x: u32| x as f64 / n as f64;
@@ -952,7 +1015,7 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
             0.1,
             0.8,
         );
-        ok &= check("headlines per season", headlines.mean(), 0.5, 5.0);
+        ok &= check("headlines per season", headlines.mean(), 0.5, 8.0);
         ok &= check("savings at 20 (EUR)", savings.mean(), 0.0, 400_000.0);
     }
 
@@ -963,6 +1026,10 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
         let mut peak_age = Acc::default();
         let mut decline = Acc::default();
         let mut goals_per_app = Acc::default();
+        // (goals, appearances, seasons) in youth then senior competitions.
+        let mut by_level = [(0.0f64, 0.0f64, 0.0f64); 2];
+        // Senior seasons by age bracket: goals, xG, appearances, rating, overall, seasons.
+        let mut by_age_senior = [[0.0f64; 8]; 3];
         let mut legacy = Acc::default();
         let mut seasons_played = Acc::default();
         // FOO-33: narrative events per season by age bracket (age during the season).
@@ -1041,6 +1108,32 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
             }
             let t = &s.career.career_totals;
             goals_per_app.add(t.goals as f64 / t.appearances.max(1) as f64);
+            for r in &s.career.season_history {
+                let senior = GameData::embedded()
+                    .competitions
+                    .iter()
+                    .any(|c| c.name_key == r.competition_key && c.tier > 0);
+                let k = senior as usize;
+                by_level[k].0 += r.stats.goals as f64;
+                by_level[k].1 += r.stats.appearances as f64;
+                by_level[k].2 += 1.0;
+                if senior {
+                    let b = match r.age {
+                        0..=21 => 0,
+                        22..=26 => 1,
+                        _ => 2,
+                    };
+                    let row = &mut by_age_senior[b];
+                    row[0] += r.stats.goals as f64;
+                    row[1] += r.stats.xg as f64;
+                    row[2] += r.stats.appearances as f64;
+                    row[3] += r.stats.rating_sum as f64;
+                    row[4] += r.overall_end as f64;
+                    row[5] += 1.0;
+                    row[6] += r.stats.minutes as f64;
+                    row[7] += r.stats.starts as f64;
+                }
+            }
             legacy.add(fl_simulation::legacy::legacy_score(s) as f64);
             seasons_played.add(s.career.season_history.len() as f64);
         }
@@ -1050,6 +1143,27 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
             seasons_played.mean(),
             legacy.mean()
         );
+        for (label, (g, a, n_seasons)) in ["youth", "senior"].iter().zip(by_level) {
+            println!(
+                "  goals per appearance, {label} seasons: {:.3} ({a:.0} appearances over {n_seasons:.0} seasons)",
+                g / a.max(1.0)
+            );
+        }
+        for (label, r) in ["<= 21", "22-26", ">= 27"].iter().zip(by_age_senior) {
+            let a = r[2].max(1.0);
+            println!(
+                "    senior {label:<6} goals/app {:.3}, xG/app {:.3}, goals/90 {:.3}, min/app {:.1}, starts/app {:.2}, rating {:.2}, overall {:.1} ({:.0} appearances, {:.0} seasons)",
+                r[0] / a,
+                r[1] / a,
+                r[0] * 90.0 / r[6].max(1.0),
+                r[6] / a,
+                r[7] / a,
+                r[3] / a,
+                r[4] / r[5].max(1.0),
+                r[2],
+                r[5]
+            );
+        }
         ok &= check("retirement age", retire_age.mean(), 33.0, 40.0);
         ok &= check(
             "age reaching the peak level (within 1 point)",
@@ -1179,15 +1293,21 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
             0.0,
             0.25,
         );
-        ok &= check("save size at 26 (kB)", size.mean() / 1000.0, 0.0, 2500.0);
+        // 90 senior clubs of 18 players, 34-match-day seasons (FOO-10): about 2.3x
+        // the former 30 clubs; the import limit is 16 MB.
+        ok &= check("save size at 26 (kB)", size.mean() / 1000.0, 0.0, 5000.0);
     }
 
     println!("\n## Legacy by position (whole careers, autopilot)");
     {
-        let n = (careers / 50).max(4);
+        // 8 careers per position by default (`careers / 25`; 4 before FOO-10 review 2,
+        // and 4 in CI with `--careers 100`).
+        let n = (careers / 25).max(4);
         let mut by_pos: Vec<(Position, f64)> = Vec::new();
         for pos in [Position::St, Position::Cm, Position::Cb, Position::Gk] {
             let mut legacy = Acc::default();
+            let (mut apps, mut seasons_n, mut saves, mut cs, mut goals) =
+                (0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64);
             for i in 0..n {
                 let mut e = new_engine(seed.wrapping_mul(47).wrapping_add(i), pos);
                 for season in 0..30u64 {
@@ -1216,11 +1336,20 @@ fn cmd_balance(matches: u32, careers: u32, seed: u32) -> i32 {
                     }
                     let _ = e.apply(&Command::StartNextSeason);
                 }
-                legacy.add(
-                    fl_simulation::legacy::legacy_score(e.state.as_ref().expect("state")) as f64,
-                );
+                let st = e.state.as_ref().expect("state");
+                let t = &st.career.career_totals;
+                apps += t.appearances as f64;
+                saves += t.saves as f64;
+                cs += t.clean_sheets as f64;
+                goals += t.goals as f64;
+                seasons_n += st.career.season_history.len() as f64;
+                legacy.add(fl_simulation::legacy::legacy_score(st) as f64);
             }
-            println!("  {pos:?}: legacy {:.0}", legacy.mean());
+            let k = n as f64;
+            println!(
+                "  {pos:?}: legacy {:.0} (per career: {:.1} seasons, {:.0} appearances, {:.0} goals, {:.0} saves, {:.0} clean sheets)",
+                legacy.mean(), seasons_n / k, apps / k, goals / k, saves / k, cs / k
+            );
             by_pos.push((pos, legacy.mean()));
         }
         let striker = by_pos[0].1.max(1.0);

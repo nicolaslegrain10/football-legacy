@@ -554,6 +554,13 @@ fn bind_characters(
     Some(out)
 }
 
+/// A delay written for the short reference season, stretched to the length of
+/// the current one so that it covers the same share of the season (FOO-10).
+fn stretch(s: &GameState, weeks: u32) -> u32 {
+    let pace = crate::calendar::season_pace(s.competition.weeks_in_season);
+    (weeks as f32 / pace).round() as u32
+}
+
 fn event_eligible(s: &GameState, def: &EventDef, now: u32) -> bool {
     if def.follow_up_only {
         return false;
@@ -565,7 +572,7 @@ fn event_eligible(s: &GameState, def: &EventDef, now: u32) -> bool {
         }
     }
     if let Some(last) = n.last_seen.get(&def.id) {
-        if now < last + def.cooldown_weeks as u32 {
+        if now < last + stretch(s, def.cooldown_weeks as u32) {
             return false;
         }
     }
@@ -622,10 +629,11 @@ pub fn roll_weekly_event(s: &mut GameState) {
     }
 
     // 2. Regular events.
-    if !rng.chance(data.balancing.narrative.weekly_event_chance) {
+    let pace = crate::calendar::season_pace(s.competition.weeks_in_season);
+    if !rng.chance(data.balancing.narrative.weekly_event_chance * pace) {
         return;
     }
-    let cat_cd = data.balancing.narrative.category_cooldown_weeks as u32;
+    let cat_cd = stretch(s, data.balancing.narrative.category_cooldown_weeks as u32);
     let mut candidates: Vec<(&EventDef, BTreeMap<String, PlayerId>)> = Vec::new();
     for def in &data.events {
         if !event_eligible(s, def, now) {
@@ -765,7 +773,7 @@ pub fn resolve(s: &mut GameState, choice_id: &str) -> Result<(), String> {
     for f in &choice.follow_ups {
         s.narrative.scheduled.push(ScheduledEvent {
             event: f.event.clone(),
-            due_abs_week: now + f.in_weeks.max(1) as u32,
+            due_abs_week: now + stretch(s, f.in_weeks.max(1) as u32),
             bindings: a.bindings.clone(),
         });
     }

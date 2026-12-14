@@ -196,3 +196,37 @@ fn youth_national_teams_leave_the_world_once_the_character_is_a_senior() {
         .values()
         .all(|p| p.club.is_none_or(|c| s.clubs.iter().any(|x| x.id == c))));
 }
+
+#[test]
+fn a_senior_called_up_plays_the_window_match_instead_of_a_club_match() {
+    // Regression (FOO-10 review 2): the 18 senior clubs played in the window
+    // week, so no senior was ever called up (senior caps 0.00).
+    let mut e = engine(5, "CAN");
+    play_season(&mut e, 5, 5000);
+    let s = e.state.as_mut().unwrap();
+    s.protagonist_mut().age = 17;
+    s.offers.clear();
+    e.apply(&Command::StartNextSeason).unwrap();
+    let s = e.state.as_mut().unwrap();
+    s.narrative.active = None;
+    assert_eq!(s.protagonist().age, 18);
+    assert_ne!(s.competition.id, "regional_u14");
+    assert!(s
+        .competition
+        .fixtures
+        .iter()
+        .all(|f| f.week != international::window_week()));
+    let p = s.protagonist_mut();
+    p.attributes = Attributes::uniform(90.0);
+    p.state.form = 60.0;
+    assert!(to_window(&mut e), "called up at the window");
+    let v = e.view().unwrap();
+    assert_ne!(v.match_team, Some(v.club.id));
+    e.apply(&Command::StartMatch).unwrap();
+    if e.view().unwrap().phase == Phase::Match {
+        e.apply(&Command::MatchSimulateRest).unwrap();
+    }
+    e.apply(&Command::FinishMatch).unwrap();
+    let s = e.state.as_ref().unwrap();
+    assert_eq!(s.career.international_totals.appearances, 1);
+}

@@ -34,6 +34,20 @@ pub struct ClubDef {
     /// Country code (lot 11).
     #[serde(default = "home_country")]
     pub country: String,
+    /// Id of the entry of `sources` that backs this senior club's real city
+    /// (FOO-10). Required for every club of a senior division.
+    #[serde(default)]
+    pub source: Option<String>,
+}
+
+/// Official source of a competition's size or a club's real city (FOO-10).
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct SourceDef {
+    pub id: String,
+    pub title: String,
+    pub url: String,
+    /// Date the source was read (`YYYY-MM-DD`).
+    pub consulted: String,
 }
 
 /// Country of the data set's starting league.
@@ -47,6 +61,13 @@ fn home_country() -> String {
 pub struct ClubsFile {
     pub version: u32,
     pub clubs: Vec<ClubDef>,
+    /// Sources cited by `ClubDef::source` and `CompetitionDef::source`.
+    #[serde(default)]
+    pub sources: Vec<SourceDef>,
+    /// Official club names (normalised on comparison) no fictional club may
+    /// reuse: the data set must not copy real identities (FOO-10).
+    #[serde(default)]
+    pub excluded_names: Vec<String>,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -77,6 +98,16 @@ pub struct CompetitionDef {
     /// Country code; tiers are counted within a country (lot 11).
     #[serde(default = "home_country")]
     pub country: String,
+    /// Number of clubs of the real division in the reference season; a senior
+    /// division must list exactly that many clubs (FOO-10). 0 = not checked.
+    #[serde(default)]
+    pub official_size: u8,
+    /// Reference season of `official_size`, e.g. `2026/27`.
+    #[serde(default)]
+    pub reference_season: String,
+    /// Id of the source of `official_size`.
+    #[serde(default)]
+    pub source: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -265,6 +296,10 @@ pub struct EventsFile {
 #[derive(Debug, Clone)]
 pub struct GameData {
     pub clubs: Vec<ClubDef>,
+    /// Sources of the clubs' real cities and of the divisions' sizes (FOO-10).
+    pub sources: Vec<SourceDef>,
+    /// Official names the fictional clubs must not reuse (FOO-10).
+    pub excluded_names: Vec<String>,
     /// Starting competition (amateur youth league).
     pub competition: CompetitionDef,
     /// Every competition of the data set, the starting one first.
@@ -385,6 +420,27 @@ fn name_files(e: String, m: &Manifest) -> String {
     e
 }
 
+/// Name comparison key: lower case, no accent, no punctuation or space.
+pub fn normalize_name(s: &str) -> String {
+    s.to_lowercase()
+        .chars()
+        .map(|c| match c {
+            'à' | 'á' | 'â' | 'ã' | 'ä' | 'å' => 'a',
+            'ç' | 'ć' | 'č' => 'c',
+            'è' | 'é' | 'ê' | 'ë' | 'ě' => 'e',
+            'ì' | 'í' | 'î' | 'ï' => 'i',
+            'ñ' => 'n',
+            'ò' | 'ó' | 'ô' | 'õ' | 'ö' | 'ø' => 'o',
+            'ù' | 'ú' | 'û' | 'ü' => 'u',
+            'ý' | 'ÿ' => 'y',
+            'š' | 'ś' => 's',
+            'ž' | 'ź' => 'z',
+            c => c,
+        })
+        .filter(|c| c.is_alphanumeric())
+        .collect()
+}
+
 impl GameData {
     /// Embedded data set (fallback for the modules not yet migrated to the
     /// injected data, FOO-20).
@@ -482,9 +538,13 @@ impl GameData {
 
     pub fn from_json_files(raw: RawFiles<'_>) -> Result<GameData, String> {
         let mut clubs = Vec::new();
+        let mut sources = Vec::new();
+        let mut excluded_names = Vec::new();
         for (i, c) in raw.clubs.iter().enumerate() {
             let f: ClubsFile = serde_json::from_str(c).map_err(|e| format!("clubs[{i}]: {e}"))?;
             clubs.extend(f.clubs);
+            sources.extend(f.sources);
+            excluded_names.extend(f.excluded_names);
         }
         let mut competitions = Vec::new();
         for (i, c) in raw.competitions.iter().enumerate() {
@@ -550,6 +610,8 @@ impl GameData {
         }
         let data = GameData {
             clubs,
+            sources,
+            excluded_names,
             competition,
             competitions,
             names,
@@ -749,7 +811,136 @@ impl GameData {
             }
         }
         p.extend(self.validate_countries());
+        p.extend(self.validate_senior_pyramid());
         p.extend(crate::narrative::validate_events(&self.events));
+        p
+    }
+
+    /// Senior divisions and clubs (FOO-10): real sizes, sourced real cities,
+    /// unique stable identities, no reuse of an official club name, and a
+    /// season that fits the calendar.
+    fn validate_senior_pyramid(&self) -> Vec<String> {
+        /// Longest season the calendar accepts (match weeks plus the closing one).
+        const MAX_SEASON_WEEKS: usize = 52;
+        let mut p = Vec::new();
+        let window = self.international.window_week as usize;
+        if !(1..=MAX_SEASON_WEEKS).contains(&window) {
+            p.push(format!(
+                "international: window_week {window} is outside the calendar (1 to {MAX_SEASON_WEEKS})"
+            ));
+        }
+        let norm = |s: &str| normalize_name(s);
+        let mut source_ids = std::collections::BTreeSet::new();
+        for s in &self.sources {
+            if !source_ids.insert(s.id.as_str()) {
+                p.push(format!("source '{}' defined twice", s.id));
+            }
+            if !s.url.starts_with("https://") || s.consulted.len() != 10 {
+                p.push(format!(
+                    "source '{}': needs an https url and a consulted date",
+                    s.id
+                ));
+            }
+        }
+        let excluded: std::collections::BTreeSet<String> =
+            self.excluded_names.iter().map(|n| norm(n)).collect();
+        let mut senior_keys = std::collections::BTreeSet::new();
+        for comp in self.competitions.iter().filter(|c| c.tier > 0) {
+            senior_keys.extend(comp.clubs.iter().map(String::as_str));
+            if comp.official_size == 0 {
+                p.push(format!(
+                    "competition '{}': official_size is required",
+                    comp.id
+                ));
+            } else if comp.clubs.len() != comp.official_size as usize {
+                p.push(format!(
+                    "competition '{}': {} clubs, the reference season has {}",
+                    comp.id,
+                    comp.clubs.len(),
+                    comp.official_size
+                ));
+            }
+            if comp.reference_season.is_empty() {
+                p.push(format!(
+                    "competition '{}': reference_season is required",
+                    comp.id
+                ));
+            }
+            match &comp.source {
+                Some(s) if source_ids.contains(s.as_str()) => {}
+                other => p.push(format!(
+                    "competition '{}': unknown source {other:?}",
+                    comp.id
+                )),
+            }
+            let weeks =
+                crate::calendar::season_weeks(comp, &[self.international.window_week]) as usize;
+            if weeks > MAX_SEASON_WEEKS {
+                p.push(format!(
+                    "competition '{}': a season takes {weeks} weeks (max {MAX_SEASON_WEEKS})",
+                    comp.id
+                ));
+            }
+            // Within a division a colour scheme and a short name identify one club.
+            let mut schemes = std::collections::BTreeSet::new();
+            let mut shorts = std::collections::BTreeSet::new();
+            for c in comp
+                .clubs
+                .iter()
+                .filter_map(|k| self.clubs.iter().find(|c| &c.key == k))
+            {
+                let scheme = (
+                    c.primary_color.to_lowercase(),
+                    c.secondary_color.to_lowercase(),
+                );
+                if !schemes.insert(scheme) {
+                    p.push(format!(
+                        "competition '{}': club '{}' reuses a colour scheme",
+                        comp.id, c.key
+                    ));
+                }
+                if !shorts.insert(c.short_name.to_uppercase()) {
+                    p.push(format!(
+                        "competition '{}': short name '{}' used twice",
+                        comp.id, c.short_name
+                    ));
+                }
+            }
+        }
+        let mut names = std::collections::BTreeSet::new();
+        for c in self
+            .clubs
+            .iter()
+            .filter(|c| senior_keys.contains(c.key.as_str()))
+        {
+            match &c.source {
+                Some(s) if source_ids.contains(s.as_str()) => {}
+                other => p.push(format!("club '{}': unknown city source {other:?}", c.key)),
+            }
+            if c.city.trim().is_empty() {
+                p.push(format!("club '{}': a real city is required", c.key));
+            }
+            if excluded.contains(&norm(&c.name)) {
+                p.push(format!(
+                    "club '{}': '{}' is an official club name",
+                    c.key, c.name
+                ));
+            }
+            if !names.insert(norm(&c.name)) {
+                p.push(format!(
+                    "club '{}': name '{}' too close to another club",
+                    c.key, c.name
+                ));
+            }
+            if c.key.is_empty()
+                || !c
+                    .key
+                    .chars()
+                    .all(|ch| ch.is_ascii_lowercase() || ch.is_ascii_digit() || ch == '_')
+            {
+                p.push(format!("club '{}': key must be lower snake_case", c.key));
+            }
+        }
         p
     }
 

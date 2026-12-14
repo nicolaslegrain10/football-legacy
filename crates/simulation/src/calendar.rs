@@ -4,6 +4,75 @@ use crate::data::CompetitionDef;
 use fl_domain::world::{Competition, Fixture, TableRow};
 use fl_domain::{ClubId, FixtureId};
 
+/// Length (in weeks) of the short seasons the weekly rates were tuned for.
+pub const REFERENCE_SEASON_WEEKS: u8 = 13;
+
+/// Share of a weekly rate applied each week so that what a season yields
+/// (training, growth, narrative events, injuries) does not grow with its
+/// length: a 34-match-day season is not three times a 10-match-day one. 1 for
+/// seasons up to the reference length.
+pub fn season_pace(weeks_in_season: u8) -> f32 {
+    (REFERENCE_SEASON_WEEKS as f32 / weeks_in_season.max(1) as f32).min(1.0)
+}
+
+/// Same idea for what a match brings (experience, reputation, scouting,
+/// legacy counts): the reference season had 10 match days, the other weeks
+/// being the opening week, the mid-season break and the closing week.
+pub fn match_pace(weeks_in_season: u8) -> f32 {
+    let reference = REFERENCE_SEASON_WEEKS as f32 - 3.0;
+    (reference / (weeks_in_season as f32 - 3.0).max(1.0)).min(1.0)
+}
+
+/// Reputation earned per match in a season longer than the reference one:
+/// `match_pace`, trimmed by 25 %. Calibrated with `balance-report` (FOO-10):
+/// the same performances over 34 match days made the character known faster
+/// than over 10 (more appearances, better ratings), and sponsors came too early.
+pub fn reputation_pace(weeks_in_season: u8) -> f32 {
+    let pace = match_pace(weeks_in_season);
+    if pace < 1.0 {
+        pace * 0.75
+    } else {
+        pace
+    }
+}
+
+/// Weeks no club plays in: the international window (the national team
+/// plays, see `international::open_window`). A club match there would hide
+/// the call-up, so the calendars skip these weeks.
+pub fn reserved_weeks() -> [u8; 1] {
+    [crate::international::window_week()]
+}
+
+/// Week of each match day (all rounds, in order) and the week the season
+/// closes on. Reserved weeks are skipped; rest weeks come after each round
+/// but the last.
+fn schedule(def: &CompetitionDef, reserved: &[u8]) -> (Vec<u8>, usize) {
+    let n = def.clubs.len();
+    let matchdays = if n.is_multiple_of(2) { n - 1 } else { n };
+    let cap = |w: usize| w.min(u8::MAX as usize) as u8;
+    let mut week = def.first_match_week as usize;
+    let mut weeks = Vec::with_capacity(matchdays * def.rounds as usize);
+    for round in 0..def.rounds as usize {
+        for _ in 0..matchdays {
+            // `cap` saturates: a reserved week 255 would never be passed.
+            while week < u8::MAX as usize && reserved.contains(&cap(week)) {
+                week += 1;
+            }
+            weeks.push(cap(week));
+            week += 1;
+        }
+        if round + 1 < def.rounds as usize {
+            week += def.rest_weeks_after_round as usize;
+        }
+    }
+    (weeks, week)
+}
+
+/// Weeks a season of this competition takes, the closing week included.
+pub fn season_weeks(def: &CompetitionDef, reserved: &[u8]) -> u8 {
+    schedule(def, reserved).1.min(u8::MAX as usize) as u8
+}
+
 /// Double (or n-fold) round robin using the circle method. Deterministic.
 pub fn generate(
     def: &CompetitionDef,
@@ -36,10 +105,12 @@ pub fn generate(
     }
 
     let mut fixtures = Vec::new();
-    let mut week = def.first_match_week;
+    let (matchday_weeks, closing_week) = schedule(def, &reserved_weeks());
+    let mut matchday_weeks = matchday_weeks.into_iter();
     let mut id = first_fixture_id;
     for round in 0..def.rounds {
         for pairs in &rounds_pairs {
+            let week = matchday_weeks.next().unwrap_or(u8::MAX);
             for (h, a) in pairs {
                 let (home, away) = if round % 2 == 0 { (*h, *a) } else { (*a, *h) };
                 fixtures.push(Fixture {
@@ -51,10 +122,6 @@ pub fn generate(
                 });
                 id += 1;
             }
-            week += 1;
-        }
-        if round + 1 < def.rounds {
-            week += def.rest_weeks_after_round;
         }
     }
     Competition {
@@ -64,7 +131,7 @@ pub fn generate(
         fixtures,
         half_length_minutes: def.half_length_minutes,
         // One closing week for the season review.
-        weeks_in_season: week,
+        weeks_in_season: closing_week.min(u8::MAX as usize) as u8,
     }
 }
 
@@ -131,6 +198,18 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn a_reserved_last_week_does_not_hang_the_calendar() {
+        // Regression (FOO-10 review 3): `window_week` = 255 looped forever.
+        // Week 255 is where `cap` saturates: a season reaching it never left it.
+        let mut def = GameData::embedded().competition.clone();
+        def.first_match_week = 250;
+        let (weeks, closing) = schedule(&def, &[u8::MAX]);
+        assert_eq!(weeks.len(), (def.clubs.len() - 1) * def.rounds as usize);
+        assert!(closing > 250);
+        assert_eq!(season_weeks(&def, &[u8::MAX]), u8::MAX);
     }
 
     #[test]

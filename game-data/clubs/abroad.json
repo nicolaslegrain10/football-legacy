@@ -2,72 +2,135 @@
   "version": 1,
   "clubs": [
     {
-      "key": "sc_ribeira_funda",
-      "name": "SC Ribeira Funda",
-      "short_name": "SRF",
-      "city": "Ribeira Funda",
+      "key": "clube_alfama",
+      "name": "Clube Alfama",
+      "short_name": "CAL",
+      "city": "Lisbon",
+      "primary_color": "#dc2626",
+      "secondary_color": "#f8fafc",
+      "reputation": 88,
+      "facilities": 90,
+      "squad_level": 72,
+      "coach": {
+        "name": "Teresa Figueiredo",
+        "philosophy": "youth_development",
+        "formation": "f4231",
+        "quality": 68,
+        "youth_trust": 75
+      },
+      "country": "POR",
+      "source": "src_por_pl"
+    },
+    {
+      "key": "academica_tejo",
+      "name": "Académica do Tejo",
+      "short_name": "ATE",
+      "city": "Lisbon",
       "primary_color": "#15803d",
-      "secondary_color": "#fef08a",
-      "reputation": 84,
-      "facilities": 82,
+      "secondary_color": "#f8fafc",
+      "reputation": 86,
+      "facilities": 90,
       "squad_level": 71,
       "coach": {
-        "name": "Álvaro Pinheiro",
-        "philosophy": "possession",
-        "formation": "f433",
-        "quality": 79,
-        "youth_trust": 50
+        "name": "Hélder Lacerda",
+        "philosophy": "organised",
+        "formation": "f442",
+        "quality": 72,
+        "youth_trust": 61
       },
-      "country": "POR"
+      "country": "POR",
+      "source": "src_por_pl"
     },
     {
-      "key": "atletico_vale_sado",
-      "name": "Atlético Vale do Sado",
-      "short_name": "AVS",
-      "city": "Vale do Sado",
-      "primary_color": "#b91c1c",
-      "secondary_color": "#f8fafc",
-      "reputation": 82,
-      "facilities": 80,
-      "squad_level": 70,
-      "coach": {
-        "name": "Carla Neves",
-        "philosophy": "pressing",
-        "formation": "f4231",
-        "quality": 77,
-        "youth_trust": 58
-      },
-      "country": "POR"
-    },
-    {
-      "key": "uniao_serra_alta",
-      "name": "União Serra Alta",
-      "short_name": "USA",
-      "city": "Serra Alta",
+      "key": "invicta_fc",
+      "name": "Invicta Futebol Clube",
+      "short_name": "IFC",
+      "city": "Porto",
       "primary_color": "#1d4ed8",
       "secondary_color": "#f8fafc",
-      "reputation": 78,
-      "facilities": 76,
+      "reputation": 87,
+      "facilities": 87,
+      "squad_level": 71,
+      "coach": {
+        "name": "Sérgio Carvalho",
+        "philosophy": "youth_development",
+        "formation": "f433",
+        "quality": 65,
+        "youth_trust": 71
+      },
+      "country": "POR",
+      "source": "src_por_pl"
+    },
+    {
+      "key": "uniao_minhota",
+      "name": "União Minhota",
+      "short_name": "UMI",
+      "city": "Braga",
+      "primary_color": "#dc2626",
+      "secondary_color": "#e5e7eb",
+      "reputation": 80,
+      "facilities": 82,
       "squad_level": 68,
       "coach": {
-        "name": "Rui Matos",
-        "philosophy": "counter_attack",
-        "formation": "f433",
-        "quality": 74,
-        "youth_trust": 62
+        "name": "Bruno Faria",
+        "philosophy": "results_first",
+        "formation": "f442",
+        "quality": 61,
+        "youth_trust": 66
       },
-      "country": "POR"
+      "country": "POR",
+      "source": "src_por_pl"
+    },
+    {
+      "key": "atletico_mouraria",
+      "name": "Atlético da Mouraria",
+      "short_name": "AMO",
+      "city": "Lisbon",
+      "primary_color": "#111827",
+      "secondary_color": "#f1f5f9",
+      "reputation": 72,
+      "facilities": 68,
+      "squad_level": 65,
+      "coach": {
+        "name": "Nuno Amaral",
+        "philosophy": "counter_attack",
+        "formation": "f442",
+        "quality": 61,
+        "youth_trust": 42
+      },
+      "country": "POR",
+      "source": "src_por_pl"
+    },
+    {
+      "key": "berco_fc",
+      "name": "Berço Futebol Clube",
+      "short_name": "BER",
+      "city": "Guimarães",
+      "primary_color": "#fafafa",
+      "secondary_color": "#111827",
+      "reputation": 77,
+      "facilities": 73,
+      "squad_level": 67,
+      "coach": {
+        "name": "Paulo Esteves",
+        "philosophy": "direct",
+        "formation": "f442",
+        "quality": 60,
+        "youth_trust": 54
+      },
+      "country": "POR",
+      "source": "src_por_pl"
     },
     {
       "key": "cd_porto_velho",
       "name": "CD Porto Velho",
       "short_name": "CPV",
-      "city": "Porto Velho",
+      "city": "Funchal",
       "primary_color": "#0f172a",
-      "secondary_color": "#22d3ee",
-      "reputation": 76,
-      "facilities": 74,
-      "squad_level": 67,
+      "secondary_color": "#e2e8f0",
+      "reputation": 68,
+      "facilities": 68,
+      "squad_level": 63,
       "coach": {
         "name": "Sérgio Lacerda",
         "philosophy": "organised",
@@ -75,37 +138,79 @@
         "quality": 72,
         "youth_trust": 45
       },
-      "country": "POR"
+      "country": "POR",
+      "source": "src_por_pl"
     },
     {
-      "key": "gd_cabo_claro",
-      "name": "GD Cabo Claro",
-      "short_name": "GCC",
-      "city": "Cabo Claro",
-      "primary_color": "#ea580c",
-      "secondary_color": "#1e293b",
-      "reputation": 72,
+      "key": "atletico_vale_sado",
+      "name": "Atlético Vale do Sado",
+      "short_name": "AVS",
+      "city": "Estoril",
+      "primary_color": "#facc15",
+      "secondary_color": "#1d4ed8",
+      "reputation": 66,
       "facilities": 70,
-      "squad_level": 65,
+      "squad_level": 62,
       "coach": {
-        "name": "Helena Prata",
-        "philosophy": "direct",
-        "formation": "f442",
-        "quality": 70,
-        "youth_trust": 55
+        "name": "Carla Neves",
+        "philosophy": "pressing",
+        "formation": "f4231",
+        "quality": 77,
+        "youth_trust": 58
       },
-      "country": "POR"
+      "country": "POR",
+      "source": "src_por_pl"
+    },
+    {
+      "key": "sc_ribeira_funda",
+      "name": "SC Ribeira Funda",
+      "short_name": "SRF",
+      "city": "Ponta Delgada",
+      "primary_color": "#b91c1c",
+      "secondary_color": "#f1f5f9",
+      "reputation": 66,
+      "facilities": 66,
+      "squad_level": 62,
+      "coach": {
+        "name": "Álvaro Pinheiro",
+        "philosophy": "possession",
+        "formation": "f433",
+        "quality": 79,
+        "youth_trust": 50
+      },
+      "country": "POR",
+      "source": "src_por_pl"
+    },
+    {
+      "key": "uniao_serra_alta",
+      "name": "União Serra Alta",
+      "short_name": "USA",
+      "city": "Arouca",
+      "primary_color": "#fde047",
+      "secondary_color": "#1e3a8a",
+      "reputation": 60,
+      "facilities": 64,
+      "squad_level": 60,
+      "coach": {
+        "name": "Rui Matos",
+        "philosophy": "counter_attack",
+        "formation": "f433",
+        "quality": 74,
+        "youth_trust": 62
+      },
+      "country": "POR",
+      "source": "src_por_pl"
     },
     {
       "key": "fc_lagoa_azul",
       "name": "FC Lagoa Azul",
       "short_name": "FLA",
-      "city": "Lagoa Azul",
-      "primary_color": "#0284c7",
+      "city": "Vila Nova de Famalicão",
+      "primary_color": "#1e40af",
       "secondary_color": "#fafafa",
-      "reputation": 70,
-      "facilities": 68,
-      "squad_level": 64,
+      "reputation": 68,
+      "facilities": 66,
+      "squad_level": 63,
       "coach": {
         "name": "Nuno Barreto",
         "philosophy": "youth_development",
@@ -113,17 +218,198 @@
         "quality": 69,
         "youth_trust": 75
       },
-      "country": "POR"
+      "country": "POR",
+      "source": "src_por_pl"
+    },
+    {
+      "key": "gd_cabo_claro",
+      "name": "GD Cabo Claro",
+      "short_name": "GCC",
+      "city": "Vila do Conde",
+      "primary_color": "#16a34a",
+      "secondary_color": "#fefefe",
+      "reputation": 64,
+      "facilities": 60,
+      "squad_level": 61,
+      "coach": {
+        "name": "Helena Prata",
+        "philosophy": "direct",
+        "formation": "f442",
+        "quality": 70,
+        "youth_trust": 55
+      },
+      "country": "POR",
+      "source": "src_por_pl"
+    },
+    {
+      "key": "madeira_atlantico",
+      "name": "Madeira Atlântico",
+      "short_name": "MAD",
+      "city": "Funchal",
+      "primary_color": "#166534",
+      "secondary_color": "#dc2626",
+      "reputation": 62,
+      "facilities": 62,
+      "squad_level": 60,
+      "coach": {
+        "name": "Teresa Barreto",
+        "philosophy": "possession",
+        "formation": "f433",
+        "quality": 48,
+        "youth_trust": 60
+      },
+      "country": "POR",
+      "source": "src_por_pl"
+    },
+    {
+      "key": "viriato_sport",
+      "name": "Viriato Sport",
+      "short_name": "VIR",
+      "city": "Viseu",
+      "primary_color": "#18181b",
+      "secondary_color": "#fafafa",
+      "reputation": 58,
+      "facilities": 58,
+      "squad_level": 59,
+      "coach": {
+        "name": "Nuno Lacerda",
+        "philosophy": "results_first",
+        "formation": "f442",
+        "quality": 48,
+        "youth_trust": 44
+      },
+      "country": "POR",
+      "source": "src_por_pl"
+    },
+    {
+      "key": "vimaranes_atletico",
+      "name": "Vimaranes Atlético",
+      "short_name": "VIA",
+      "city": "Guimarães",
+      "primary_color": "#15803d",
+      "secondary_color": "#ecfdf5",
+      "reputation": 60,
+      "facilities": 64,
+      "squad_level": 60,
+      "coach": {
+        "name": "Rui Figueiredo",
+        "philosophy": "youth_development",
+        "formation": "f4231",
+        "quality": 48,
+        "youth_trust": 74
+      },
+      "country": "POR",
+      "source": "src_por_pl"
+    },
+    {
+      "key": "tejo_norte_fc",
+      "name": "Tejo Norte FC",
+      "short_name": "TNO",
+      "city": "Alverca do Ribatejo",
+      "primary_color": "#dc2626",
+      "secondary_color": "#1e40af",
+      "reputation": 56,
+      "facilities": 56,
+      "squad_level": 58,
+      "coach": {
+        "name": "Álvaro Faria",
+        "philosophy": "possession",
+        "formation": "f4231",
+        "quality": 48,
+        "youth_trust": 66
+      },
+      "country": "POR",
+      "source": "src_por_pl"
+    },
+    {
+      "key": "clube_falagueira",
+      "name": "Clube Falagueira",
+      "short_name": "CFA",
+      "city": "Amadora",
+      "primary_color": "#ef4444",
+      "secondary_color": "#ffffff",
+      "reputation": 58,
+      "facilities": 54,
+      "squad_level": 59,
+      "coach": {
+        "name": "Sérgio Teixeira",
+        "philosophy": "possession",
+        "formation": "f433",
+        "quality": 48,
+        "youth_trust": 39
+      },
+      "country": "POR",
+      "source": "src_por_pl"
+    },
+    {
+      "key": "barcelense_sporting",
+      "name": "Barcelense Sporting",
+      "short_name": "BAS",
+      "city": "Barcelos",
+      "primary_color": "#e11d48",
+      "secondary_color": "#1d4ed8",
+      "reputation": 60,
+      "facilities": 56,
+      "squad_level": 60,
+      "coach": {
+        "name": "Catarina Amaral",
+        "philosophy": "results_first",
+        "formation": "f4231",
+        "quality": 51,
+        "youth_trust": 55
+      },
+      "country": "POR",
+      "source": "src_por_pl"
+    },
+    {
+      "key": "sporting_marolles",
+      "name": "Sporting des Marolles",
+      "short_name": "SMA",
+      "city": "Brussels",
+      "primary_color": "#6d28d9",
+      "secondary_color": "#f8fafc",
+      "reputation": 84,
+      "facilities": 88,
+      "squad_level": 70,
+      "coach": {
+        "name": "Luc Mertens",
+        "philosophy": "possession",
+        "formation": "f442",
+        "quality": 66,
+        "youth_trust": 55
+      },
+      "country": "BEL",
+      "source": "src_bel_pl"
+    },
+    {
+      "key": "fc_dunes_noires",
+      "name": "FC Dunes Noires",
+      "short_name": "FDN",
+      "city": "Bruges",
+      "primary_color": "#1d4ed8",
+      "secondary_color": "#0a0a0a",
+      "reputation": 86,
+      "facilities": 88,
+      "squad_level": 71,
+      "coach": {
+        "name": "Jef Van Acker",
+        "philosophy": "counter_attack",
+        "formation": "f442",
+        "quality": 68,
+        "youth_trust": 50
+      },
+      "country": "BEL",
+      "source": "src_bel_pl"
     },
     {
       "key": "kv_scheldeboord",
       "name": "KV Scheldeboord",
       "short_name": "KVS",
-      "city": "Scheldeboord",
-      "primary_color": "#facc15",
-      "secondary_color": "#1e3a8a",
+      "city": "Antwerp",
+      "primary_color": "#dc2626",
+      "secondary_color": "#f8fafc",
       "reputation": 80,
-      "facilities": 80,
+      "facilities": 82,
       "squad_level": 68,
       "coach": {
         "name": "Koen Verhaegen",
@@ -132,37 +418,39 @@
         "quality": 76,
         "youth_trust": 52
       },
-      "country": "BEL"
+      "country": "BEL",
+      "source": "src_bel_pl"
     },
     {
-      "key": "rfc_hautes_fagnes",
-      "name": "RFC Hautes-Fagnes",
-      "short_name": "RHF",
-      "city": "Hautes-Fagnes",
-      "primary_color": "#7f1d1d",
-      "secondary_color": "#fde68a",
+      "key": "royal_soignes",
+      "name": "Royal Soignes",
+      "short_name": "RSO",
+      "city": "Brussels",
+      "primary_color": "#facc15",
+      "secondary_color": "#1e3a8a",
       "reputation": 78,
-      "facilities": 76,
+      "facilities": 74,
       "squad_level": 67,
       "coach": {
-        "name": "Benoît Laurent",
-        "philosophy": "organised",
+        "name": "Els Hendrickx",
+        "philosophy": "results_first",
         "formation": "f442",
-        "quality": 74,
+        "quality": 62,
         "youth_trust": 48
       },
-      "country": "BEL"
+      "country": "BEL",
+      "source": "src_bel_pl"
     },
     {
       "key": "sk_kempenland",
       "name": "SK Kempenland",
       "short_name": "SKK",
-      "city": "Kempenland",
-      "primary_color": "#166534",
-      "secondary_color": "#f0fdf4",
-      "reputation": 74,
-      "facilities": 72,
-      "squad_level": 65,
+      "city": "Genk",
+      "primary_color": "#2563eb",
+      "secondary_color": "#f0f9ff",
+      "reputation": 77,
+      "facilities": 77,
+      "squad_level": 67,
       "coach": {
         "name": "Hilde Claessens",
         "philosophy": "youth_development",
@@ -170,18 +458,59 @@
         "quality": 71,
         "youth_trust": 72
       },
-      "country": "BEL"
+      "country": "BEL",
+      "source": "src_bel_pl"
+    },
+    {
+      "key": "ksv_artevelde",
+      "name": "KSV Artevelde",
+      "short_name": "KSA",
+      "city": "Ghent",
+      "primary_color": "#3b82f6",
+      "secondary_color": "#ffffff",
+      "reputation": 78,
+      "facilities": 78,
+      "squad_level": 67,
+      "coach": {
+        "name": "Annelies Verhaegen",
+        "philosophy": "possession",
+        "formation": "f4231",
+        "quality": 63,
+        "youth_trust": 45
+      },
+      "country": "BEL",
+      "source": "src_bel_pl"
+    },
+    {
+      "key": "rfc_hautes_fagnes",
+      "name": "RFC Hautes-Fagnes",
+      "short_name": "RHF",
+      "city": "Liège",
+      "primary_color": "#7f1d1d",
+      "secondary_color": "#fde68a",
+      "reputation": 76,
+      "facilities": 72,
+      "squad_level": 66,
+      "coach": {
+        "name": "Benoît Laurent",
+        "philosophy": "organised",
+        "formation": "f442",
+        "quality": 74,
+        "youth_trust": 48
+      },
+      "country": "BEL",
+      "source": "src_bel_pl"
     },
     {
       "key": "royal_entre_sambre",
       "name": "Royal Entre-Sambre",
       "short_name": "RES",
-      "city": "Entre-Sambre",
-      "primary_color": "#6d28d9",
-      "secondary_color": "#f5f3ff",
+      "city": "Charleroi",
+      "primary_color": "#171717",
+      "secondary_color": "#f5f5f5",
       "reputation": 72,
-      "facilities": 70,
-      "squad_level": 64,
+      "facilities": 72,
+      "squad_level": 65,
       "coach": {
         "name": "Marc Delvaux",
         "philosophy": "possession",
@@ -189,37 +518,39 @@
         "quality": 70,
         "youth_trust": 55
       },
-      "country": "BEL"
+      "country": "BEL",
+      "source": "src_bel_pl"
     },
     {
-      "key": "fc_dunes_noires",
-      "name": "FC Dunes Noires",
-      "short_name": "FDN",
-      "city": "Dunes Noires",
-      "primary_color": "#111827",
-      "secondary_color": "#e5e7eb",
-      "reputation": 70,
-      "facilities": 68,
-      "squad_level": 63,
+      "key": "koninklijke_reien",
+      "name": "Koninklijke Reien",
+      "short_name": "KRE",
+      "city": "Bruges",
+      "primary_color": "#16a34a",
+      "secondary_color": "#111827",
+      "reputation": 72,
+      "facilities": 74,
+      "squad_level": 65,
       "coach": {
-        "name": "Jef Van Acker",
+        "name": "Koen Collard",
         "philosophy": "counter_attack",
-        "formation": "f442",
-        "quality": 68,
-        "youth_trust": 50
+        "formation": "f4231",
+        "quality": 56,
+        "youth_trust": 53
       },
-      "country": "BEL"
+      "country": "BEL",
+      "source": "src_bel_pl"
     },
     {
       "key": "union_ardenne",
       "name": "Union Ardenne",
       "short_name": "UAR",
-      "city": "Ardenne",
+      "city": "Lommel",
       "primary_color": "#0e7490",
       "secondary_color": "#ecfeff",
-      "reputation": 68,
-      "facilities": 66,
-      "squad_level": 62,
+      "reputation": 62,
+      "facilities": 58,
+      "squad_level": 60,
       "coach": {
         "name": "Sophie Gilson",
         "philosophy": "direct",
@@ -227,7 +558,182 @@
         "quality": 67,
         "youth_trust": 60
       },
-      "country": "BEL"
+      "country": "BEL",
+      "source": "src_bel_pl"
+    },
+    {
+      "key": "vv_haspengouw",
+      "name": "VV Haspengouw",
+      "short_name": "VVH",
+      "city": "Sint-Truiden",
+      "primary_color": "#eab308",
+      "secondary_color": "#1d4ed8",
+      "reputation": 66,
+      "facilities": 62,
+      "squad_level": 62,
+      "coach": {
+        "name": "Marc Delvaux",
+        "philosophy": "pressing",
+        "formation": "f433",
+        "quality": 50,
+        "youth_trust": 52
+      },
+      "country": "BEL",
+      "source": "src_bel_pl"
+    },
+    {
+      "key": "krc_dijlestad",
+      "name": "KRC Dijlestad",
+      "short_name": "KDI",
+      "city": "Mechelen",
+      "primary_color": "#fbbf24",
+      "secondary_color": "#dc2626",
+      "reputation": 68,
+      "facilities": 68,
+      "squad_level": 63,
+      "coach": {
+        "name": "Nathalie Verhaegen",
+        "philosophy": "direct",
+        "formation": "f4231",
+        "quality": 52,
+        "youth_trust": 47
+      },
+      "country": "BEL",
+      "source": "src_bel_pl"
+    },
+    {
+      "key": "alma_mater_fc",
+      "name": "Alma Mater FC",
+      "short_name": "AMF",
+      "city": "Leuven",
+      "primary_color": "#fafafa",
+      "secondary_color": "#15803d",
+      "reputation": 64,
+      "facilities": 66,
+      "squad_level": 61,
+      "coach": {
+        "name": "Luc Lambert",
+        "philosophy": "organised",
+        "formation": "f4231",
+        "quality": 50,
+        "youth_trust": 60
+      },
+      "country": "BEL",
+      "source": "src_bel_pl"
+    },
+    {
+      "key": "cercle_du_centre",
+      "name": "Cercle du Centre",
+      "short_name": "CCE",
+      "city": "La Louvière",
+      "primary_color": "#15803d",
+      "secondary_color": "#dc2626",
+      "reputation": 56,
+      "facilities": 54,
+      "squad_level": 58,
+      "coach": {
+        "name": "Griet Verhaegen",
+        "philosophy": "pressing",
+        "formation": "f442",
+        "quality": 49,
+        "youth_trust": 57
+      },
+      "country": "BEL",
+      "source": "src_bel_pl"
+    },
+    {
+      "key": "sv_gaverbeek",
+      "name": "SV Gaverbeek",
+      "short_name": "SGA",
+      "city": "Waregem",
+      "primary_color": "#22c55e",
+      "secondary_color": "#b91c1c",
+      "reputation": 64,
+      "facilities": 68,
+      "squad_level": 61,
+      "coach": {
+        "name": "Bart Van Acker",
+        "philosophy": "organised",
+        "formation": "f433",
+        "quality": 48,
+        "youth_trust": 36
+      },
+      "country": "BEL",
+      "source": "src_bel_pl"
+    },
+    {
+      "key": "sv_leiedal",
+      "name": "SV Leiedal",
+      "short_name": "SLE",
+      "city": "Kortrijk",
+      "primary_color": "#ef4444",
+      "secondary_color": "#f8fafc",
+      "reputation": 60,
+      "facilities": 60,
+      "squad_level": 60,
+      "coach": {
+        "name": "Charlotte Maes",
+        "philosophy": "direct",
+        "formation": "f4231",
+        "quality": 49,
+        "youth_trust": 40
+      },
+      "country": "BEL",
+      "source": "src_bel_pl"
+    },
+    {
+      "key": "kfc_poldervogels",
+      "name": "KFC Poldervogels",
+      "short_name": "KPV",
+      "city": "Beveren",
+      "primary_color": "#fde047",
+      "secondary_color": "#1e3a8a",
+      "reputation": 56,
+      "facilities": 60,
+      "squad_level": 58,
+      "coach": {
+        "name": "Sophie Collard",
+        "philosophy": "possession",
+        "formation": "f433",
+        "quality": 49,
+        "youth_trust": 62
+      },
+      "country": "BEL",
+      "source": "src_bel_pl"
+    },
+    {
+      "key": "cercle_nethe",
+      "name": "Cercle Nethe",
+      "short_name": "CNE",
+      "city": "Westerlo",
+      "primary_color": "#facc15",
+      "secondary_color": "#1d4ed8",
+      "reputation": 60,
+      "facilities": 60,
+      "squad_level": 60,
+      "coach": {
+        "name": "Yves Mertens",
+        "philosophy": "counter_attack",
+        "formation": "f433",
+        "quality": 48,
+        "youth_trust": 56
+      },
+      "country": "BEL",
+      "source": "src_bel_pl"
+    }
+  ],
+  "sources": [
+    {
+      "id": "src_por_pl",
+      "title": "2026-27 Primeira Liga (participating clubs, locations)",
+      "url": "https://en.wikipedia.org/wiki/2026%E2%80%9327_Primeira_Liga",
+      "consulted": "2026-12-13"
+    },
+    {
+      "id": "src_bel_pl",
+      "title": "2026-27 Belgian Pro League (participating clubs, locations)",
+      "url": "https://en.wikipedia.org/wiki/2026%E2%80%9327_Belgian_Pro_League",
+      "consulted": "2026-12-13"
     }
   ]
 }

@@ -201,3 +201,36 @@ fn the_biography_tells_each_moment_once() {
         .count();
     assert_eq!(count, 1);
 }
+
+#[test]
+fn a_long_season_never_discounts_an_earlier_one() {
+    // Regression (FOO-10 review): the pace of past seasons came from the current
+    // data and was averaged over the career, so adding a 34-match-day season
+    // lowered what an earlier 10-match-day season had already brought.
+    let mut e = review_at(17, 20);
+    let s = st(&mut e);
+    let before = legacy::legacy_score(s);
+    assert!(before > 0.0);
+    let mut long = s.career.season_history.last().unwrap().clone();
+    long.stats = fl_domain::player::SeasonStats {
+        appearances: 34,
+        ..Default::default()
+    };
+    long.match_pace = 10.0 / 34.0;
+    s.career.career_totals.appearances += 34;
+    s.career.season_history.push(long);
+    let after = legacy::legacy_score(s);
+    assert!(after >= before, "{after} < {before}");
+    // The added season weighs what it was played at.
+    assert!((after - before - 34.0 * 0.15 * (10.0 / 34.0)).abs() < 0.2);
+}
+
+#[test]
+fn a_season_record_saved_before_the_pace_existed_counts_in_full() {
+    let mut e = review_at(17, 20);
+    let rec = st(&mut e).career.season_history.last().unwrap().clone();
+    let mut v = serde_json::to_value(&rec).unwrap();
+    v.as_object_mut().unwrap().remove("match_pace");
+    let old: fl_domain::career::SeasonRecord = serde_json::from_value(v).unwrap();
+    assert_eq!(old.match_pace, 1.0);
+}

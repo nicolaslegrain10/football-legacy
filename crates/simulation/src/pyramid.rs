@@ -173,6 +173,31 @@ pub fn promotions(s: &mut GameState) -> BTreeMap<String, Vec<ClubId>> {
     next
 }
 
+/// Save migration (FOO-10): a world built when divisions had 6 clubs keeps its
+/// clubs, and every senior division is completed up to the size of the data
+/// set with the data clubs that are not in any division yet (data order). A
+/// division already at its size, or above, is left alone.
+pub fn top_up_divisions(s: &mut GameState, members: &mut BTreeMap<String, Vec<ClubId>>) {
+    for d in tier_defs() {
+        if !members.contains_key(&d.id) {
+            continue;
+        }
+        let missing = d.clubs.len().saturating_sub(members[&d.id].len());
+        if missing == 0 {
+            continue;
+        }
+        let candidates = data_members(s, d);
+        let placed: std::collections::BTreeSet<ClubId> =
+            members.values().flatten().copied().collect();
+        let add: Vec<ClubId> = candidates
+            .into_iter()
+            .filter(|c| !placed.contains(c))
+            .take(missing)
+            .collect();
+        members.get_mut(&d.id).expect("division").extend(add);
+    }
+}
+
 /// Rebuilds the character's competition and the background divisions for the
 /// new season. Youth leagues keep their composition; senior divisions use
 /// `memberships` (from `promotions`) or the data set's initial composition.
@@ -188,6 +213,9 @@ pub fn rebuild(s: &mut GameState, memberships: BTreeMap<String, Vec<ClubId>>, fi
                 members.insert(d.id.clone(), ids);
             }
         }
+    }
+    if built {
+        top_up_divisions(s, &mut members);
     }
     let mut next_id = first_id;
     let mut gen = |d: &CompetitionDef, clubs: &[ClubId]| {

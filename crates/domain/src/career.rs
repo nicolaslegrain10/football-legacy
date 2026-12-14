@@ -317,6 +317,14 @@ pub struct SeasonRecord {
     pub league_position: u8,
     pub stats: crate::player::SeasonStats,
     pub overall_end: f32,
+    /// Weight of one match of that season (`match_pace` of its competition when
+    /// it was played). 1 for records written before seasons had different lengths.
+    #[serde(default = "full_pace")]
+    pub match_pace: f32,
+}
+
+fn full_pace() -> f32 {
+    1.0
 }
 
 /// One personal single-match record.

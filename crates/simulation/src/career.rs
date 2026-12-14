@@ -186,6 +186,10 @@ pub fn simulate_fixtures_where(s: &mut GameState, pick: impl Fn(&Fixture) -> boo
 /// progression and career consequences.
 pub fn apply_report(s: &mut GameState, r: &MatchReport, involves_me: bool) {
     let mut total = s.competition.half_length_minutes * 2;
+    // What a match brings depends on the length of the season of ITS
+    // competition, not of the character's (senior divisions run in the
+    // background while he is still in a youth league).
+    let mut season_len = s.competition.weeks_in_season;
     for c in std::iter::once(&mut s.competition).chain(s.leagues.iter_mut()) {
         if let Some(f) = c.fixtures.iter_mut().find(|f| f.id == r.fixture) {
             f.result = Some(FixtureResult {
@@ -193,10 +197,12 @@ pub fn apply_report(s: &mut GameState, r: &MatchReport, involves_me: bool) {
                 away_goals: r.away_goals,
             });
             total = c.half_length_minutes * 2;
+            season_len = c.weeks_in_season;
             break;
         }
     }
     let me = s.career.player;
+    let pace = calendar::match_pace(season_len);
     for l in &r.lines {
         let Some(p) = s.players.get_mut(&l.player) else {
             continue;
@@ -235,10 +241,10 @@ pub fn apply_report(s: &mut GameState, r: &MatchReport, involves_me: bool) {
             .clamp(0.0, 100.0);
         p.state.fatigue = (p.state.fatigue + l.minutes as f32 / 3.2).min(100.0);
         if l.player != me {
-            training::match_experience(p, l.minutes, total, l.rating, None);
+            training::match_experience(p, l.minutes, total, l.rating, None, pace);
             // Coaches revise their judgement of everyone, not only of the character.
             p.state.coach_confidence =
-                (p.state.coach_confidence + (l.rating - 6.4) * 4.0).clamp(0.0, 100.0);
+                (p.state.coach_confidence + (l.rating - 6.4) * 4.0 * pace).clamp(0.0, 100.0);
         }
     }
     if !involves_me {
@@ -264,6 +270,8 @@ pub fn apply_report(s: &mut GameState, r: &MatchReport, involves_me: bool) {
         .name
         .clone();
     let archetype = s.career.archetype;
+    let weeks = s.competition.weeks_in_season;
+    let pace = calendar::match_pace(weeks);
     let before_totals = s.career.career_totals.clone();
 
     {
@@ -282,16 +290,17 @@ pub fn apply_report(s: &mut GameState, r: &MatchReport, involves_me: bool) {
                 st.confidence = (st.confidence + (l.rating - 6.3) * 6.0 + l.goals as f32 * 3.0)
                     .clamp(0.0, 100.0);
                 st.coach_confidence =
-                    (st.coach_confidence + (l.rating - 6.4) * 5.0).clamp(0.0, 100.0);
+                    (st.coach_confidence + (l.rating - 6.4) * 5.0 * pace).clamp(0.0, 100.0);
                 st.reputation_local = (st.reputation_local
-                    + l.goals as f32 * 1.5
-                    + if r.man_of_the_match == Some(me) {
-                        2.5
-                    } else {
-                        0.0
-                    })
+                    + calendar::reputation_pace(weeks)
+                        * (l.goals as f32 * 1.5
+                            + if r.man_of_the_match == Some(me) {
+                                2.5
+                            } else {
+                                0.0
+                            }))
                 .min(100.0);
-                training::match_experience(p, l.minutes, total, l.rating, Some(archetype));
+                training::match_experience(p, l.minutes, total, l.rating, Some(archetype), pace);
             }
             None => {
                 st.morale = (st.morale - 5.0).max(0.0);
@@ -301,7 +310,7 @@ pub fn apply_report(s: &mut GameState, r: &MatchReport, involves_me: bool) {
     }
     // Scouts watch good performances.
     if let Some(l) = &line {
-        let delta = ((l.rating - 6.6) * 4.0 + l.goals as f32 * 2.5).max(-1.0);
+        let delta = ((l.rating - 6.6) * 4.0 + l.goals as f32 * 2.5).max(-1.0) * pace;
         s.career.scout_interest = (s.career.scout_interest + delta).clamp(0.0, 100.0);
     }
     s.career.benched_streak = if line.is_some() {
@@ -543,6 +552,7 @@ fn season_end(s: &mut GameState) {
         league_position: position,
         stats: me.season.clone(),
         overall_end: me.overall(),
+        match_pace: calendar::match_pace(s.competition.weeks_in_season),
     });
     s.season_summary = Some(SeasonSummary {
         season: s.date.season,
@@ -863,6 +873,12 @@ pub fn ensure_competition_clubs(
             .find(|c| &c.key == key)
             .expect("validated");
         let existing = s.clubs.iter().find(|c| c.name == cdef.name).map(|c| c.id);
+        if let Some(club) = s.clubs.iter_mut().find(|c| c.name == cdef.name) {
+            // Identity of a club created by an older data set (FOO-10).
+            club.city = cdef.city.clone();
+            club.primary_color = cdef.primary_color.clone();
+            club.secondary_color = cdef.secondary_color.clone();
+        }
         let id = existing.unwrap_or_else(|| {
             let id = s.clubs.iter().map(|c| c.id).max().unwrap_or(0) + 1;
             let mut squad = Vec::new();

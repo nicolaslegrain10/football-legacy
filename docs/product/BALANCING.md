@@ -74,7 +74,7 @@ Mesuré par `balance-report` (attaquant, 8 saisons, pilote automatique qui accep
 | Carrières avec 3 duels ou plus contre le rival | 50 à 100 % | 100 % |
 | Saisons où le rival joue dans la même compétition | 80 à 100 % | 100 % |
 | Carrières avec un sponsor avant 20 ans | 10 à 80 % | 76 % |
-| Gros titres par saison | 0,5 à 5 | 2,3 |
+| Gros titres par saison | 0,5 à 8 (5 avant FOO-10) | 2,3 |
 | Économies moyennes à 20 ans | 0 à 400 000 € | environ 18 000 € |
 
 Les centres de formation ne recrutent plus d'adultes : offre pro avant 18 ans 57 % (contre 73 %), club pro à 20 ans 46 % (contre 72 %). Les transferts mesurés au lot 10 étaient surtout des passages par un centre ; un vrai transfert vers un club plus réputé n'arrive pas avant 20 ans avec le pilote automatique.
@@ -148,3 +148,51 @@ Tout événement déclare `age_between` ou `any_age` (vérifié par `validate-da
 | 30+ | 3,3 |
 
 La cible indicative de 6 à 7 événements par saison chez les adultes n'est pas atteinte : écart documenté, à combler par le ticket « Écrire la narration de la carrière senior ». Contrôle bloquant : 0 événement de jeunesse sur 200 saisons jouées à partir de 30 ans.
+
+## Saisons de 34 journées (FOO-10)
+Les divisions seniors comptent 18 clubs (34 journées, 37 semaines) au lieu de 6 (10 journées, 13 semaines). Pour que ce qu'une saison rapporte ne dépende pas de sa longueur, les taux sont multipliés par :
+
+- `calendar::season_pace` (13 / semaines de la saison) pour ce qui est hebdomadaire : gain d'entraînement, croissance des PNJ, blessures d'entraînement, probabilité d'événement narratif, mode de vie ; les délais en semaines des événements (cooldowns, suites) sont allongés d'autant ;
+- `calendar::match_pace` (10 / journées de la saison) pour ce qui est par match : expérience de match, confiance de l'entraîneur, intérêt des recruteurs, comptes du score d'héritage ;
+- `calendar::reputation_pace` : `match_pace` réduit de 25 % pour la réputation locale (calibré : sans cela, la réputation et les sponsors arrivaient trop tôt, 86 % de carrières sponsorisées avant 20 ans contre 56 % avant).
+
+Cibles modifiées dans `balance-report` : nouvelle section « Senior international window » (au moins 50 % de sélectionnés parmi des carrières d'étoile) ; héritage par poste sur 8 carrières par poste (`careers/25`, 200 carrières par défaut ; 4 auparavant, soit `careers/50`) et 4 en CI ; apparitions par saison senior 4-10 → 14-34 ; taille de sauvegarde à 26 ans 2 500 → 5 000 ko (90 clubs seniors au lieu de 30, 3 620 ko ; limite d'import 16 Mo).
+
+Mesure (graine par défaut, avant → après) : sponsors avant 20 ans 56 % → 68 % ; événements par saison senior 4,5 → 5,4 ; héritage attaquant 345 → 367 ; note moyenne senior 6,94 → 7,16 ; buts par match en première division 3,02 → 3,19 ; effectifs par club 17,0 → 17,0.
+
+### Analyse d'impact des dérives par rapport à `main` (FOO-10, revue 2)
+Mesure : `balance-report` graine par défaut, `main` (eb83729) et tête, avec les mêmes lignes de mesure ajoutées aux deux (par tranche d'âge : buts, xG, minutes, titularisations, note, niveau du personnage). ALL WITHIN TARGETS sur la tête. Deux corrections de la revue changent ces chiffres : la fenêtre internationale réservée dans les calendriers seniors, et le rythme d'expérience pris sur la compétition du match.
+
+| Indicateur | `main` | Tête | Lecture |
+|---|---|---|---|
+| Gros titres par saison | 2,13 | 4,61 | voir 1 |
+| Buts par apparition, carrière complète d'attaquant | 0,414 | 0,526 | voir 2 |
+| dont saisons jeunes / seniors | 0,325 / 0,436 | 0,325 / 0,539 | voir 2 |
+| Héritage Gk / attaquant | 0,877 | 0,635 | voir 3 |
+| Héritage Cm / attaquant | 1,250 | 1,057 | voir 3 |
+| Héritage Cb / attaquant | 1,436 | 1,411 | voir 3 |
+| Sélections seniors, carrière d'étoile (3 saisons seniors) | 1,00 (7,70 par carrière) | 1,00 (7,70 par carrière) | voir 4 |
+
+1. **Titres de presse.** Les titres naissent de performances par match (doublé, triplé, note ≥ 8, mauvais match, banc). La règle par match n'a pas changé ; une saison compte 3,4 fois plus de matchs, donc plus de titres : 2,1 → 4,6 (× 2,2 seulement, car la plupart des titres de saison, de transfert ou de rival ne dépendent pas du nombre de matchs). L'ancienne mesure (taille du fil ÷ 8) était plafonnée par `HEADLINE_LIMIT` (40), donc par construction ≤ 5 : elle ne pouvait jamais échouer. Elle compte maintenant les titres de la saison jouée, avec une borne haute de 8 (un titre pour 7 matchs environ). Choix assumé : ne pas atténuer les titres par match.
+2. **Buts par apparition en seniors (0,436 → 0,539).** Le nombre d'apparitions ne l'explique pas (c'est un ratio) ; la mesure par tranche d'âge de la saison senior, personnage de même niveau (`overall` identique : 55,3 / 59,6 / 60,3 sur `main` comme sur la tête), l'isole :
+
+   | Tranche | Buts / apparition | Buts / 90 min | Minutes / apparition | Titularisations / apparition | Note |
+   |---|---|---|---|---|---|
+   | ≤ 21 ans | 0,486 → 0,542 | 0,683 → 0,664 | 64,1 → 73,5 | 0,70 → 0,77 | 7,16 → 7,37 |
+   | 22-26 ans | 0,456 → 0,567 | 0,649 → 0,686 | 63,3 → 74,4 | 0,68 → 0,77 | 7,27 → 7,51 |
+   | ≥ 27 ans | 0,408 → 0,522 | 0,670 → 0,673 | 54,9 → 69,8 | 0,50 → 0,71 | 7,09 → 7,37 |
+
+   Les buts par 90 minutes sont stables (± 0,04) : la finition n'a pas changé. La hausse vient du temps de jeu par apparition (+ 9 à + 15 minutes) : en 10 matchs, un attaquant de 27 ans et plus entrait à moitié sur le banc (0,50 titularisation par apparition) ; en 34 matchs il est titulaire dans 71 % des cas. Une première cause était réelle et est corrigée : la confiance de l'entraîneur bougeait d'un pas complet après chacun des 34 matchs (au lieu de 10), donc saturait ; elle est désormais multipliée par `match_pace`, ce qui ramène les titularisations de 0,80 / 0,84 / 0,79 à 0,77 / 0,77 / 0,71 et les buts par apparition seniors de 0,558 à 0,539 (test `what_a_match_tells_the_coach_follows_the_pace_of_the_season`). Le reste (+ 0,07 à + 0,21 titularisation par apparition) n'a pas de règle par match identifiée : la titularisation se décide chaque semaine, et une saison de 34 semaines laisse au personnage le temps de s'imposer là où 10 semaines le laissaient sur le banc. C'est un effet de la durée de saison, assumé ; la valeur (0,526) reste dans la cible 0,2 à 0,9.
+3. **Héritage par poste.** Mesuré sur 8 carrières par poste (`careers/25` avec les 200 carrières par défaut ; 4 auparavant ; 4 en CI). Attaquant 304 → 354, gardien 267 → 225, Cb 437 → 499, Cm 380 → 374. Le gardien perd 16 % (0,877 → 0,635, plancher 0,6, marge 0,035) : ses arrêts par carrière passent de 425 à 954, soit × 2,2, quand les buts de l'attaquant passent de 86 à 299 (× 3,5). **À surveiller**, accepté par la revue ; le gardien cumule environ 2 clean sheets par carrière (54 à 61 pour l'attaquant), sur `main` comme sur la tête : une correction relèverait son héritage, c'est une règle distincte à ouvrir en ticket.
+4. **Sélections seniors.** La mesure « carrière normale, sélection avant 20 ans » donne 0,00 sur `main` comme sur la tête : un joueur de 20 ans n'est pas assez fort pour la sélection, la cible (0 à 0,25) ne peut donc pas détecter une fenêtre qui ne s'ouvre jamais (c'est ce qui a masqué la régression : tous les clubs seniors jouaient la semaine 7). Une section dédiée force un personnage de niveau 88 pendant 3 saisons seniors : 100 % de sélectionnés, 7,70 sélections par carrière, **identique à `main`** ; la cible exige au moins 50 %. Le calendrier senior saute désormais la semaine de la fenêtre (`calendar::reserved_weeks`), qui tombe après la 5e journée de l'aller (et non entre l'aller et le retour) : 37 semaines.
+
+Corrections de revue : l'héritage pondère chaque saison par son propre rythme enregistré (`SeasonRecord.match_pace`, 1 par défaut pour une ancienne sauvegarde) au lieu d'une moyenne recalculée avec les données actuelles. Le match international annuel n'est plus divisé par `match_pace`. L'expérience de match de chaque joueur utilise le rythme de la compétition du match, plus celui de la compétition du personnage : un match senior rapportait 3,39 fois plus aux PNJ quand le personnage était encore en jeunes. La croissance hebdomadaire des PNJ (`training::npc_week`) n'a pas ce biais : elle tourne une fois par semaine de saison du personnage, soit un total annuel identique (13 semaines équivalentes) quelle que soit sa compétition.
+
+### Correction de revue 3 (FOO-10)
+
+- **Sélections seniors, détection.** La part de sélectionnés ne voit pas une fenêtre qui ne s'ouvre plus : les tournois sélectionnent encore 100 % des carrières d'étoile. Nouveau contrôle « senior caps per star career » (cible 6 à 10). Graines 42 / 1 / 2 / 3 : 7,70 / 7,54 / 7,78 / 7,82. Avec la mutation `reserved_weeks` → `[0]` (graine 42) : 4,70, **OUT**.
+- **Héritage Cb / attaquant : dérive acceptée par le mainteneur, correctif suivi dans FOO-47.** La graine 3 donne 1,538 (cible ≤ 1,5), hors cible, non corrigé dans cette PR. Mesure de la revue sur 18 graines (1 à 16, 42, 99), 8 carrières par poste, `main` ramené au même échantillon : rapport moyen **1,373 sur `main` → 1,444 sur la PR**, soit + 0,071 (écart type apparié 0,159, erreur type 0,037, environ 1,9 erreur type). Graines hors cible : **3 / 18 sur `main` → 7 / 18 sur la PR**. L'estimation précédente (« + 0,05, le reste est du bruit ») était donc trop basse : l'effet est modéré mais réel.
+  - minutes par apparition, moyenne sur 18 graines : attaquant 57,6 → 69,4 et Cb 62,4 → 74,8, soit **+ 20 % pour les deux postes** (les + 16 % / + 19 % de la graine 3 ne se généralisent pas) ;
+  - production (comptes × `match_pace`) : attaquant + 13 %, Cb + 16 % ; honneurs en baisse pour les deux (attaquant 95 → 85, Cb 65 → 53) ; héritage total attaquant + 3 %, Cb + 9 %.
+  
+  Cause : `match_pace` (10 / 34) pondère par apparition, alors qu'une apparition dure environ 20 % de plus en saison de 34 journées ; la production gonfle donc pour les deux postes. L'asymétrie vient de la **composition de l'héritage** : sur `main`, les comptes pondérés font 78 % de l'héritage du Cb contre 61 % de celui de l'attaquant, qui dépend davantage des honneurs (en baisse). Pondérer l'héritage aux minutes plutôt qu'aux apparitions devrait ramener le rapport près de `main` : estimation arithmétique de la revue (production divisée par 1,2), d'environ 1,40 contre 1,37, **non exécutée ni mesurée**. Cette correction change la règle de l'héritage pour tous les postes ; elle est rattachée à FOO-47 (fiabilisation de cette cible), décision du mainteneur du 2026-12-14. La cible et l'échantillon ne sont pas modifiés.
