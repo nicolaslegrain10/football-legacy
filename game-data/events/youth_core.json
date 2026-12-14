@@ -612,7 +612,7 @@
     },
     {
       "id": "fatigue_warning",
-      "version": 3,
+      "version": 4,
       "category": "recovery",
       "priority": 40,
       "weight": 1.0,
@@ -682,6 +682,92 @@
       ],
       "tags": [
         "any_age"
+      ],
+      "variants": [
+        {
+          "id": "young",
+          "weight": 2,
+          "conditions": [
+            {
+              "type": "age_between",
+              "min": 13,
+              "max": 17
+            }
+          ],
+          "text_key": "events.fatigue_warning.variants.young.text"
+        },
+        {
+          "id": "early_prime",
+          "weight": 2,
+          "conditions": [
+            {
+              "type": "age_between",
+              "min": 18,
+              "max": 23
+            }
+          ],
+          "text_key": "events.fatigue_warning.variants.early_prime.text"
+        },
+        {
+          "id": "late_prime",
+          "weight": 2,
+          "conditions": [
+            {
+              "type": "age_between",
+              "min": 24,
+              "max": 29
+            }
+          ],
+          "text_key": "events.fatigue_warning.variants.late_prime.text"
+        },
+        {
+          "id": "veteran",
+          "weight": 2,
+          "conditions": [
+            {
+              "type": "age_between",
+              "min": 30,
+              "max": 45
+            }
+          ],
+          "text_key": "events.fatigue_warning.variants.veteran.text"
+        },
+        {
+          "id": "after_full_match",
+          "weight": 3,
+          "conditions": [
+            {
+              "type": "last_match",
+              "metric": "started",
+              "op": "eq",
+              "value": 1
+            },
+            {
+              "type": "last_match",
+              "metric": "minutes",
+              "op": "ge",
+              "value": 90
+            },
+            {
+              "type": "last_match_within",
+              "weeks": 1
+            }
+          ],
+          "text_key": "events.fatigue_warning.variants.after_full_match.text"
+        },
+        {
+          "id": "packed_season",
+          "weight": 3,
+          "conditions": [
+            {
+              "type": "stat",
+              "stat": "season_appearances",
+              "op": "ge",
+              "value": 25
+            }
+          ],
+          "text_key": "events.fatigue_warning.variants.packed_season.text"
+        }
       ]
     },
     {

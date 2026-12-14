@@ -219,6 +219,24 @@ pub struct ChoiceDef {
     pub follow_ups: Vec<FollowUp>,
 }
 
+/// Contextual variant of an event (FOO-52): its own title and text, and
+/// optionally its own choices. It is only drawn when its conditions hold.
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
+pub struct VariantDef {
+    pub id: String,
+    #[serde(default)]
+    pub conditions: Vec<Condition>,
+    #[serde(default = "one_f32")]
+    pub weight: f32,
+    /// Falls back to the event's own title.
+    #[serde(default)]
+    pub title_key: Option<String>,
+    pub text_key: String,
+    /// When non empty, replaces the choices of the event (RG2).
+    #[serde(default)]
+    pub choices: Vec<ChoiceDef>,
+}
+
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 pub struct EventDef {
     pub id: String,
@@ -242,11 +260,53 @@ pub struct EventDef {
     pub title_key: String,
     pub text_key: String,
     pub choices: Vec<ChoiceDef>,
+    /// Contextual variants, drawn at activation (FOO-52).
+    #[serde(default)]
+    pub variants: Vec<VariantDef>,
     #[serde(default)]
     pub tags: Vec<String>,
     /// Data file the event comes from (filled by the loader, not stored).
     #[serde(skip)]
     pub source: String,
+}
+
+impl EventDef {
+    fn variant(&self, id: Option<&str>) -> Option<&VariantDef> {
+        let id = id?;
+        self.variants.iter().find(|v| v.id == id)
+    }
+
+    /// Title key, text key and choices actually shown for `variant`.
+    fn shown(&self, variant: Option<&str>) -> (&str, &str, &[ChoiceDef]) {
+        match self.variant(variant) {
+            Some(v) => (
+                v.title_key.as_deref().unwrap_or(&self.title_key),
+                &v.text_key,
+                if v.choices.is_empty() {
+                    &self.choices
+                } else {
+                    &v.choices
+                },
+            ),
+            None => (&self.title_key, &self.text_key, &self.choices),
+        }
+    }
+
+    /// Every localisation key the event (variants included) refers to.
+    pub fn localisation_keys(&self) -> Vec<String> {
+        let mut k = vec![self.title_key.clone(), self.text_key.clone()];
+        let mut choices: Vec<&ChoiceDef> = self.choices.iter().collect();
+        for v in &self.variants {
+            k.extend(v.title_key.clone());
+            k.push(v.text_key.clone());
+            choices.extend(v.choices.iter());
+        }
+        for c in choices {
+            k.push(c.text_key.clone());
+            k.push(c.outcome_key.clone());
+        }
+        k
+    }
 }
 
 pub fn validate_events(events: &[EventDef]) -> Vec<String> {
@@ -275,6 +335,37 @@ pub fn validate_events(events: &[EventDef]) -> Vec<String> {
                 }
             }
         }
+        let mut vids = std::collections::BTreeSet::new();
+        for v in &e.variants {
+            if !vids.insert(&v.id) {
+                p.push(format!("event '{}': duplicate variant '{}'", e.id, v.id));
+            }
+            if v.weight <= 0.0 {
+                p.push(format!(
+                    "event '{}': variant '{}' weight must be > 0",
+                    e.id, v.id
+                ));
+            }
+            let mut vc = std::collections::BTreeSet::new();
+            for c in &v.choices {
+                if !vc.insert(&c.id) {
+                    p.push(format!(
+                        "event '{}': variant '{}': duplicate choice '{}'",
+                        e.id, v.id, c.id
+                    ));
+                }
+                for eff in &c.effects {
+                    if let Effect::Relationship { character, .. } = eff {
+                        if !e.characters.contains_key(character) {
+                            p.push(format!(
+                                "event '{}': variant '{}' references unbound character '{}'",
+                                e.id, v.id, character
+                            ));
+                        }
+                    }
+                }
+            }
+        }
         // Every event declares the ages it was written for (FOO-33).
         let max_age = e.conditions.iter().find_map(|c| match c {
             Condition::AgeBetween { max, .. } => Some(*max),
@@ -299,7 +390,11 @@ pub fn validate_events(events: &[EventDef]) -> Vec<String> {
         }
     }
     for e in events {
-        for c in &e.choices {
+        for c in e
+            .choices
+            .iter()
+            .chain(e.variants.iter().flat_map(|v| v.choices.iter()))
+        {
             for f in &c.follow_ups {
                 match events.iter().find(|x| x.id == f.event) {
                     None => p.push(format!(
@@ -331,6 +426,9 @@ pub fn validate_events(events: &[EventDef]) -> Vec<String> {
 pub struct ActiveEvent {
     pub id: String,
     pub bindings: BTreeMap<String, PlayerId>,
+    /// Variant drawn at activation, `None` for the base version (FOO-52).
+    #[serde(default)]
+    pub variant: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -348,6 +446,12 @@ pub struct NarrativeState {
     pub last_seen: BTreeMap<String, u32>,
     pub last_category: BTreeMap<String, u32>,
     pub last_outcome: Option<EventOutcomeView>,
+    /// Last variant shown per event, so that it is not repeated (FOO-52).
+    #[serde(default)]
+    pub last_variant: BTreeMap<String, String>,
+    /// Times each text (`text_key`, variant included) was shown (FOO-52).
+    #[serde(default)]
+    pub text_counts: BTreeMap<String, u16>,
 }
 
 // ---------------------------------------------------------------------------
@@ -614,7 +718,7 @@ pub fn roll_weekly_event(s: &mut GameState) {
                 .all(|c| condition_holds(s, c, &sch.bindings))
             {
                 if let Some(b) = bind_characters(s, def, &mut rng, &sch.bindings) {
-                    activate(s, def, b, now);
+                    activate(s, def, b, now, &mut rng);
                     return;
                 }
             }
@@ -658,17 +762,61 @@ pub fn roll_weekly_event(s: &mut GameState) {
         .collect();
     if let Some(i) = rng.weighted_index(&weights) {
         let (def, b) = candidates.swap_remove(i);
-        activate(s, def, b, now);
+        activate(s, def, b, now, &mut rng);
     }
 }
 
-fn activate(s: &mut GameState, def: &EventDef, bindings: BTreeMap<String, PlayerId>, now: u32) {
+/// Draws the variant to show (FOO-52): among the variants whose conditions
+/// hold, by weight, leaving out the one seen last time unless it is the only
+/// one left (RG1). `None` when no variant is eligible: the base version shows.
+fn pick_variant(
+    s: &GameState,
+    def: &EventDef,
+    bindings: &BTreeMap<String, PlayerId>,
+    rng: &mut Rng,
+) -> Option<String> {
+    let eligible: Vec<&VariantDef> = def
+        .variants
+        .iter()
+        .filter(|v| v.conditions.iter().all(|c| condition_holds(s, c, bindings)))
+        .collect();
+    let last = s.narrative.last_variant.get(&def.id);
+    let fresh: Vec<&VariantDef> = eligible
+        .iter()
+        .copied()
+        .filter(|v| Some(&v.id) != last)
+        .collect();
+    let pool = if fresh.is_empty() { eligible } else { fresh };
+    let weights: Vec<f32> = pool.iter().map(|v| v.weight).collect();
+    let i = rng.weighted_index(&weights)?;
+    Some(pool[i].id.clone())
+}
+
+fn activate(
+    s: &mut GameState,
+    def: &EventDef,
+    bindings: BTreeMap<String, PlayerId>,
+    now: u32,
+    rng: &mut Rng,
+) {
+    let variant = pick_variant(s, def, &bindings, rng);
+    let text_key = def.shown(variant.as_deref()).1.to_string();
+    *s.narrative.text_counts.entry(text_key).or_default() += 1;
+    match &variant {
+        Some(v) => {
+            s.narrative.last_variant.insert(def.id.clone(), v.clone());
+        }
+        None => {
+            s.narrative.last_variant.remove(&def.id);
+        }
+    }
     *s.narrative.counts.entry(def.id.clone()).or_default() += 1;
     s.narrative.last_seen.insert(def.id.clone(), now);
     s.narrative.last_category.insert(def.category.clone(), now);
     s.narrative.active = Some(ActiveEvent {
         id: def.id.clone(),
         bindings,
+        variant,
     });
 }
 
@@ -682,7 +830,7 @@ pub fn trigger(s: &mut GameState, id: &str) -> bool {
     let Some(b) = bind_characters(s, def, &mut rng, &BTreeMap::new()) else {
         return false;
     };
-    activate(s, def, b, abs_week(s.date));
+    activate(s, def, b, abs_week(s.date), &mut rng);
     true
 }
 
@@ -716,14 +864,14 @@ pub fn view(s: &GameState) -> Option<EventView> {
         .events
         .iter()
         .find(|e| e.id == a.id)?;
+    let (title_key, text_key, choices) = def.shown(a.variant.as_deref());
     Some(EventView {
         id: def.id.clone(),
         category: def.category.clone(),
-        title_key: def.title_key.clone(),
-        text_key: def.text_key.clone(),
+        title_key: title_key.to_string(),
+        text_key: text_key.to_string(),
         params: params_for(s, def, &a.bindings),
-        choices: def
-            .choices
+        choices: choices
             .iter()
             .map(|c| EventChoiceView {
                 id: c.id.clone(),
@@ -746,7 +894,8 @@ pub fn resolve(s: &mut GameState, choice_id: &str) -> Result<(), String> {
         .find(|e| e.id == a.id)
         .ok_or("unknown event")?;
     let choice = def
-        .choices
+        .shown(a.variant.as_deref())
+        .2
         .iter()
         .find(|c| c.id == choice_id)
         .ok_or_else(|| format!("unknown choice '{choice_id}'"))?;
