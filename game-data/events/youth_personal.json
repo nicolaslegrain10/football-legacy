@@ -260,7 +260,7 @@
                 {
                   "type": "relationship",
                   "character": "rival",
-                  "affinity": -5
+                  "affinity": 1
                 },
                 {
                   "type": "clear_flag",
@@ -331,7 +331,7 @@
                 {
                   "type": "relationship",
                   "character": "rival",
-                  "affinity": -5
+                  "affinity": 1
                 },
                 {
                   "type": "clear_flag",
@@ -392,11 +392,6 @@
                   "type": "stat",
                   "stat": "motivation",
                   "delta": 3
-                },
-                {
-                  "type": "relationship",
-                  "character": "rival",
-                  "affinity": -5
                 },
                 {
                   "type": "clear_flag",

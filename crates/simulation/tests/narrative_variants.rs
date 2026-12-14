@@ -352,6 +352,48 @@ fn mean_effects(choices: &[narrative::ChoiceDef]) -> std::collections::BTreeMap<
     sums.into_iter().map(|(k, v)| (k, v / n)).collect()
 }
 
+fn op_holds(op: Op, a: f32, b: f32) -> bool {
+    match op {
+        Op::Lt => a < b,
+        Op::Le => a <= b,
+        Op::Gt => a > b,
+        Op::Ge => a >= b,
+        Op::Eq => (a - b).abs() < 1e-4,
+    }
+}
+
+/// Whether a condition on the last match holds for a match won/lost by `gd`
+/// goals. Conditions on anything else are ignored (treated as satisfied).
+fn last_match_holds(c: &Condition, gd: i32) -> bool {
+    match c {
+        Condition::LastMatch { metric, op, value } => match metric {
+            LastMatchMetric::Won => op_holds(*op, (gd > 0) as u8 as f32, *value),
+            LastMatchMetric::GoalDifference => op_holds(*op, gd as f32, *value),
+            _ => true,
+        },
+        _ => true,
+    }
+}
+
+/// The base choices actually offered in the context of a variant: those whose
+/// conditions hold in every match result the variant itself can be drawn for.
+fn base_choices_offered_with(
+    base: &[narrative::ChoiceDef],
+    variant: &narrative::VariantDef,
+) -> Vec<narrative::ChoiceDef> {
+    let scenarios: Vec<i32> = (-8..=8)
+        .filter(|gd| variant.conditions.iter().all(|c| last_match_holds(c, *gd)))
+        .collect();
+    base.iter()
+        .filter(|ch| {
+            scenarios
+                .iter()
+                .all(|gd| ch.conditions.iter().all(|c| last_match_holds(c, *gd)))
+        })
+        .cloned()
+        .collect()
+}
+
 /// Maximum gap between the mean effect of a variant's own choices and that
 /// of the base choices, per statistic.
 const VARIANT_MEAN_TOLERANCE: f32 = 2.0;
@@ -361,9 +403,10 @@ fn own_choices_of_a_variant_stay_equivalent_on_average_to_the_base_choices() {
     let data = fl_simulation::data::GameData::embedded();
     let mut checked = 0;
     for ev in &data.events {
-        let base = mean_effects(&ev.choices);
         for v in ev.variants.iter().filter(|v| !v.choices.is_empty()) {
             checked += 1;
+            // Compare with the base choices really offered in the same context.
+            let base = mean_effects(&base_choices_offered_with(&ev.choices, v));
             let own = mean_effects(&v.choices);
             let keys: std::collections::BTreeSet<&String> = base.keys().chain(own.keys()).collect();
             for k in keys {
