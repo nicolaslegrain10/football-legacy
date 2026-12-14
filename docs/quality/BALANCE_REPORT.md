@@ -2,7 +2,7 @@
 
 Généré le 2026-12-14 à la tête de la branche FOO-52 (basée sur `main` bda9145) avec `cargo run --release -p fl-simulation-cli -- balance-report` (seed 42, 2000 matchs, 200 carrières). Nouvelle métrique FOO-52 (carrières complètes) : part du texte d'événement le plus fréquent, variantes comprises, cible ≤ 5 % ; mesurée à 3,5 % (74 textes distincts) contre 9,1 % (transfer_rumour) et 5,1 % (veteran_leadership) tant que ces deux événements n'avaient pas de variantes.
 
-Analyse d'impact (main bda9145 contre la PR, graines 42 et 99, tout dans les cibles). **Ce n'est pas qu'un changement de texte** : trois choix sont nouveaux. `promise_rematch` (après une défaite, remplace `tease` : motivation +4, affinité du rival -5, au lieu de moral +4 et affinité -10), `next_time` (après un nul : motivation +3, affinité -5 ; `tease` est masqué sur un nul, donc `next_time` ne remplace aucun choix éligible) et, dans la conférence de presse, `stay_positive` (après une défaite lourde : moral +2, cohésion +2) et `ask_minutes` (remplaçant : réputation locale +3, confiance du coach -3), qui remplacent `ambition` avec des effets propres à leur texte ; `take_blame` et `patience` reprennent ceux de `team_first`. L'équivalence est contrôlée, pas supposée : le test `own_choices_of_a_variant_stay_equivalent_on_average_to_the_base_choices` exige que la moyenne des effets par statistique des choix propres d'une variante reste à moins de 2 points de celle des choix de base, avec le même signe quand les deux dépassent 1. Les métriques de match sont identiques à la virgule près (buts par match 2,967 et 3,082). Seule la carrière complète bouge, parce que les tirages de texte et les effets déplacent les flux aléatoires : legacy moyen 343 → 343 (graine 42) et 337 → 343 (graine 99). Rapports legacy/attaquant, graine 42 : Cm 1,204 → 1,149, Cb 1,259 → 1,409 (Gk 0,911) ; graine 99 : Cm 1,221 → 1,199, Cb 1,506 (hors cible sur `main`) → 1,387 (Gk 0,961). Les écarts vont dans les deux sens et restent dans les cibles ; ils sont du niveau du bruit d'une graine et je ne les attribue pas à une règle précise.
+Analyse d'impact (main bda9145 contre la PR, graines 42 et 99, tout dans les cibles). **Ce n'est pas qu'un changement de texte** : quatre choix sont ajoutés à des événements existants. `promise_rematch` (après une défaite : motivation +4, affinité du rival +1) s'ajoute aux choix de base ; il ne remplace pas `tease`, qui reste réservé aux victoires et n'est donc pas proposé après une défaite. `next_time` (après un nul : motivation +3, sans effet sur l'affinité) s'ajoute de la même façon. Dans la conférence de presse, `stay_positive` (après une défaite lourde : moral +2, cohésion +2) et `ask_minutes` (remplaçant : réputation locale +3, confiance du coach -3) remplacent `ambition` avec des effets propres à leur texte ; `take_blame` et `patience` reprennent ceux de `team_first`. L'équivalence est contrôlée, pas supposée : le test `own_choices_of_a_variant_stay_equivalent_on_average_to_the_base_choices` exige que la moyenne des effets par statistique des choix propres d'une variante reste à moins de 2 points de celle des choix de base réellement proposés dans le même contexte (ceux dont les conditions tiennent pour tous les résultats qui déclenchent la variante : `tease` est donc exclu après une défaite ou un nul), avec le même signe quand les deux dépassent 1. Les métriques de match sont identiques à la virgule près (buts par match 2,967 et 3,082). Seule la carrière complète bouge, parce que les tirages de texte et les effets déplacent les flux aléatoires : legacy moyen 343 → 346 (graine 42) et 337 → 341 (graine 99). Rapports legacy/attaquant, graine 42 : Cm 1,204 → 1,078, Cb 1,259 → 1,321 (Gk 0,855) ; graine 99 : Cm 1,221 → 1,199, Cb 1,506 (hors cible sur `main`) → 1,387 (Gk 0,961, inchangé). Les écarts vont dans les deux sens et restent dans les cibles ; ils sont du niveau du bruit d'une graine et je ne les attribue pas à une règle précise.
 
 ```
 # Balance report (seed 42, 2000 matches, 200 careers)
@@ -38,7 +38,7 @@ Targets are game-design hypotheses for 11-a-side U14 football (2x35 min), not ve
   narrative events per season               6.535   target [3, 9] OK
   event frequency: {"bench_frustration": 4, "captain_for_a_day": 8, "captain_noticed": 5, "coach_extra_drills": 16, "coach_the_kids": 64, "decisive_goal": 2, "derby_hype": 46, "first_day": 200, "friend_birthday": 64, "futsal_tournament": 26, "grandparents_visit": 67, "heavy_defeat": 35, "injured_teammate": 57, "late_night_games": 50, "local_newspaper": 4, "mentor_farewell": 4, "mentor_session": 12, "new_boots": 57, "older_player_advice": 53, "parent_pressure": 3, "rain_training": 60, "referee_controversy": 27, "rival_after_meeting": 66, "rival_banter": 61, "rival_rematch": 17, "school_test": 86, "scout_in_stands": 27, "struggling_teammate": 51, "struggling_teammate_later": 9, "struggling_teammate_thanks": 20, "study_group": 15, "tactical_suggestion": 55, "video_analysis": 34, "yellow_card_talk": 2}
   max share of careers with a given event    0.430   target [0, 0.6] OK
-  timing: 5.8 ms per simulated season
+  timing: 6.1 ms per simulated season
 
 ## Other positions (character on autopilot, 1 season each)
   W: appearances / 6                        5.940   target [3, 6] OK
@@ -99,26 +99,26 @@ Targets are game-design hypotheses for 11-a-side U14 football (2x35 min), not ve
   savings at 20 (EUR)                    13656.680   target [0, 400000] OK
 
 ## Whole careers (striker, autopilot until retirement)
-  retired 20/20, seasons 22.9, legacy 343
-  2292 event texts, 74 distinct; most frequent:
+  retired 20/20, seasons 22.9, legacy 346
+  2288 event texts, 74 distinct; most frequent:
     events.press_conference.variants.benched.text 80 (3.5 %)
     events.rival_press_comparison.text 80 (3.5 %)
-    events.veteran_leadership.text 78 (3.4 %)
+    events.veteran_leadership.text 79 (3.5 %)
+    events.transfer_rumour.variants.prime.text 75 (3.3 %)
     events.bench_frustration.text 74 (3.2 %)
-    events.rival_after_meeting.variants.win.text 74 (3.2 %)
-    events.transfer_rumour.variants.prime.text 74 (3.2 %)
     events.transfer_rumour.variants.veteran.text 74 (3.2 %)
-    events.fatigue_warning.variants.after_full_match.text 65 (2.8 %)
+    events.rival_after_meeting.variants.win.text 72 (3.1 %)
+    events.fatigue_warning.variants.veteran.text 65 (2.8 %)
   whole careers: share of the most frequent event text    0.035   target [0, 0.05] OK
   retirement age                           34.900   target [33, 40] OK
   age reaching the peak level (within 1 point)   26.050   target [23, 30] OK
-  overall change from 28 to 33             -1.678   target [-12, -1] OK
-  career goals per appearance (striker)     0.413   target [0.2, 0.9] OK
+  overall change from 28 to 33             -1.683   target [-12, -1] OK
+  career goals per appearance (striker)     0.417   target [0.2, 0.9] OK
   narrative events per season by age (informative; adult target 6 to 7):
     13-15   5.68 (341 events, 60 seasons)
     16-18   5.45 (327 events, 60 seasons)
     19-24   4.63 (556 events, 120 seasons)
-    25-29   3.81 (381 events, 100 seasons)
+    25-29   3.77 (377 events, 100 seasons)
     30+     3.36 (397 events, 118 seasons)
 
 ## Youth events at 30 (striker forced to 30, 200 seasons, autopilot)
@@ -130,16 +130,16 @@ Targets are game-design hypotheses for 11-a-side U14 football (2x35 min), not ve
   400 events in 90 senior seasons, 24 distinct, save size at 26 1565 kB
   senior seasons: narrative events per season    4.444   target [2, 8] OK
   senior seasons: share of the most frequent event    0.165   target [0, 0.25] OK
-  save size at 26 (kB)                   1564.579   target [0, 2500] OK
+  save size at 26 (kB)                   1564.578   target [0, 2500] OK
 
 ## Legacy by position (whole careers, autopilot)
-  St: legacy 330
+  St: legacy 352
   Cm: legacy 380
   Cb: legacy 465
   Gk: legacy 301
-  Cm legacy / striker legacy                1.149   target [0.6, 1.5] OK
-  Cb legacy / striker legacy                1.409   target [0.6, 1.5] OK
-  Gk legacy / striker legacy                0.911   target [0.6, 1.5] OK
+  Cm legacy / striker legacy                1.078   target [0.6, 1.5] OK
+  Cb legacy / striker legacy                1.321   target [0.6, 1.5] OK
+  Gk legacy / striker legacy                0.855   target [0.6, 1.5] OK
 
 ## World renewal (12 seasons, autopilot)
   players in the save after 12 seasons 775
